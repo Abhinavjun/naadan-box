@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return Management - Naadan Box</title>
+
+    <!-- Bootstrap 5 CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           NAADAN BOX ADMIN PALETTE
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-dark: #B04343;
+            --danger-soft: #FFF0F0;
+        }
+
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, input, a { font: inherit; }
+        button { cursor: pointer; }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Subtle Botanical Accents */
+        .return-leaf {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .return-leaf-right {
+            width: 200px;
+            height: 85px;
+            right: -75px;
+            top: 120px;
+            background: rgba(213, 216, 199, .28);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(-34deg);
+        }
+
+        .return-leaf-left {
+            width: 145px;
+            height: 62px;
+            left: -75px;
+            bottom: 80px;
+            background: rgba(218, 218, 203, .22);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(43deg);
+        }
+
+        .returns-workspace {
+            position: relative;
+            z-index: 1;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px 28px 36px;
+        }
+
+        /* =====================================================
+           1. UNIFIED COMMAND HEADER
+        ===================================================== */
+        .returns-command-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding: 15px 20px;
+            margin-bottom: 14px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--gold);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(27, 82, 51, .04);
+        }
+
+        .command-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .command-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .command-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -.3px;
+        }
+
+        .command-subtitle {
+            margin: 2px 0 0;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .command-stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 99px;
+            background: var(--cream);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .command-stat-pill strong {
+            color: var(--green);
+            font-weight: 800;
+        }
+
+        /* =====================================================
+           UI ERROR BANNER
+        ===================================================== */
+        .returns-error {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 14px;
+            padding: 11px 15px;
+            border: 1px solid #F0CCCC;
+            border-radius: 10px;
+            background: var(--danger-soft);
+            color: var(--danger);
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        /* =====================================================
+           2. FILTER & SEARCH TOOLBAR
+        ===================================================== */
+        .return-toolbar {
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(27, 82, 51, .035);
+        }
+
+        /* One-Click Status Tabs */
+        .status-tabs {
+            display: flex;
+            align-items: center;
+            padding: 3px;
+            background: #F1EEE5;
+            border: 1px solid #E7E1D6;
+            border-radius: 8px;
+        }
+
+        .status-tab {
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 6px;
+            color: #5D6861;
+            font-size: 10.5px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            transition: .2s ease;
+        }
+
+        .status-tab:hover {
+            color: var(--green);
+            background: rgba(255, 255, 255, .6);
+        }
+
+        .status-tab.active {
+            background: #fff;
+            color: var(--green);
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(27, 82, 51, .07);
+        }
+
+        /* Search Form */
+        .return-search-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 240px;
+            max-width: 380px;
+        }
+
+        .return-search {
+            position: relative;
+            flex: 1;
+            height: 38px;
+        }
+
+        .return-search > i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7E8981;
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        .return-search input {
+            width: 100%;
+            height: 100%;
+            padding: 0 32px 0 35px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11.5px;
+            transition: .2s ease;
+        }
+
+        .return-search input:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .return-search input::placeholder {
+            color: #8A918B;
+        }
+
+        .clear-search {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8A918B;
+            text-decoration: none;
+        }
+
+        .clear-search:hover { color: var(--danger); }
+
+        .search-submit-btn {
+            height: 38px;
+            padding: 0 14px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: .2s ease;
+        }
+
+        .search-submit-btn:hover { background: var(--green-dark); }
+
+        .return-count {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 10.5px;
+            white-space: nowrap;
+        }
+
+        .return-count strong {
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        /* =====================================================
+           3. RETURN REQUESTS TABLE CARD
+        ===================================================== */
+        .return-collection {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(27, 82, 51, .035);
+        }
+
+        .return-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .return-table-wrapper::-webkit-scrollbar { height: 5px; }
+        .return-table-wrapper::-webkit-scrollbar-thumb { background: #D8D1C1; border-radius: 10px; }
+
+        .return-table {
+            width: 100%;
+            min-width: 820px;
+            margin: 0;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .return-table th:nth-child(1), .return-table td:nth-child(1) { width: 21%; }
+        .return-table th:nth-child(2), .return-table td:nth-child(2) { width: 21%; }
+        .return-table th:nth-child(3), .return-table td:nth-child(3) { width: 35%; }
+        .return-table th:nth-child(4), .return-table td:nth-child(4) { width: 13%; }
+        .return-table th:nth-child(5), .return-table td:nth-child(5) { width: 10%; text-align: right; }
+
+        .return-table thead {
+            background: #F6F3EB;
+        }
+
+        .return-table th {
+            height: 44px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border);
+            color: #6D766F;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .return-table td {
+            padding: 13px 16px;
+            border-bottom: 1px solid #EEE9DF;
+            color: var(--text);
+            font-size: 11.5px;
+            vertical-align: middle;
+        }
+
+        .return-table tbody tr { transition: background .18s ease; }
+        .return-table tbody tr:hover { background: #FCFAF5; }
+        .return-table tbody tr:last-child td { border-bottom: 0; }
+
+        /* Order ID + Copy + Date */
+        .order-id-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .return-order-id {
+            color: var(--green);
+            font-size: 11.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .copy-mini-btn {
+            width: 22px;
+            height: 22px;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--cream);
+            color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            transition: .2s ease;
+        }
+
+        .copy-mini-btn:hover {
+            background: var(--green-soft);
+            color: var(--green);
+            border-color: #C7DBC9;
+        }
+
+        .return-date {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .return-date i {
+            color: var(--gold);
+            margin-right: 4px;
+        }
+
+        /* Customer */
+        .return-customer-name {
+            overflow: hidden;
+            color: var(--green);
+            font-size: 12px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .return-customer-email {
+            margin-top: 3px;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 10px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Reason */
+        .return-reason {
+            display: -webkit-box;
+            overflow: hidden;
+            color: #5D6861;
+            font-size: 11px;
+            line-height: 1.5;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow-wrap: anywhere;
+        }
+
+        /* Status Badges */
+        .return-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 23px;
+            padding: 0 10px;
+            border-radius: 99px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .return-status.requested {
+            background: var(--gold-soft);
+            color: #856300;
+            border: 1px solid #EDE1B8;
+        }
+
+        .return-status.approved {
+            background: #E2F2E5;
+            color: #34744A;
+            border: 1px solid #D2E8D6;
+        }
+
+        .return-status.rejected {
+            background: #FBE6E6;
+            color: #B74A4A;
+            border: 1px solid #F1D2D2;
+        }
+
+        /* Action */
+        .return-action {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #DED8CC;
+            border-radius: 8px;
+            background: var(--white);
+            color: #59655D;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: .2s ease;
+        }
+
+        .return-action:hover {
+            background: var(--green-soft);
+            border-color: #D4E2D5;
+            color: var(--green);
+            transform: translateY(-1px);
+        }
+
+        /* =====================================================
+           RETURN REQUEST DETAILS & ADMIN REVIEW MODAL
+        ===================================================== */
+        .return-details-modal[hidden], #modalRejectionBlock[hidden] { display: none !important; }
+
+        .return-details-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(20, 35, 26, .52);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .return-details-card {
+            width: min(100%, 560px);
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-top: 4px solid var(--gold);
+            border-radius: 14px;
+            background: var(--white);
+            box-shadow: 0 22px 60px rgba(0, 0, 0, .25);
+            animation: modalPop .18s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .return-details-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .return-details-header h2 {
+            margin: 0;
+            color: var(--green);
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .return-details-header p {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .return-modal-close {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--cream);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: .2s ease;
+        }
+
+        .return-modal-close:hover {
+            background: var(--cream-dark);
+            color: var(--green);
+        }
+
+        .return-detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .return-detail-item {
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #FBF9F3;
+        }
+
+        .return-detail-label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--muted);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .6px;
+            text-transform: uppercase;
+        }
+
+        .return-detail-value {
+            display: block;
+            color: var(--text);
+            font-size: 12px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .return-details-block {
+            margin-bottom: 12px;
+            padding: 11px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #FBF9F3;
+        }
+
+        .return-details-block .return-detail-value {
+            line-height: 1.55;
+            font-weight: 500;
+        }
+
+        .review-rejection-group {
+            display: none;
+            margin-top: 14px;
+        }
+
+        .review-rejection-group.show { display: block; }
+
+        .rejection-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .review-rejection-group textarea {
+            width: 100%;
+            min-height: 92px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            font-size: 12px;
+            resize: vertical;
+            outline: none;
+        }
+
+        .review-rejection-group textarea:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .1);
+        }
+
+        .review-modal-error {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            margin-top: 10px;
+            padding: 8px 11px;
+            border-radius: 7px;
+            background: var(--danger-soft);
+            border: 1px solid #F1D2D2;
+            color: var(--danger);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .return-review-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .review-btn {
+            min-height: 36px;
+            padding: 0 15px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            transition: .2s ease;
+        }
+
+        .review-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+        .review-btn-cancel {
+            border-color: var(--border);
+            background: #fff;
+            color: var(--text);
+        }
+
+        .review-btn-cancel:hover { background: var(--cream-dark); }
+
+        .review-btn-approve {
+            border-color: var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+
+        .review-btn-approve:hover:not(:disabled) { background: var(--green-dark); }
+
+        .review-btn-reject {
+            border-color: var(--danger);
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .review-btn-reject:hover:not(:disabled) { background: var(--danger-dark); }
+
+        /* =====================================================
+           UI CONFIRMATION MODAL (Replaces window.confirm())
+        ===================================================== */
+        .confirmation-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 3500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(27, 82, 51, .28);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .confirmation-modal.show { display: flex; }
+
+        .confirmation-box {
+            width: 100%;
+            max-width: 370px;
+            padding: 28px 24px 22px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 25px 65px rgba(27, 82, 51, .2);
+            animation: modalPop .18s ease-out;
+        }
+
+        .confirmation-icon {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: var(--green-soft);
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .confirmation-icon.danger-icon {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .confirmation-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .confirmation-message {
+            margin: 8px auto 20px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .confirmation-message strong { color: var(--green); }
+
+        .confirmation-actions {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .confirmation-button {
+            min-width: 112px;
+            height: 38px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            transition: .2s ease;
+        }
+
+        .confirmation-button:disabled { opacity: .55; cursor: not-allowed; }
+        .confirmation-cancel { border: 1px solid var(--border); background: #fff; color: var(--text); }
+        .confirmation-cancel:hover { background: var(--cream-dark); }
+        .confirmation-confirm { border: 1px solid var(--green); background: var(--green); color: #fff; }
+        .confirmation-confirm:hover:not(:disabled) { background: var(--green-dark); }
+        .confirmation-confirm.danger-confirm { border: 1px solid var(--danger); background: var(--danger); color: #fff; }
+        .confirmation-confirm.danger-confirm:hover:not(:disabled) { background: var(--danger-dark); }
+
+        /* Empty State */
+        .empty-state {
+            padding: 56px 20px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .empty-state i {
+            display: block;
+            margin-bottom: 10px;
+            color: #BFC3BC;
+            font-size: 32px;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 4px;
+            color: var(--green);
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: 11px;
+        }
+
+        /* Footer & Pagination */
+        .return-table-footer {
+            min-height: 56px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            border-top: 1px solid #EEE9DF;
+            background: var(--white);
+        }
+
+        .page-info {
+            color: var(--muted);
+            font-size: 10.5px;
+            white-space: nowrap;
+        }
+
+        .return-pagination {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .return-pagination .page-link {
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+            padding: 0;
+            border: 0;
+            border-radius: 7px !important;
+            background: transparent;
+            color: #5D6861;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .return-pagination .page-link:hover {
+            background: #F0EDE4;
+            color: var(--green);
+        }
+
+        .return-pagination .page-item.active .page-link {
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(27, 82, 51, .14);
+        }
+
+        .return-pagination .page-item.disabled .page-link {
+            color: #B8BBB6;
+            background: transparent;
+        }
+
+        /* =====================================================
+           TOP-CENTERED UI TOAST
+        ===================================================== */
+        .return-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            z-index: 4000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 260px;
+            max-width: min(92vw, 400px);
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            border: 1px solid rgba(201, 155, 37, .45);
+            box-shadow: 0 12px 32px rgba(27, 82, 51, .22);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .return-toast.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .return-toast i { font-size: 15px; color: var(--gold-soft); flex-shrink: 0; }
+        .return-toast.error { background: var(--white); color: var(--danger); border: 1px solid #E5CACA; }
+        .return-toast.error i { color: var(--danger); }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 960px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .returns-workspace { padding: 18px 18px 32px; }
+            .return-count { width: 100%; margin-left: 0; }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .returns-workspace { padding: 14px 12px 28px; }
+            .status-tabs { width: 100%; overflow-x: auto; }
+            .return-search-form { max-width: none; width: 100%; }
+            .return-table-footer { padding: 10px 14px; flex-wrap: wrap; }
+            .return-details-card { padding: 17px; }
+            .return-detail-grid { grid-template-columns: 1fr; }
+            .return-review-actions { flex-direction: column-reverse; }
+            .review-btn { width: 100%; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <%- include("partials/sidebar", { activePage: "returns" }) %>
+
+    <!-- MAIN -->
+    <main class="admin-main">
+
+        <!-- HEADER -->
+        <%- include("partials/header", {
+            pageTitle: "Return Management",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <!-- Subtle Botanical Decorations -->
+        <div class="return-leaf return-leaf-right"></div>
+        <div class="return-leaf return-leaf-left"></div>
+
+        <!-- WORKSPACE -->
+        <section class="returns-workspace">
+
+            <%
+                const activeStatus = status || "All";
+                const currentSearch = search || "";
+                const statusTabs = ["All", "Requested", "Approved", "Rejected"];
+
+                const buildUrl = (overrides = {}) => {
+                    const params = new URLSearchParams();
+                    params.set("page", String(overrides.page ?? 1));
+                    params.set("limit", String(pageSize || 10));
+                    const s = overrides.search !== undefined ? overrides.search : currentSearch;
+                    const st = overrides.status !== undefined ? overrides.status : activeStatus;
+                    if (s) params.set("search", s);
+                    if (st && st !== "All") params.set("status", st);
+                    return `/admin/return-requests?${params.toString()}`;
+                };
+            %>
+
+            <!-- 1. UNIFIED COMMAND HEADER -->
+            <div class="returns-command-bar">
+                <div class="command-title-wrap">
+                    <div class="command-icon">
+                        <i class="bi bi-arrow-return-left"></i>
+                    </div>
+                    <div>
+                        <h1 class="command-heading">Return Management</h1>
+                        <p class="command-subtitle">Review customer return requests and inspect order decisions.</p>
+                    </div>
+                </div>
+
+                <div class="command-stat-pill">
+                    <i class="bi bi-inbox-fill" style="color: var(--gold);"></i>
+                    Total Requests: <strong><%= totalRequests || 0 %></strong>
+                </div>
+            </div>
+
+            <!-- UI ERROR BANNER -->
+            <% if (typeof error !== "undefined" && error) { %>
+                <div class="returns-error" role="alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span><%= error %></span>
+                </div>
+            <% } %>
+
+            <!-- 2. FILTER & SEARCH TOOLBAR -->
+            <div class="return-toolbar">
+
+                <!-- One-Click Status Tabs -->
+                <div class="status-tabs" role="tablist" aria-label="Filter return requests by status">
+                    <% statusTabs.forEach((tab) => { %>
+                        <a
+                            href="<%= buildUrl({ status: tab, page: 1 }) %>"
+                            class="status-tab <%= activeStatus === tab ? 'active' : '' %>"
+                        >
+                            <%= tab === "All" ? "All Requests" : tab %>
+                        </a>
+                    <% }) %>
+                </div>
+
+                <!-- Search Form -->
+                <form class="return-search-form" method="GET" action="/admin/return-requests">
+                    <input type="hidden" name="status" value="<%= activeStatus %>">
+                    <input type="hidden" name="limit" value="<%= pageSize %>">
+
+                    <div class="return-search">
+                        <i class="bi bi-search"></i>
+                        <input
+                            type="text"
+                            name="search"
+                            value="<%= currentSearch %>"
+                            placeholder="Search order ID or customer..."
+                            maxlength="100"
+                            autocomplete="off"
+                        >
+                        <% if (currentSearch) { %>
+                            <a
+                                href="<%= buildUrl({ search: '', page: 1 }) %>"
+                                class="clear-search"
+                                title="Clear Search"
+                                aria-label="Clear Search"
+                            >
+                                <i class="bi bi-x-circle"></i>
+                            </a>
+                        <% } %>
+                    </div>
+
+                    <button type="submit" class="search-submit-btn">Search</button>
+                </form>
+
+                <!-- Result Count -->
+                <div class="return-count">
+                    Showing
+                    <strong><%= returnRequests && returnRequests.length ? ((currentPage - 1) * pageSize) + 1 : 0 %></strong>
+                    –
+                    <strong><%= returnRequests && returnRequests.length ? ((currentPage - 1) * pageSize) + returnRequests.length : 0 %></strong>
+                    of
+                    <strong><%= totalRequests || 0 %></strong>
+                </div>
+
+            </div>
+
+            <!-- 3. RETURN REQUESTS TABLE -->
+            <div class="return-collection">
+
+                <div class="return-table-wrapper">
+                    <table class="return-table">
+                        <thead>
+                            <tr>
+                                <th>Order & Requested Date</th>
+                                <th>Customer</th>
+                                <th>Return Reason</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <% if (returnRequests && returnRequests.length > 0) { %>
+                                <% returnRequests.forEach((returnRequest) => {
+                                    const orderCode = returnRequest.orderId?.orderId || "";
+                                    const returnStatusClass = {
+                                        "Requested": "requested",
+                                        "Approved": "approved",
+                                        "Rejected": "rejected"
+                                    }[returnRequest.status] || "";
+                                %>
+                                    <tr>
+                                        <!-- ORDER & REQUESTED DATE -->
+                                        <td>
+                                            <div class="order-id-row">
+                                                <span class="return-order-id">
+                                                    <%= orderCode ? `#${orderCode}` : "Order unavailable" %>
+                                                </span>
+                                                <% if (orderCode) { %>
+                                                    <button
+                                                        type="button"
+                                                        class="copy-mini-btn"
+                                                        data-copy-id="<%= orderCode %>"
+                                                        title="Copy Order ID"
+                                                        aria-label="Copy Order ID"
+                                                    >
+                                                        <i class="bi bi-copy"></i>
+                                                    </button>
+                                                <% } %>
+                                            </div>
+                                            <div class="return-date">
+                                                <i class="bi bi-calendar3"></i>
+                                                <%= returnRequest.requestedAt
+                                                    ? new Date(returnRequest.requestedAt).toLocaleDateString("en-IN", {
+                                                        day: "2-digit",
+                                                        month: "short",
+                                                        year: "numeric"
+                                                    })
+                                                    : "Date unavailable" %>
+                                            </div>
+                                        </td>
+
+                                        <!-- CUSTOMER -->
+                                        <td>
+                                            <div class="return-customer-name">
+                                                <%= returnRequest.userId?.name || "Customer unavailable" %>
+                                            </div>
+                                            <div class="return-customer-email">
+                                                <%= returnRequest.userId?.email || "Email unavailable" %>
+                                            </div>
+                                        </td>
+
+                                        <!-- RETURN REASON -->
+                                        <td>
+                                            <div class="return-reason" title="<%= returnRequest.reason || '' %>">
+                                                <%= returnRequest.reason || "No reason provided" %>
+                                            </div>
+                                        </td>
+
+                                        <!-- STATUS -->
+                                        <td>
+                                            <span class="return-status <%= returnStatusClass %>">
+                                                <span class="status-dot"></span>
+                                                <%= returnRequest.status %>
+                                            </span>
+                                        </td>
+
+                                        <!-- ACTION -->
+                                        <td>
+                                            <button
+                                                type="button"
+                                                class="return-action"
+                                                title="View Return Request Details"
+                                                aria-label="View Return Request Details"
+                                                data-return-details
+                                                data-order-code="<%= orderCode %>"
+                                                data-customer-name="<%= returnRequest.userId?.name || 'Customer unavailable' %>"
+                                                data-customer-email="<%= returnRequest.userId?.email || 'Email unavailable' %>"
+                                                data-customer-phone="<%= returnRequest.userId?.phone || 'Not provided' %>"
+                                                data-reason="<%= returnRequest.reason || 'No reason provided' %>"
+                                                data-additional-details="<%= returnRequest.additionalDetails || 'No additional details provided' %>"
+                                                data-status="<%= returnRequest.status || '' %>"
+                                                data-rejection-reason="<%= returnRequest.rejectionReason || '' %>"
+                                                data-requested-at="<%= returnRequest.requestedAt ? new Date(returnRequest.requestedAt).toLocaleString('en-IN') : 'Date unavailable' %>"
+                                                data-reviewed-at="<%= returnRequest.reviewedAt ? new Date(returnRequest.reviewedAt).toLocaleString('en-IN') : 'Not reviewed' %>"
+                                            >
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="5">
+                                        <div class="empty-state">
+                                            <i class="bi bi-arrow-return-left"></i>
+                                            <h3>No return requests found</h3>
+                                            <p>There are no return requests matching your search or filter.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- FOOTER / PAGINATION -->
+                <div class="return-table-footer">
+                    <div class="page-info">
+                        Page <%= totalPages > 0 ? currentPage : 0 %> of <%= totalPages || 0 %>
+                    </div>
+
+                    <% if (totalPages > 1) { %>
+                        <nav aria-label="Return request pagination">
+                            <ul class="pagination return-pagination">
+                                <!-- PREVIOUS -->
+                                <li class="page-item <%= currentPage <= 1 ? 'disabled' : '' %>">
+                                    <% if (currentPage > 1) { %>
+                                        <a class="page-link" href="<%= buildUrl({ page: currentPage - 1 }) %>">
+                                            <i class="bi bi-chevron-left"></i>
+                                        </a>
+                                    <% } else { %>
+                                        <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                                    <% } %>
+                                </li>
+
+                                <!-- PAGE NUMBERS -->
+                                <% for (let page = 1; page <= totalPages; page++) { %>
+                                    <li class="page-item <%= page === currentPage ? 'active' : '' %>">
+                                        <a class="page-link" href="<%= buildUrl({ page }) %>"><%= page %></a>
+                                    </li>
+                                <% } %>
+
+                                <!-- NEXT -->
+                                <li class="page-item <%= currentPage >= totalPages ? 'disabled' : '' %>">
+                                    <% if (currentPage < totalPages) { %>
+                                        <a class="page-link" href="<%= buildUrl({ page: currentPage + 1 }) %>">
+                                            <i class="bi bi-chevron-right"></i>
+                                        </a>
+                                    <% } else { %>
+                                        <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                                    <% } %>
+                                </li>
+                            </ul>
+                        </nav>
+                    <% } %>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- RETURN REQUEST DETAILS / REVIEW MODAL -->
+    <div class="return-details-modal" id="returnDetailsModal" hidden>
+        <section class="return-details-card" role="dialog" aria-modal="true" aria-labelledby="returnDetailsTitle">
+            <div class="return-details-header">
+                <div>
+                    <h2 id="returnDetailsTitle">Return Request Details</h2>
+                    <p id="modalOrderCode">Order</p>
+                </div>
+                <button type="button" class="return-modal-close" id="closeReturnDetails" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="return-detail-grid">
+                <div class="return-detail-item">
+                    <span class="return-detail-label">Customer</span>
+                    <span class="return-detail-value" id="modalCustomerName">—</span>
+                </div>
+                <div class="return-detail-item">
+                    <span class="return-detail-label">Email</span>
+                    <span class="return-detail-value" id="modalCustomerEmail">—</span>
+                </div>
+                <div class="return-detail-item">
+                    <span class="return-detail-label">Phone</span>
+                    <span class="return-detail-value" id="modalCustomerPhone">—</span>
+                </div>
+                <div class="return-detail-item">
+                    <span class="return-detail-label">Status</span>
+                    <span class="return-detail-value" id="modalReturnStatus">—</span>
+                </div>
+                <div class="return-detail-item">
+                    <span class="return-detail-label">Requested At</span>
+                    <span class="return-detail-value" id="modalRequestedAt">—</span>
+                </div>
+                <div class="return-detail-item">
+                    <span class="return-detail-label">Reviewed At</span>
+                    <span class="return-detail-value" id="modalReviewedAt">—</span>
+                </div>
+            </div>
+
+            <div class="return-details-block">
+                <span class="return-detail-label">Return Reason</span>
+                <span class="return-detail-value" id="modalReturnReason">—</span>
+            </div>
+
+            <div class="return-details-block">
+                <span class="return-detail-label">Customer's Additional Details</span>
+                <span class="return-detail-value" id="modalAdditionalDetails">—</span>
+            </div>
+
+            <div class="return-details-block" id="modalRejectionBlock" hidden>
+                <span class="return-detail-label">Rejection Reason</span>
+                <span class="return-detail-value" id="modalRejectionReason">—</span>
+            </div>
+
+            <div class="review-rejection-group" id="reviewRejectionGroup">
+                <label class="rejection-label-row" for="adminRejectionReason">
+                    <span>Reason for rejecting this request</span>
+                    <span id="rejectionCharCount" style="color: var(--muted); font-weight: 600;">0 / 500</span>
+                </label>
+                <textarea
+                    id="adminRejectionReason"
+                    maxlength="500"
+                    placeholder="Explain why this return request is being rejected (10–500 characters)."
+                ></textarea>
+            </div>
+
+            <div class="review-modal-error" id="reviewModalError" role="alert">
+                <i class="bi bi-exclamation-circle-fill"></i>
+                <span id="reviewModalErrorText"></span>
+            </div>
+
+            <div class="return-review-actions">
+                <button type="button" class="review-btn review-btn-cancel" id="cancelRejectStepButton" hidden>Back</button>
+                <button type="button" class="review-btn review-btn-reject" id="rejectReturnButton">Reject Request</button>
+                <button type="button" class="review-btn review-btn-approve" id="approveReturnButton">Approve Request</button>
+                <button type="button" class="review-btn review-btn-reject" id="confirmRejectReturnButton" hidden>Confirm Rejection</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- UI CONFIRMATION MODAL (Replaces window.confirm()) -->
+    <div class="confirmation-modal" id="reviewConfirmModal" aria-hidden="true">
+        <div class="confirmation-box" role="dialog" aria-modal="true" aria-labelledby="reviewConfirmTitle">
+            <div class="confirmation-icon" id="reviewConfirmIcon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <h2 class="confirmation-title" id="reviewConfirmTitle">Approve Return Request?</h2>
+            <p class="confirmation-message" id="reviewConfirmMessage">
+                Are you sure you want to proceed?
+            </p>
+            <div class="confirmation-actions">
+                <button type="button" class="confirmation-button confirmation-cancel" id="cancelReviewConfirm">
+                    Cancel
+                </button>
+                <button type="button" class="confirmation-button confirmation-confirm" id="acceptReviewConfirm">
+                    Yes, Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP-CENTERED UI TOAST -->
+    <div class="return-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const toast = document.getElementById("toast");
+            let toastTimer = null;
+
+            const showToast = (message, isError = false) => {
+                if (!toast) return;
+                clearTimeout(toastTimer);
+
+                toast.innerHTML = `<i class="bi ${isError ? "bi-exclamation-circle-fill" : "bi-check-circle-fill"}"></i><span></span>`;
+                toast.querySelector("span").textContent = message;
+
+                toast.classList.toggle("error", isError);
+                toast.classList.add("show");
+                toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+            };
+
+            const returnDetailsModal = document.getElementById("returnDetailsModal");
+            const adminRejectionReason = document.getElementById("adminRejectionReason");
+            const rejectionCharCount = document.getElementById("rejectionCharCount");
+            const reviewRejectionGroup = document.getElementById("reviewRejectionGroup");
+            const reviewModalError = document.getElementById("reviewModalError");
+            const reviewModalErrorText = document.getElementById("reviewModalErrorText");
+            const approveReturnButton = document.getElementById("approveReturnButton");
+            const rejectReturnButton = document.getElementById("rejectReturnButton");
+            const cancelRejectStepButton = document.getElementById("cancelRejectStepButton");
+            const confirmRejectReturnButton = document.getElementById("confirmRejectReturnButton");
+
+            // UI Confirmation Modal Elements
+            const reviewConfirmModal = document.getElementById("reviewConfirmModal");
+            const reviewConfirmIcon = document.getElementById("reviewConfirmIcon");
+            const reviewConfirmTitle = document.getElementById("reviewConfirmTitle");
+            const reviewConfirmMessage = document.getElementById("reviewConfirmMessage");
+            const cancelReviewConfirm = document.getElementById("cancelReviewConfirm");
+            const acceptReviewConfirm = document.getElementById("acceptReviewConfirm");
+
+            let selectedReturnOrderCode = null;
+            let selectedReturnStatus = null;
+            let pendingDecision = null;
+            let pendingRejectionReason = null;
+            let isSubmittingReview = false;
+
+            const setModalText = (id, value) => {
+                const element = document.getElementById(id);
+                if (element) element.textContent = value || "—";
+            };
+
+            const clearReviewError = () => {
+                if (!reviewModalError || !reviewModalErrorText) return;
+                reviewModalErrorText.textContent = "";
+                reviewModalError.style.display = "none";
+            };
+
+            const showReviewError = (message) => {
+                if (!reviewModalError || !reviewModalErrorText) return;
+                reviewModalErrorText.textContent = message;
+                reviewModalError.style.display = "flex";
+            };
+
+            const resetRejectionStep = () => {
+                reviewRejectionGroup.classList.remove("show");
+                confirmRejectReturnButton.hidden = true;
+                cancelRejectStepButton.hidden = true;
+                const canReview = selectedReturnStatus === "Requested";
+                approveReturnButton.hidden = !canReview;
+                rejectReturnButton.hidden = !canReview;
+                adminRejectionReason.value = "";
+                if (rejectionCharCount) rejectionCharCount.textContent = "0 / 500";
+                clearReviewError();
+            };
+
+            const closeConfirmDialog = () => {
+                if (isSubmittingReview) return;
+                reviewConfirmModal.classList.remove("show");
+                reviewConfirmModal.setAttribute("aria-hidden", "true");
+                pendingDecision = null;
+                pendingRejectionReason = null;
+            };
+
+            const openConfirmDialog = ({ decision, rejectionReason = null }) => {
+                pendingDecision = decision;
+                pendingRejectionReason = rejectionReason;
+
+                const isReject = decision === "Rejected";
+                reviewConfirmIcon.classList.toggle("danger-icon", isReject);
+                reviewConfirmIcon.innerHTML = isReject
+                    ? '<i class="bi bi-x-circle"></i>'
+                    : '<i class="bi bi-check-circle"></i>';
+
+                reviewConfirmTitle.textContent = isReject
+                    ? "Reject Return Request?"
+                    : "Approve Return Request?";
+
+                reviewConfirmMessage.innerHTML = isReject
+                    ? `Are you sure you want to reject the return request for order <strong>#${selectedReturnOrderCode}</strong>?`
+                    : `Are you sure you want to approve the return request for order <strong>#${selectedReturnOrderCode}</strong>?`;
+
+                acceptReviewConfirm.classList.toggle("danger-confirm", isReject);
+                acceptReviewConfirm.textContent = isReject ? "Yes, Reject" : "Yes, Approve";
+
+                reviewConfirmModal.classList.add("show");
+                reviewConfirmModal.setAttribute("aria-hidden", "false");
+                requestAnimationFrame(() => acceptReviewConfirm.focus());
+            };
+
+            const closeReturnDetailsModal = () => {
+                if (!returnDetailsModal || isSubmittingReview) return;
+                closeConfirmDialog();
+                returnDetailsModal.hidden = true;
+                document.body.style.overflow = "";
+                selectedReturnOrderCode = null;
+                selectedReturnStatus = null;
+                resetRejectionStep();
+            };
+
+            const openReturnDetailsModal = (button) => {
+                selectedReturnOrderCode = button.dataset.orderCode;
+                selectedReturnStatus = button.dataset.status;
+
+                setModalText("modalOrderCode", `Order #${button.dataset.orderCode || "Unavailable"}`);
+                setModalText("modalCustomerName", button.dataset.customerName);
+                setModalText("modalCustomerEmail", button.dataset.customerEmail);
+                setModalText("modalCustomerPhone", button.dataset.customerPhone);
+                setModalText("modalReturnStatus", button.dataset.status);
+                setModalText("modalRequestedAt", button.dataset.requestedAt);
+                setModalText("modalReviewedAt", button.dataset.reviewedAt);
+                setModalText("modalReturnReason", button.dataset.reason);
+                setModalText("modalAdditionalDetails", button.dataset.additionalDetails);
+                setModalText("modalRejectionReason", button.dataset.rejectionReason);
+
+                const rejectionBlock = document.getElementById("modalRejectionBlock");
+                rejectionBlock.hidden = !(button.dataset.rejectionReason || "");
+
+                resetRejectionStep();
+
+                returnDetailsModal.hidden = false;
+                document.body.style.overflow = "hidden";
+            };
+
+            document.querySelectorAll("[data-return-details]").forEach((button) => {
+                button.addEventListener("click", () => openReturnDetailsModal(button));
+            });
+
+            document.getElementById("closeReturnDetails")?.addEventListener("click", closeReturnDetailsModal);
+            cancelRejectStepButton?.addEventListener("click", resetRejectionStep);
+
+            returnDetailsModal?.addEventListener("click", (event) => {
+                if (event.target === returnDetailsModal) closeReturnDetailsModal();
+            });
+
+            cancelReviewConfirm?.addEventListener("click", closeConfirmDialog);
+            reviewConfirmModal?.addEventListener("click", (event) => {
+                if (event.target === reviewConfirmModal) closeConfirmDialog();
+            });
+
+            adminRejectionReason?.addEventListener("input", () => {
+                if (rejectionCharCount) {
+                    rejectionCharCount.textContent = `${adminRejectionReason.value.length} / 500`;
+                }
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key !== "Escape") return;
+                if (reviewConfirmModal?.classList.contains("show")) {
+                    closeConfirmDialog();
+                } else if (returnDetailsModal && !returnDetailsModal.hidden) {
+                    closeReturnDetailsModal();
+                }
+            });
+
+            const submitReturnReview = async (decision, rejectionReason = null) => {
+                if (!selectedReturnOrderCode || isSubmittingReview) {
+                    showReviewError("Unable to identify this return request. Please close and reopen it.");
+                    return;
+                }
+
+                isSubmittingReview = true;
+                const actionButtons = [
+                    approveReturnButton,
+                    rejectReturnButton,
+                    confirmRejectReturnButton,
+                    cancelRejectStepButton,
+                    acceptReviewConfirm,
+                    cancelReviewConfirm
+                ];
+
+                actionButtons.forEach((button) => { if (button) button.disabled = true; });
+                acceptReviewConfirm.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+                try {
+                    const response = await fetch(
+                        `/admin/return-requests/${encodeURIComponent(selectedReturnOrderCode)}/review`,
+                        {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Accept": "application/json"
+                            },
+                            credentials: "same-origin",
+                            body: JSON.stringify({ decision, rejectionReason })
+                        }
+                    );
+
+                    const contentType = response.headers.get("content-type") || "";
+                    let result = {};
+
+                    if (contentType.includes("application/json")) {
+                        result = await response.json();
+                    } else {
+                        throw new Error(
+                            response.status === 404
+                                ? "The admin review endpoint was not found."
+                                : "The server returned an unexpected response. Please check your admin session."
+                        );
+                    }
+
+                    if (!response.ok || result.success === false) {
+                        throw new Error(result.message || "Unable to update this return request.");
+                    }
+
+                    isSubmittingReview = false;
+                    closeConfirmDialog();
+                    closeReturnDetailsModal();
+                    showToast(result.message || `Return request ${decision.toLowerCase()} successfully.`);
+                    setTimeout(() => window.location.reload(), 750);
+
+                } catch (error) {
+                    isSubmittingReview = false;
+                    closeConfirmDialog();
+                    showReviewError(error.message || "Something went wrong. Please try again.");
+                } finally {
+                    isSubmittingReview = false;
+                    actionButtons.forEach((button) => { if (button) button.disabled = false; });
+                }
+            };
+
+            approveReturnButton?.addEventListener("click", () => {
+                clearReviewError();
+                openConfirmDialog({ decision: "Approved" });
+            });
+
+            rejectReturnButton?.addEventListener("click", () => {
+                reviewRejectionGroup.classList.add("show");
+                confirmRejectReturnButton.hidden = false;
+                cancelRejectStepButton.hidden = false;
+                approveReturnButton.hidden = true;
+                rejectReturnButton.hidden = true;
+                adminRejectionReason.focus();
+                clearReviewError();
+            });
+
+            confirmRejectReturnButton?.addEventListener("click", () => {
+                const reason = adminRejectionReason.value.trim();
+
+                if (reason.length < 10 || reason.length > 500) {
+                    showReviewError("Rejection reason must be between 10 and 500 characters.");
+                    return;
+                }
+
+                if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(reason)) {
+                    showReviewError("Rejection reason contains invalid characters.");
+                    return;
+                }
+
+                clearReviewError();
+                openConfirmDialog({ decision: "Rejected", rejectionReason: reason });
+            });
+
+            acceptReviewConfirm?.addEventListener("click", () => {
+                if (!pendingDecision) return;
+                submitReturnReview(pendingDecision, pendingRejectionReason);
+            });
+
+            document.querySelectorAll("[data-copy-id]").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                    const orderId = btn.dataset.copyId;
+                    if (!orderId) return;
+                    try {
+                        await navigator.clipboard.writeText(orderId);
+                        showToast(`Order #${orderId} copied to clipboard.`);
+                    } catch {
+                        showToast("Unable to copy Order ID.", true);
+                    }
+                });
+            });
+        });
+    </script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

@@ -2643,7 +2643,7 @@
                         type="search"
                         id="categorySearch"
                         placeholder="Search by category name"
-                        maxlength="100"
+                        maxlength="50"
                         autocomplete="off"
                         aria-label="Search categories"
                         spellcheck="false"
@@ -3092,6 +3092,12 @@
             document.getElementById(
                 "emptyState"
             );
+            
+            const emptyStateTitle =
+    emptyState.querySelector("h3");
+
+const emptyStateMessage =
+    emptyState.querySelector("p");
 
 
         const pagination =
@@ -3260,30 +3266,49 @@
            IMAGE URL
         ===================================================== */
 
-        function getImageUrl(image) {
+     
+function getImageUrl(image) {
 
-            if (!image) {
-                return null;
-            }
+    // Check whether an image exists.
+    if (!image) {
+        return null;
+    }
 
+    // Handle new Cloudinary image objects.
+    if (typeof image === "object" && !Array.isArray(image)) {
 
-            if (
-                image.startsWith(
-                    "http://"
-                ) ||
-
-                image.startsWith(
-                    "https://"
-                ) ||
-
-                image.startsWith("/")
-            ) {
-                return image;
-            }
-
-
-            return `/${image.replace(/^\/+/, "")}`;
+        if (
+            typeof image.url === "string" &&
+            image.url.startsWith("https://res.cloudinary.com/")
+        ) {
+            return image.url;
         }
+
+        return null;
+    }
+
+    // Handle old local image paths.
+    if (typeof image !== "string") {
+        return null;
+    }
+
+    image = image.trim();
+
+    if (!image) {
+        return null;
+    }
+
+    if (
+        image.startsWith("http://") ||
+        image.startsWith("https://") ||
+        image.startsWith("/")
+    ) {
+        return image;
+    }
+
+    return `/${image.replace(/^\/+/, "")}`;
+}
+
 
 
         /* =====================================================
@@ -3531,6 +3556,24 @@
 
                 state.totalCategories =
                     paginationData.totalCategories || 0;
+                    
+                    
+                    // Handle page becoming invalid after category changes
+if (
+    state.totalPages > 0 &&
+    state.page > state.totalPages
+) {
+    state.page = state.totalPages;
+    return loadCategories();
+}
+
+if (
+    state.totalPages === 0 &&
+    state.page !== 1
+) {
+    state.page = 1;
+    return loadCategories();
+}
 
 
                 renderCategories(
@@ -3548,34 +3591,34 @@
                     categories.length
                 );
 
+} catch (error) {
 
-            } catch (error) {
+    if (error.name === "AbortError") {
+        return;
+    }
 
-                if (error.name === "AbortError") {
-                    return;
-                }
+    console.error(
+        "Load categories error:",
+        error
+    );
 
+    categoryTableBody.innerHTML = "";
+    pagination.innerHTML = "";
 
-                console.error(
-                    "Load categories error:",
-                    error
-                );
+    // Display error state instead of empty state.
+    emptyStateTitle.textContent = "Unable to load categories";
 
+    emptyStateMessage.textContent =
+        "We couldn't load your categories. Please try again.";
 
-                categoryTableBody.innerHTML =
-                    "";
+    emptyState.style.display = "block";
 
-
-                emptyState.style.display =
-                    "block";
-
-
-                showToast(
-                    error.message ||
-                    "Unable to load categories.",
-                    true
-                );
-            }
+    showToast(
+        "Unable to load categories. Please try again.",
+        true
+    );
+}
+         
         }
 
 
@@ -3591,14 +3634,17 @@
                 "";
 
 
-            if (!categories.length) {
+        if (!categories.length) {
 
-                emptyState.style.display =
-                    "block";
+    emptyStateTitle.textContent = "No categories found";
 
-                return;
-            }
+    emptyStateMessage.textContent =
+        "Try changing your search or filter.";
 
+    emptyState.style.display = "block";
+
+    return;
+}
 
             emptyState.style.display =
                 "none";
@@ -4155,7 +4201,7 @@
                     categorySearch.value
                         .replace(/\s+/g, " ")
                         .trim()
-                        .slice(0, 100);
+                        .slice(0, 50);
 
 
                 clearSearch.style.display =

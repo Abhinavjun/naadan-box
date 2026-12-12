@@ -1,5 +1,4 @@
 
-
 const {
     getUserProfileService,
     updateUserProfileService,
@@ -7,27 +6,38 @@ const {
     deleteUserProfileImageService
 } = require("../services/profileService");
 
+const { getMyOrdersService } = require("../services/orderService");
 
 // load profile
-const loadProfile=async(req,res)=>{
- try{
-  const user=await getUserProfileService(req.session.userId);
+const loadProfile = async (req, res) => {
+    try {
+        const userId = req.session.userId;
 
+        const user = await getUserProfileService(userId);
+        
+        const page = req.query.page  || "1";
+        const limit = 10;
 
+        const ordersData = await getMyOrdersService(userId, page, limit);
 
+        return res.render("user/profile", {
+            user, activeTab: req.query.tab === "orders" ? "orders" : "account",
+            ...ordersData
+        });
 
+    } catch (error) {
+        if (error.message === "USER_NOT_FOUND") {
+            return res.redirect("/login");
+        }
+        
 
-  return res.render("user/profile",{user});
- }catch(error){
-  if(error.message==="USER_NOT_FOUND"){
-   return res.redirect("/login");
-  }
+        console.error("Load profile error:", error);
 
-  console.error("Load profile error:",error);
-
-  return res.status(500).send("Something went wrong. Please try again.");
- }
+        return res.status(500).send("Something went wrong. Please try again.");
+    }
 };
+
+
 
 // update profile
 const updateProfile=async(req,res)=>{

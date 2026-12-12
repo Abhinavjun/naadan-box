@@ -1,0 +1,1828 @@
+<%
+    const categoryName = product.categoryId?.name || "Products";
+    const categorySlug = categoryName.toLowerCase().replace(/\s+/g, "-");
+
+    const productVariants = Array.isArray(product.variants) ? product.variants : [];
+    const productOffers = Array.isArray(product.offers) ? product.offers : [];
+
+    const productImages = Array.isArray(product.images)
+        ? product.images.filter(image => {
+            // New Cloudinary image format
+            if (
+                image &&
+                typeof image === "object" &&
+                !Array.isArray(image) &&
+                typeof image.url === "string" &&
+                image.url.startsWith("https://res.cloudinary.com/") &&
+                typeof image.publicId === "string" &&
+                image.publicId.trim()
+            ) {
+                return true;
+            }
+
+            // Old local image format
+            return typeof image === "string" && image.trim().length > 0;
+        })
+        : [];
+
+    const getImageUrl = (image) => {
+        if (!image) return "";
+
+        // Cloudinary image object
+        if (
+            typeof image === "object" &&
+            !Array.isArray(image) &&
+            typeof image.url === "string" &&
+            image.url.startsWith("https://res.cloudinary.com/")
+        ) {
+            return image.url;
+        }
+
+        // Legacy local image path
+        if (typeof image !== "string" || !image.trim()) {
+            return "";
+        }
+
+        const imagePath = image.trim();
+
+        if (/^https?:\/\//i.test(imagePath)) {
+            return imagePath;
+        }
+
+        const normalizedPath = imagePath.replace(/\\/g, "/");
+        const uploadsIndex = normalizedPath.toLowerCase().indexOf("/uploads/");
+
+        if (uploadsIndex !== -1) {
+            return normalizedPath.substring(uploadsIndex);
+        }
+
+        if (normalizedPath.toLowerCase().startsWith("uploads/")) {
+            return `/${normalizedPath}`;
+        }
+
+        return `/uploads/products/${encodeURIComponent(normalizedPath.split("/").pop())}`;
+    };
+
+    const formatOfferBadge = (offer) => {
+        if (!offer) return "";
+        if (offer.discountType === "PERCENTAGE") {
+            return `${Number(offer.discountValue)}% OFF`;
+        }
+        if (offer.discountType === "FIXED") {
+            return `₹${(Number(offer.discountValue) / 100).toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })} OFF`;
+        }
+        return "";
+    };
+
+    const initialVariant = productVariants.find(variant => Number(variant.availableStock) > 0) || productVariants[0] || null;
+    const featuredOffer = productOffers[0] || null;
+    const extraOffersCount = Math.max(0, productOffers.length - 1);
+    const rating = Number(product.averageRating) || 0;
+    const reviewCount = Number(product.reviewCount) || 0;
+%>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= pageTitle || product.name %> | Naadan Box</title>
+    <meta name="description" content="<%= product.description || 'Explore authentic Kerala food products at Naadan Box.' %>">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
+        :root {
+            --brand-primary-green: #1B4D2E;
+            --brand-hover-green: #133821;
+            --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
+            --background-cream: #FBF7EE;
+            --card-background: #F8F3E6;
+            --primary-text-dark: #222222;
+            --muted-text: #6C757D;
+            --border-divider-neutral: #E0DACF;
+            --danger-validation-red: #DC3545;
+            --warm-white: #FFFEFA;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--background-cream);
+            color: var(--primary-text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            padding-bottom: 84px;
+        }
+
+        /* --- SHARED HEADER CSS --- */
+        header {
+            background-color: var(--background-cream);
+            border-bottom: 1px solid var(--border-divider-neutral);
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+        .navbar-brand { font-weight: 800; color: var(--brand-primary-green) !important; letter-spacing: 0.5px; }
+        .nav-link { color: var(--primary-text-dark) !important; font-weight: 500; font-size: 0.95rem; transition: color 0.2s ease; }
+        .nav-link:hover, .nav-link.active { color: var(--brand-primary-green) !important; font-weight: 700; }
+        .nav-icon-link { color: var(--primary-text-dark); font-size: 1.1rem; text-decoration: none; position: relative; transition: color 0.2s ease; }
+        .nav-icon-link:hover { color: var(--brand-primary-green); }
+        .cart-badge {
+            position: absolute; top: -6px; right: -8px; background-color: var(--brand-gold); color: #ffffff;
+            font-size: 0.65rem; font-weight: 700; border-radius: 50%; width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .cart-badge.badge-pop {
+            transform: scale(1.6);
+            background-color: var(--brand-primary-green);
+        }
+
+        /* --- BAND 1: BOLD D2C HERO STAGE --- */
+        .d2c-product-hero {
+            position: relative;
+            min-height: calc(100vh - 68px);
+            display: flex;
+            align-items: center;
+            padding: 2rem 0 3.8rem;
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .store-breadcrumb {
+            display: inline-flex; align-items: center; gap: 8px; margin-bottom: 16px;
+            font-size: 10px; font-weight: 800; color: rgba(251, 247, 238, 0.65);
+            text-transform: uppercase; letter-spacing: 1.6px;
+        }
+        .store-breadcrumb a { color: var(--brand-gold-soft); text-decoration: none; transition: opacity 0.2s; }
+        .store-breadcrumb a:hover { opacity: 0.8; }
+        .store-breadcrumb i { font-size: 8px; color: rgba(251, 247, 238, 0.45); }
+
+        .hero-offer-pill {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: rgba(229, 193, 88, 0.14);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            padding: 5px 14px; border-radius: 99px;
+            font-size: 10px; font-weight: 800;
+            letter-spacing: 1.8px; text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .product-title {
+            font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+            font-weight: 900;
+            color: #ffffff;
+            text-transform: uppercase;
+            margin: 0 0 12px;
+            line-height: 0.98;
+            letter-spacing: -1.4px;
+        }
+
+        .product-rating {
+            display: inline-flex; align-items: center; gap: 8px;
+            margin-bottom: 16px; font-size: 13px;
+            background: rgba(19, 56, 33, 0.65);
+            border: 1px solid rgba(251, 247, 238, 0.14);
+            padding: 5px 12px; border-radius: 99px;
+        }
+        .rating-stars { color: var(--brand-gold-soft); }
+        .rating-text { color: rgba(251, 247, 238, 0.85); font-weight: 700; }
+
+        .product-description {
+            color: rgba(251, 247, 238, 0.84);
+            line-height: 1.72;
+            font-size: 0.98rem;
+            max-width: 520px;
+            margin-bottom: 20px;
+        }
+
+        /* Inline D2C Price + Stock Row */
+        .price-stock-row {
+            display: flex; align-items: center; flex-wrap: wrap; gap: 18px;
+            margin-bottom: 18px;
+        }
+        .product-price {
+            font-size: 34px; font-weight: 900; color: var(--brand-gold-soft);
+            line-height: 1; letter-spacing: -0.6px;
+        }
+        .price-tax-note {
+            display: block; color: rgba(251, 247, 238, 0.6);
+            font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+            margin-top: 3px;
+        }
+
+        /* --- UNIQUE COMPACT D2C PROMO TICKET & EXPANDABLE DRAWER --- */
+        .offer-ticket-wrap {
+            max-width: 520px;
+            margin: 0 0 22px;
+        }
+
+        .offer-ticket-bar {
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            background: rgba(19, 56, 33, 0.88);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            border-radius: 12px;
+            color: #ffffff;
+            text-align: left;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+            transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+        }
+
+        .offer-ticket-bar:hover {
+            border-color: var(--brand-gold-soft);
+            background: rgba(19, 56, 33, 0.98);
+            transform: translateY(-1px);
+        }
+
+        /* Subtle Gold Shimmer Sweep */
+        .offer-ticket-bar::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(115deg, transparent 0%, rgba(229, 193, 88, 0.14) 50%, transparent 100%);
+            pointer-events: none;
+            animation: ticketShimmer 4.5s ease-in-out infinite;
+        }
+        @keyframes ticketShimmer {
+            0% { left: -120%; }
+            45%, 100% { left: 150%; }
+        }
+
+        .offer-ticket-left {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .offer-discount-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: var(--brand-gold-soft);
+            color: var(--brand-hover-green);
+            font-size: 10.5px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .offer-ticket-title {
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .offer-ticket-tag {
+            color: rgba(251, 247, 238, 0.65);
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .offer-ticket-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.14);
+            border: 1px solid rgba(229, 193, 88, 0.4);
+            color: var(--brand-gold-soft);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .offer-ticket-toggle i {
+            font-size: 10px;
+            transition: transform 0.22s ease;
+        }
+
+        .offer-ticket-bar[aria-expanded="true"] .offer-ticket-toggle i {
+            transform: rotate(180deg);
+        }
+
+        /* Compact Expandable Offers Drawer */
+        .offer-drawer-panel {
+            display: none;
+            margin-top: 8px;
+            padding: 12px;
+            background: var(--warm-white);
+            border: 1.5px solid rgba(229, 193, 88, 0.65);
+            border-radius: 13px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25);
+        }
+
+        .offer-drawer-panel.open {
+            display: block;
+            animation: offerDrawerIn 0.2s ease-out;
+        }
+
+        @keyframes offerDrawerIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .offer-drawer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 9px 11px;
+            background: var(--background-cream);
+            border: 1px solid var(--border-divider-neutral);
+            border-left: 3px solid var(--brand-gold);
+            border-radius: 9px;
+        }
+
+        .offer-drawer-item + .offer-drawer-item {
+            margin-top: 7px;
+        }
+
+        .offer-drawer-main {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .offer-drawer-name-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .offer-drawer-name {
+            color: var(--brand-primary-green);
+            font-size: 12.5px;
+            font-weight: 900;
+        }
+
+        .offer-drawer-type {
+            padding: 1px 7px;
+            border-radius: 99px;
+            background: var(--warm-white);
+            border: 1px solid var(--border-divider-neutral);
+            color: var(--brand-gold);
+            font-size: 8.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        .offer-drawer-conditions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .offer-condition-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 99px;
+            background: var(--warm-white);
+            border: 1px solid var(--border-divider-neutral);
+            color: var(--primary-text-dark);
+            font-size: 9.5px;
+            font-weight: 700;
+        }
+
+        .offer-condition-pill i {
+            color: var(--brand-gold);
+            font-size: 10px;
+        }
+
+        .offer-drawer-badge {
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: var(--brand-primary-green);
+            color: var(--brand-gold-soft);
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        .offer-drawer-note {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 9px 0 0;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border-divider-neutral);
+            color: var(--muted-text);
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .offer-drawer-note i {
+            color: var(--brand-primary-green);
+            font-size: 11.5px;
+            flex-shrink: 0;
+        }
+
+        /* High-Contrast Stock Pills */
+        .stock-status {
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 7px 14px;
+            border-radius: 99px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+        }
+        .stock-available {
+            background: var(--background-cream);
+            border: 1.5px solid var(--brand-gold-soft);
+            color: var(--brand-primary-green);
+        }
+        .stock-available i {
+            color: #198754;
+            font-size: 13px;
+        }
+        .stock-unavailable {
+            background: #DC3545;
+            border: 1.5px solid #FF8787;
+            color: #ffffff;
+        }
+        .stock-unavailable i {
+            color: #ffffff;
+            font-size: 13px;
+        }
+
+        /* Inline Error Alert (Matching D2C Dark Glass) */
+        .editorial-alert {
+            display: flex; align-items: center; gap: 12px;
+            background: rgba(143, 29, 44, 0.9);
+            border: 1.5px solid rgba(255, 135, 135, 0.55);
+            border-radius: 12px; padding: 12px 16px; margin-bottom: 20px;
+            color: #ffffff; font-size: 13px; font-weight: 600;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+        }
+        .editorial-alert i { color: #ff8787; font-size: 16px; flex-shrink: 0; }
+
+        /* Portion Size Variants */
+        .section-label {
+            font-size: 10px; font-weight: 800; color: var(--brand-gold-soft);
+            text-transform: uppercase; letter-spacing: 1.8px; margin-bottom: 10px;
+        }
+        .variant-container { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+        .variant-option {
+            padding: 10px 22px;
+            border: 1.5px solid rgba(251, 247, 238, 0.28);
+            border-radius: 99px;
+            background-color: rgba(255, 255, 255, 0.06);
+            color: #ffffff;
+            font-size: 13px; font-weight: 800;
+            transition: all 0.2s ease; cursor: pointer;
+        }
+        .variant-option:hover { border-color: var(--brand-gold-soft); background-color: rgba(229, 193, 88, 0.14); }
+        .variant-option.active {
+            border-color: var(--background-cream);
+            background-color: var(--background-cream);
+            color: var(--brand-primary-green);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+        }
+
+        /* Sticky Buy Bar Controls */
+        .qty-pill-control {
+            display: inline-flex; align-items: center;
+            border: 1.5px solid rgba(251, 247, 238, 0.28);
+            border-radius: 10px; background: rgba(19, 56, 33, 0.72); height: 44px;
+        }
+        .qty-pill-control button {
+            width: 38px; height: 100%; border: none; background: transparent;
+            color: #ffffff; font-size: 16px; transition: 0.2s;
+        }
+        .qty-pill-control button:hover:not(:disabled) { color: var(--brand-gold-soft); }
+        .qty-pill-control button:disabled { opacity: 0.35; cursor: not-allowed; }
+        .qty-pill-value { width: 32px; text-align: center; font-weight: 800; font-size: 14px; color: #ffffff; }
+
+        .btn-d2c-cart {
+            background: var(--background-cream); color: var(--brand-primary-green);
+            border: none; border-radius: 10px; padding: 0 28px; height: 44px;
+            font-size: 12px; font-weight: 900; letter-spacing: 1.3px; text-transform: uppercase;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24); transition: all 0.22s ease;
+        }
+        .btn-d2c-cart:hover:not(:disabled) { background: #ffffff; transform: translateY(-2px); box-shadow: 0 16px 32px rgba(0, 0, 0, 0.32); }
+        .btn-d2c-cart:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-d2c-wishlist {
+            width: 44px; height: 44px;
+            border: 1.5px solid rgba(229, 193, 88, 0.45); border-radius: 10px;
+            background: rgba(19, 56, 33, 0.72); color: var(--brand-gold-soft); font-size: 19px;
+            display: inline-flex; align-items: center; justify-content: center; transition: all 0.22s ease;
+        }
+        .btn-d2c-wishlist:hover:not(:disabled) { background: rgba(229, 193, 88, 0.2); border-color: var(--brand-gold-soft); transform: scale(1.05); }
+        .btn-d2c-wishlist.wishlisted {
+            background: rgba(255, 107, 120, 0.16);
+            border-color: #ff6b78;
+            color: #ff6b78;
+        }
+        .btn-d2c-wishlist.heart-pop { animation: heartBeatPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        @keyframes heartBeatPop {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.32); }
+            65% { transform: scale(0.92); }
+            100% { transform: scale(1); }
+        }
+
+        /* Right Side: Tilted Floating Product Showcase Card */
+        .hero-pouch-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .pouch-showcase-card {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            aspect-ratio: 1 / 1;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.34);
+            transform: rotate(2deg);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+        }
+        .pouch-showcase-card:hover {
+            transform: rotate(0deg) translateY(-6px) scale(1.02);
+            border-color: var(--brand-gold-soft);
+        }
+        .main-product-image {
+            width: 100%; height: 100%; object-fit: cover; cursor: zoom-in;
+            transition: transform 0.6s ease;
+        }
+        .pouch-showcase-card:hover .main-product-image { transform: scale(1.05); }
+        .image-placeholder { color: #C0B9A8; font-size: 60px; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+
+        .zoom-hint-badge {
+            position: absolute; bottom: 14px; right: 14px;
+            background: rgba(27, 77, 46, 0.9); color: var(--brand-gold-soft);
+            backdrop-filter: blur(6px); padding: 5px 12px; border-radius: 99px;
+            font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+            pointer-events: none;
+        }
+
+        .thumbnail-container {
+            display: flex; justify-content: center; gap: 10px;
+            margin-top: 18px; flex-wrap: wrap;
+        }
+        .thumbnail-button {
+            width: 68px; height: 68px; padding: 0;
+            border: 2px solid rgba(229, 193, 88, 0.3); border-radius: 12px;
+            background: var(--warm-white); cursor: pointer; overflow: hidden; transition: all 0.2s ease;
+        }
+        .thumbnail-button:hover { border-color: var(--brand-gold-soft); transform: translateY(-2px); }
+        .thumbnail-button.active { border-color: var(--brand-gold-soft); box-shadow: 0 0 0 3px rgba(229, 193, 88, 0.28); }
+        .thumbnail-button img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* --- BAND 2: CREAM GRID "HOW TO COOK" --- */
+        .d2c-cream-band {
+            padding: 4.5rem 0;
+            background-color: var(--background-cream);
+            background-image:
+                linear-gradient(rgba(27, 77, 46, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(27, 77, 46, 0.04) 1px, transparent 1px);
+            background-size: 48px 48px;
+            border-bottom: 1px solid var(--border-divider-neutral);
+        }
+        .d2c-section-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(27, 77, 46, 0.08);
+            border: 1px solid rgba(27, 77, 46, 0.16);
+            color: var(--brand-primary-green);
+            padding: 5px 14px; border-radius: 99px;
+            font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .d2c-section-heading {
+            font-size: clamp(1.85rem, 3.2vw, 2.7rem);
+            font-weight: 900; text-transform: uppercase; letter-spacing: -1px;
+            color: var(--brand-primary-green); line-height: 1.05; margin: 0;
+        }
+        .d2c-section-heading span { color: var(--brand-gold); }
+
+        .d2c-step-card {
+            height: 100%;
+            background: var(--warm-white);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 18px;
+            padding: 26px 24px;
+            box-shadow: 0 12px 30px rgba(27, 77, 46, 0.05);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+        }
+        .d2c-step-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--brand-primary-green);
+        }
+        .step-card-top {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+        }
+        .step-icon-badge {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: var(--brand-primary-green); color: var(--brand-gold-soft);
+            display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem;
+            box-shadow: 0 8px 18px rgba(27, 77, 46, 0.18);
+        }
+        .step-num-tag { font-size: 12px; font-weight: 900; color: var(--brand-gold); letter-spacing: 1.5px; }
+        .d2c-step-card h4 {
+            color: var(--brand-primary-green); font-size: 1.05rem; font-weight: 900;
+            text-transform: uppercase; margin-bottom: 8px;
+        }
+        .d2c-step-card p { color: var(--muted-text); font-size: 0.88rem; line-height: 1.65; margin: 0; }
+
+        /* --- BAND 3: FOREST GREEN "INSIDE THE BOX" DETAILS GRID --- */
+        .d2c-details-stage {
+            padding: 4.5rem 0;
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
+        }
+        .details-stage-heading {
+            font-size: clamp(1.85rem, 3.4vw, 2.8rem);
+            font-weight: 900; text-transform: uppercase; letter-spacing: -1px;
+            color: #ffffff; line-height: 1.05; margin: 0;
+        }
+        .details-stage-heading span { color: var(--brand-gold-soft); }
+
+        .d2c-info-card {
+            height: 100%;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.45);
+            border-radius: 20px;
+            padding: 26px 24px;
+            box-shadow: 0 20px 46px rgba(0, 0, 0, 0.24);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        .d2c-info-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--brand-gold-soft);
+        }
+        .info-card-head {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 12px; padding-bottom: 12px;
+            border-bottom: 1px dashed var(--border-divider-neutral);
+        }
+        .info-card-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            background: rgba(27, 77, 46, 0.08); color: var(--brand-primary-green);
+            display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem;
+        }
+        .d2c-info-card h5 {
+            color: var(--brand-primary-green); font-size: 0.98rem; font-weight: 900;
+            text-transform: uppercase; letter-spacing: 0.4px; margin: 0;
+        }
+        .d2c-info-card p {
+            color: #3E3E3E; font-size: 0.9rem; line-height: 1.75; margin: 0; white-space: pre-line;
+        }
+
+        /* --- EMERALD GLASS STICKY BUY BAR --- */
+        .sticky-buy-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030;
+            background: rgba(19, 56, 33, 0.95);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            border-top: 1.5px solid rgba(229, 193, 88, 0.5);
+            padding: 13px 0;
+            box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.3);
+            transform: translateY(100%);
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.25s;
+        }
+        @keyframes slideUp { to { transform: translateY(0); } }
+
+        .buy-bar-container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .buy-bar-info { display: flex; align-items: center; gap: 14px; }
+        .buy-bar-title { font-size: 15px; font-weight: 900; color: #ffffff; text-transform: uppercase; margin: 0; display: none; }
+        .buy-bar-price { font-size: 23px; font-weight: 900; color: var(--brand-gold-soft); line-height: 1; }
+        .buy-bar-variant {
+            font-size: 11px; font-weight: 800; color: var(--background-cream);
+            background: rgba(255, 255, 255, 0.1); padding: 4px 11px; border-radius: 99px;
+            border: 1px solid rgba(251, 247, 238, 0.2);
+        }
+        .buy-bar-actions { display: flex; align-items: center; gap: 10px; flex-grow: 1; justify-content: flex-end; }
+
+        /* --- UNIQUE FOOD ANIMATIONS --- */
+        .flying-food-pouch {
+            position: fixed; z-index: 9999; width: 72px; height: 72px;
+            border-radius: 14px; object-fit: cover;
+            border: 2px solid var(--brand-gold-soft);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+            pointer-events: none;
+            transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.72s ease;
+        }
+        .food-particle {
+            position: fixed; z-index: 9998; pointer-events: none;
+            font-size: 16px; line-height: 1; will-change: transform, opacity;
+            animation: particleBurst 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes particleBurst {
+            0% { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); }
+            65% { opacity: 1; }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(var(--rot)); }
+        }
+
+        /* --- MATCHING D2C EMERALD-GLASS TOAST NOTIFICATIONS --- */
+        .naadan-notice-stack {
+            position: fixed;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1090;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: min(92vw, 430px);
+            pointer-events: none;
+        }
+        .naadan-notice {
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto;
+            width: 100%;
+            background: rgba(19, 56, 33, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #ffffff;
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            border-radius: 14px;
+            padding: 14px 16px 16px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            opacity: 0;
+            transform: translateY(-16px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice.notice-error {
+            background: rgba(112, 22, 34, 0.96);
+            border-color: rgba(255, 135, 135, 0.6);
+        }
+        .naadan-notice-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: rgba(229, 193, 88, 0.16); color: var(--brand-gold-soft);
+            display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
+        }
+        .naadan-notice.notice-error .naadan-notice-icon {
+            background: rgba(255, 135, 135, 0.16); color: #ff8787;
+        }
+        .naadan-notice-body { flex: 1; min-width: 0; }
+        .naadan-notice-title {
+            display: block; font-size: 9.5px; font-weight: 900;
+            letter-spacing: 1.8px; text-transform: uppercase;
+            color: var(--brand-gold-soft); margin-bottom: 2px;
+        }
+        .naadan-notice.notice-error .naadan-notice-title { color: #ff9fa8; }
+        .naadan-notice-text {
+            display: block; font-size: 13px; font-weight: 600;
+            color: #ffffff; line-height: 1.4;
+        }
+        .naadan-notice-close {
+            border: none; background: transparent; color: rgba(251, 247, 238, 0.65);
+            font-size: 14px; padding: 4px; cursor: pointer; transition: color 0.2s;
+        }
+        .naadan-notice-close:hover { color: #ffffff; }
+        .naadan-notice-progress {
+            position: absolute; bottom: 0; left: 0; height: 3px; width: 100%;
+            background: var(--brand-gold-soft);
+            transform-origin: left;
+            animation: noticeShrink var(--duration, 3200ms) linear forwards;
+        }
+        .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
+        @keyframes noticeShrink {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+
+        /* --- MATCHING D2C MODALS --- */
+        .naadan-modal .modal-content {
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
+        }
+        .naadan-modal-banner {
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+            padding: 18px 20px 26px;
+            text-align: center;
+            position: relative;
+        }
+        .naadan-modal-banner .btn-close {
+            position: absolute; top: 14px; right: 14px;
+            filter: invert(1) grayscale(100%) brightness(200%);
+            opacity: 0.75;
+        }
+        .naadan-modal-medallion {
+            width: 58px; height: 58px; margin: 4px auto 0; border-radius: 14px;
+            background: rgba(229, 193, 88, 0.16);
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--brand-gold-soft); font-size: 24px;
+        }
+        .naadan-modal .modal-body { padding: 24px 30px 30px; text-align: center; }
+        .naadan-modal-eyebrow {
+            display: block; color: var(--brand-gold); font-size: 9.5px;
+            font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 6px;
+        }
+        .naadan-modal-title {
+            color: var(--brand-primary-green); font-size: 21px; font-weight: 900;
+            text-transform: uppercase; letter-spacing: -0.4px; margin-bottom: 10px;
+        }
+        .naadan-modal-copy { color: var(--muted-text); font-size: 13.5px; line-height: 1.65; margin-bottom: 22px; }
+        .naadan-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+        .naadan-modal-actions.inline-actions { flex-direction: row; justify-content: center; }
+        .btn-naadan-primary {
+            background: var(--brand-primary-green); color: #fff; border: 1px solid var(--brand-primary-green);
+            border-radius: 10px; padding: 12px 24px; font-size: 12px; font-weight: 900;
+            letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s ease;
+        }
+        .btn-naadan-primary:hover:not(:disabled) { background: var(--brand-hover-green); color: #fff; }
+        .btn-naadan-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-naadan-outline {
+            background: transparent; color: var(--primary-text-dark); border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 10px; padding: 11px 22px; font-size: 12px; font-weight: 800;
+            letter-spacing: 0.6px; text-transform: uppercase; transition: all 0.2s ease;
+        }
+        .btn-naadan-outline:hover { border-color: var(--brand-primary-green); color: var(--brand-primary-green); }
+
+        /* --- LIGHTBOX OVERLAY --- */
+        .lightbox-overlay {
+            position: fixed; inset: 0; background: rgba(12, 26, 18, 0.95); backdrop-filter: blur(8px);
+            z-index: 1100; display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .lightbox-overlay.active { opacity: 1; visibility: visible; }
+        .lightbox-image { max-width: 90vw; max-height: 90vh; object-fit: contain; border-radius: 14px; border: 2px solid rgba(229, 193, 88, 0.4); transform: scale(0.95); transition: transform 0.35s ease; }
+        .lightbox-overlay.active .lightbox-image { transform: scale(1); }
+        .lightbox-close {
+            position: absolute; top: 28px; right: 28px; background: transparent; color: var(--brand-gold-soft);
+            border: 2px solid var(--brand-gold-soft); width: 44px; height: 44px; border-radius: 50%; font-size: 20px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease;
+        }
+        .lightbox-close:hover { background: var(--brand-gold-soft); color: var(--brand-primary-green); transform: rotate(90deg); }
+
+        /* --- FOOTER --- */
+        footer {
+            background-color: var(--card-background);
+            border-top: 1px solid var(--border-divider-neutral);
+            font-size: 0.85rem;
+        }
+        footer a { color: var(--primary-text-dark); text-decoration: none; transition: color 0.2s ease; }
+        footer a:hover { color: var(--brand-primary-green); }
+        .footer-heading { font-weight: 700; font-size: 0.85rem; color: var(--primary-text-dark); margin-bottom: 0.75rem; }
+
+        /* Responsive */
+        @media (min-width: 992px) { .buy-bar-title { display: block; } }
+        @media (max-width: 991.98px) {
+            .d2c-product-hero { min-height: auto; padding: 2rem 0 3.2rem; }
+            .pouch-showcase-card { transform: none; max-width: 400px; }
+            .buy-bar-actions { justify-content: space-between; width: 100%; }
+            .btn-d2c-cart { flex-grow: 1; padding: 0 18px; }
+        }
+        @media (max-width: 576px) {
+            .buy-bar-info { width: 100%; justify-content: space-between; margin-bottom: 6px; }
+            .buy-bar-container { flex-direction: column; align-items: stretch; gap: 6px; }
+            .d2c-cream-band, .d2c-details-stage { padding: 3.25rem 0; }
+            .naadan-notice-stack { top: 72px; }
+            .offer-ticket-tag { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%- include("partials/userHeader") %>
+
+    <!-- D2C EMERALD-GLASS NOTIFICATION STACK -->
+    <div class="naadan-notice-stack" id="naadanNoticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <main>
+
+        <!-- BAND 1: BOLD D2C HERO STAGE -->
+        <section class="d2c-product-hero">
+            <div class="container">
+
+                <div class="store-breadcrumb">
+                    <a href="/">Home</a>
+                    <i class="bi bi-chevron-right"></i>
+                    <a href="/products"><%= categoryName %></a>
+                    <i class="bi bi-chevron-right"></i>
+                    <span><%= product.name %></span>
+                </div>
+
+                <div class="row g-5 align-items-center">
+
+                    <!-- Left: Bold Product Info + Compact Promo Ticket + Variants -->
+                    <div class="col-12 col-lg-6 order-2 order-lg-1">
+                        <span class="hero-offer-pill">
+                            <i class="bi bi-stars"></i> The Naadan Box Collection
+                        </span>
+
+                        <h1 class="product-title"><%= product.name %></h1>
+
+                        <!-- Rating -->
+                        <div class="product-rating">
+                            <% if (reviewCount > 0) { %>
+                                <span class="rating-stars">
+                                    <% for (let star = 1; star <= 5; star++) { %>
+                                        <% if (rating >= star) { %><i class="bi bi-star-fill"></i>
+                                        <% } else if (rating >= star - 0.5) { %><i class="bi bi-star-half"></i>
+                                        <% } else { %><i class="bi bi-star"></i><% } %>
+                                    <% } %>
+                                </span>
+                                <span class="rating-text"><%= rating.toFixed(1) %> (<%= reviewCount %> reviews)</span>
+                            <% } else { %>
+                                <span class="rating-text"><i class="bi bi-star me-1" style="color: var(--brand-gold-soft);"></i> No ratings yet</span>
+                            <% } %>
+                        </div>
+
+                        <p class="product-description">
+                            <%= product.description || "No description available." %>
+                        </p>
+
+                        <% if (typeof actionError !== "undefined" && actionError) { %>
+                            <div class="editorial-alert alert alert-dismissible fade show" role="alert" id="serverActionAlert">
+                                <i class="bi bi-exclamation-circle-fill"></i>
+                                <span id="serverActionErrorText"><%= actionError %></span>
+                                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        <% } %>
+
+                        <!-- Price + High-Contrast Stock Pill -->
+                        <div class="price-stock-row">
+                            <div>
+                                <div class="product-price" id="productPrice">
+                                    <% if (initialVariant) { %>₹<%= Number(initialVariant.price).toFixed(2) %><% } else { %>Unavailable<% } %>
+                                </div>
+                                <span class="price-tax-note">Inclusive of all taxes</span>
+                            </div>
+
+                            <div id="stockStatus" class="stock-status <%= initialVariant && initialVariant.availableStock > 0 ? 'stock-available' : 'stock-unavailable' %>">
+                                <% if (initialVariant && initialVariant.availableStock > 0) { %>
+                                    <i class="bi bi-check-circle-fill"></i> In Stock
+                                <% } else { %>
+                                    <i class="bi bi-x-circle-fill"></i> Out of Stock
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <!-- Compact D2C Promo Ticket & Expandable Drawer -->
+                        <% if (featuredOffer) { %>
+                            <div class="offer-ticket-wrap" id="offerTicketWrap">
+                                <button
+                                    type="button"
+                                    class="offer-ticket-bar"
+                                    id="offerTicketToggle"
+                                    aria-expanded="false"
+                                    aria-controls="offerDrawerPanel"
+                                >
+                                    <span class="offer-ticket-left">
+                                        <span class="offer-discount-chip">
+                                            <i class="bi bi-tag-fill"></i>
+                                            <%= formatOfferBadge(featuredOffer) %>
+                                        </span>
+                                        <span class="offer-ticket-title"><%= featuredOffer.name %></span>
+                                        <span class="offer-ticket-tag">
+                                            · <%= featuredOffer.offerType === "PRODUCT" ? "Product" : "Category" %>
+                                        </span>
+                                    </span>
+
+                                    <span class="offer-ticket-toggle">
+                                        <span><%= extraOffersCount > 0 ? `+${extraOffersCount} More` : "Details" %></span>
+                                        <i class="bi bi-chevron-down"></i>
+                                    </span>
+                                </button>
+
+                                <div class="offer-drawer-panel" id="offerDrawerPanel">
+                                    <% productOffers.forEach((offer) => { %>
+                                        <div class="offer-drawer-item">
+                                            <div class="offer-drawer-main">
+                                                <div class="offer-drawer-name-row">
+                                                    <span class="offer-drawer-name"><%= offer.name %></span>
+                                                    <span class="offer-drawer-type">
+                                                        <%= offer.offerType === "PRODUCT" ? "Product Offer" : "Category Offer" %>
+                                                    </span>
+                                                </div>
+
+                                                <% if (Number(offer.minimumPurchaseAmount) > 0 || Number(offer.minimumQuantity) > 1) { %>
+                                                    <div class="offer-drawer-conditions">
+                                                        <% if (Number(offer.minimumPurchaseAmount) > 0) { %>
+                                                            <span class="offer-condition-pill">
+                                                                <i class="bi bi-bag-check"></i>
+                                                                Min. ₹<%= (Number(offer.minimumPurchaseAmount) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                                                            </span>
+                                                        <% } %>
+                                                        <% if (Number(offer.minimumQuantity) > 1) { %>
+                                                            <span class="offer-condition-pill">
+                                                                <i class="bi bi-box-seam"></i>
+                                                                Min. <%= Number(offer.minimumQuantity) %> units
+                                                            </span>
+                                                        <% } %>
+                                                    </div>
+                                                <% } %>
+                                            </div>
+
+                                            <span class="offer-drawer-badge">
+                                                <%= formatOfferBadge(offer) %>
+                                            </span>
+                                        </div>
+                                    <% }) %>
+
+                                    <p class="offer-drawer-note">
+                                        <i class="bi bi-info-circle-fill"></i>
+                                        <span>Offers cannot be combined. The best eligible offer auto-applies in your cart.</span>
+                                    </p>
+                                </div>
+                            </div>
+                        <% } %>
+
+                        <!-- Portion Size Variants -->
+                        <div class="section-label">Select Portion Size</div>
+                        <% if (productVariants.length > 0) { %>
+                            <div class="variant-container" id="variantContainer">
+                                <% productVariants.forEach((variant) => { %>
+                                    <button
+                                        type="button"
+                                        class="variant-option <%= initialVariant && String(initialVariant._id) === String(variant._id) ? 'active' : '' %>"
+                                        data-variant-id="<%= variant._id %>"
+                                        data-price="<%= variant.price %>"
+                                        data-stock="<%= variant.availableStock %>"
+                                        data-variant-name="<%= variant.variantName %>"
+                                    >
+                                        <%= variant.variantName %>
+                                    </button>
+                                <% }) %>
+                            </div>
+                        <% } else { %>
+                            <p class="text-warning fw-bold mb-3">Currently out of stock in all sizes.</p>
+                        <% } %>
+
+                        <div id="productStatus" data-product-id="<%= product._id %>" hidden></div>
+                    </div>
+
+                    <!-- Right: Tilted Floating Product Showcase Card -->
+                    <div class="col-12 col-lg-6 order-1 order-lg-2">
+                        <div class="hero-pouch-stage">
+                            <div class="pouch-showcase-card">
+                                <% if (productImages.length > 0) { %>
+                                    <img id="mainProductImage" class="main-product-image" title="Click to zoom" src="<%= getImageUrl(productImages[0]) %>" alt="<%= product.name %>">
+                                    <span class="zoom-hint-badge"><i class="bi bi-zoom-in me-1"></i> Zoom</span>
+                                    <div id="mainImagePlaceholder" class="image-placeholder d-none"><i class="bi bi-image"></i></div>
+                                <% } else { %>
+                                    <div id="mainImagePlaceholder" class="image-placeholder"><i class="bi bi-image"></i></div>
+                                <% } %>
+                            </div>
+
+                            <% if (productImages.length > 1) { %>
+                                <div class="thumbnail-container">
+                                    <% productImages.forEach((image, index) => { %>
+                                        <button type="button" class="thumbnail-button <%= index === 0 ? 'active' : '' %>" data-image="<%= getImageUrl(image) %>">
+                                            <img src="<%= getImageUrl(image) %>" alt="Thumbnail <%= index + 1 %>" loading="lazy">
+                                        </button>
+                                    <% }) %>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- BAND 2: CREAM GRID "HOW TO COOK IN 3 STEPS" -->
+        <section class="d2c-cream-band">
+            <div class="container">
+                <div class="text-center mb-5">
+                    <span class="d2c-section-pill"><i class="bi bi-fire"></i> Ready in 15 Minutes</span>
+                    <h2 class="d2c-section-heading">How To Cook <span>Your Kit</span></h2>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-12 col-md-4">
+                        <div class="d2c-step-card">
+                            <div class="step-card-top">
+                                <div class="step-icon-badge"><i class="bi bi-box-seam-fill"></i></div>
+                                <span class="step-num-tag">STEP 01</span>
+                            </div>
+                            <h4>Open & Prep</h4>
+                            <p>Empty the contents of the Naadan Box pouch into a pan. No need to add water or extra oil.</p>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="d2c-step-card">
+                            <div class="step-card-top">
+                                <div class="step-icon-badge"><i class="bi bi-fire"></i></div>
+                                <span class="step-num-tag">STEP 02</span>
+                            </div>
+                            <h4>Simmer</h4>
+                            <p>Cook on medium heat for 10–15 minutes, stirring occasionally until the gravy thickens to your liking.</p>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <div class="d2c-step-card">
+                            <div class="step-card-top">
+                                <div class="step-icon-badge"><i class="bi bi-heart-fill"></i></div>
+                                <span class="step-num-tag">STEP 03</span>
+                            </div>
+                            <h4>Serve Hot</h4>
+                            <p>Pair perfectly with Appam, Parotta, or steamed rice for an authentic Kerala experience.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAND 3: FOREST GREEN "INSIDE THE BOX" DETAILS -->
+        <section class="d2c-details-stage">
+            <div class="container">
+                <div class="text-center mb-5">
+                    <span class="hero-offer-pill"><i class="bi bi-shield-check"></i> Honest Ingredients</span>
+                    <h2 class="details-stage-heading">Inside <span>The Box</span></h2>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-12 col-md-6">
+                        <div class="d2c-info-card">
+                            <div class="info-card-head">
+                                <div class="info-card-icon"><i class="bi bi-list-check"></i></div>
+                                <h5>Ingredients</h5>
+                            </div>
+                            <p><%= product.ingredients || "Ingredient information is not available." %></p>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="d2c-info-card">
+                            <div class="info-card-head">
+                                <div class="info-card-icon"><i class="bi bi-fire"></i></div>
+                                <h5>Detailed Preparation</h5>
+                            </div>
+                            <p><%= product.preparationMethod || "Preparation instructions are not available." %></p>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="d2c-info-card">
+                            <div class="info-card-head">
+                                <div class="info-card-icon"><i class="bi bi-snow"></i></div>
+                                <h5>Storage Instructions</h5>
+                            </div>
+                            <p><%= product.storageInstructions || "Storage instructions are not available." %></p>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="d2c-info-card">
+                            <div class="info-card-head">
+                                <div class="info-card-icon"><i class="bi bi-calendar-check"></i></div>
+                                <h5>Shelf Life</h5>
+                            </div>
+                            <p><%= product.shelfLife || "Shelf-life information is not available." %></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <%- include("partials/userFooter") %>
+
+    <!-- EMERALD GLASS STICKY BUY BAR (SINGLE ACTION BAR) -->
+    <div class="sticky-buy-bar">
+        <div class="container buy-bar-container">
+            <div class="buy-bar-info">
+                <h3 class="buy-bar-title"><%= product.name %></h3>
+                <div class="buy-bar-price" id="stickyPrice">
+                    <% if (initialVariant) { %>₹<%= Number(initialVariant.price).toFixed(2) %><% } else { %>Unavailable<% } %>
+                </div>
+                <div class="buy-bar-variant" id="stickyVariantName">
+                    <%= initialVariant ? initialVariant.variantName : 'Out of Stock' %>
+                </div>
+            </div>
+
+            <div class="buy-bar-actions">
+                <div class="qty-pill-control">
+                    <button type="button" class="btn-decrease" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>><i class="bi bi-dash"></i></button>
+                    <span class="qty-pill-value quantity-value">1</span>
+                    <button type="button" class="btn-increase" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>><i class="bi bi-plus"></i></button>
+                </div>
+
+                <button type="button" class="btn-d2c-cart btn-add-cart" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>>
+                    <%= initialVariant && initialVariant.availableStock > 0 ? 'Add to Cart' : 'Sold Out' %>
+                </button>
+
+                <button type="button" class="btn-d2c-wishlist btn-wishlist">
+                    <i class="bi bi-heart"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX OVERLAY -->
+    <div id="imageLightbox" class="lightbox-overlay d-none">
+        <button class="lightbox-close" id="lightboxClose" aria-label="Close image"><i class="bi bi-x-lg"></i></button>
+        <img id="lightboxImage" class="lightbox-image" src="" alt="Zoomed product">
+    </div>
+
+    <!-- D2C GUEST LOGIN / SIGNUP MODAL -->
+    <div class="modal fade naadan-modal" id="guestLoginModal" tabindex="-1" aria-labelledby="guestLoginModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="naadan-modal-banner">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="naadan-modal-medallion"><i class="bi bi-person-lock"></i></div>
+                </div>
+                <div class="modal-body">
+                    <span class="naadan-modal-eyebrow">Member Access</span>
+                    <h5 class="naadan-modal-title" id="guestLoginModalLabel">Sign In to Continue</h5>
+                    <p class="naadan-modal-copy">
+                        Please log in or create an account to save items to your cart or wishlist.
+                        Your selection will be waiting for you right after you sign in.
+                    </p>
+                    <div class="naadan-modal-actions">
+                        <button type="button" class="btn-naadan-primary w-100" id="continueGuestLogin">Continue to Login / Sign Up</button>
+                        <button type="button" class="btn-naadan-outline w-100" data-bs-dismiss="modal">Continue Browsing</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- D2C LOGOUT CONFIRMATION MODAL -->
+    <div class="modal fade naadan-modal" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="naadan-modal-banner">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="naadan-modal-medallion"><i class="bi bi-box-arrow-right"></i></div>
+                </div>
+                <div class="modal-body">
+                    <span class="naadan-modal-eyebrow">Account</span>
+                    <h5 class="naadan-modal-title">Confirm Logout</h5>
+                    <p class="naadan-modal-copy">Are you sure you want to sign out of your Naadan Box account?</p>
+                    <div class="naadan-modal-actions inline-actions">
+                        <button type="button" class="btn-naadan-outline" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn-naadan-primary" id="confirmLogout">Yes, Logout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- D2C LOGOUT SUCCESS MODAL -->
+    <div class="modal fade naadan-modal" id="logoutSuccessModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="naadan-modal-banner">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="naadan-modal-medallion"><i class="bi bi-check2-circle"></i></div>
+                </div>
+                <div class="modal-body">
+                    <span class="naadan-modal-eyebrow">Signed Out</span>
+                    <h5 class="naadan-modal-title">Logged Out Successfully</h5>
+                    <p class="naadan-modal-copy">Thank you for visiting Naadan Box. We look forward to serving you again.</p>
+                    <div class="naadan-modal-actions">
+                        <button type="button" class="btn-naadan-primary w-100" id="continueLogout">Continue</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include("partials/accountBlockedModal") %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/home.js"></script>
+    <script src="/js/accountStatus.js"></script>
+    <script src="/js/productStatus.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            // --- D2C EMERALD-GLASS NOTIFICATION HELPER ---
+            const noticeStack = document.getElementById("naadanNoticeStack");
+
+            const showNotice = (message, type = "success", title = "") => {
+                if (!noticeStack) return;
+
+                const isError = type === "error";
+                const duration = isError ? 4200 : 3200;
+
+                const notice = document.createElement("div");
+                notice.className = `naadan-notice ${isError ? "notice-error" : ""}`;
+                notice.style.setProperty("--duration", `${duration}ms`);
+                notice.setAttribute("role", isError ? "alert" : "status");
+
+                const iconWrap = document.createElement("div");
+                iconWrap.className = "naadan-notice-icon";
+                iconWrap.innerHTML = isError
+                    ? '<i class="bi bi-exclamation-circle-fill"></i>'
+                    : '<i class="bi bi-check2-circle"></i>';
+
+                const body = document.createElement("div");
+                body.className = "naadan-notice-body";
+
+                const heading = document.createElement("span");
+                heading.className = "naadan-notice-title";
+                heading.textContent = title || (isError ? "Notice" : "Naadan Box");
+
+                const text = document.createElement("span");
+                text.className = "naadan-notice-text";
+                text.textContent = message;
+
+                body.append(heading, text);
+
+                const closeBtn = document.createElement("button");
+                closeBtn.type = "button";
+                closeBtn.className = "naadan-notice-close";
+                closeBtn.setAttribute("aria-label", "Dismiss notification");
+                closeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+
+                const progress = document.createElement("div");
+                progress.className = "naadan-notice-progress";
+
+                const dismiss = () => {
+                    notice.classList.remove("show");
+                    setTimeout(() => notice.remove(), 280);
+                };
+
+                closeBtn.addEventListener("click", dismiss);
+
+                notice.append(iconWrap, body, closeBtn, progress);
+                noticeStack.appendChild(notice);
+
+                requestAnimationFrame(() => notice.classList.add("show"));
+                setTimeout(dismiss, duration);
+            };
+
+            const serverErrorText = document.getElementById("serverActionErrorText")?.textContent?.trim();
+            if (serverErrorText) {
+                showNotice(serverErrorText, "error", "Action Notice");
+            }
+
+            // --- COMPACT OFFER PROMO TICKET DRAWER TOGGLE ---
+            const offerTicketWrap = document.getElementById("offerTicketWrap");
+            const offerTicketToggle = document.getElementById("offerTicketToggle");
+            const offerDrawerPanel = document.getElementById("offerDrawerPanel");
+
+            const closeOfferDrawer = () => {
+                if (!offerTicketToggle || !offerDrawerPanel) return;
+                offerDrawerPanel.classList.remove("open");
+                offerTicketToggle.setAttribute("aria-expanded", "false");
+            };
+
+            offerTicketToggle?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const isOpen = offerDrawerPanel.classList.toggle("open");
+                offerTicketToggle.setAttribute("aria-expanded", String(isOpen));
+            });
+
+            document.addEventListener("click", (e) => {
+                if (offerTicketWrap && !offerTicketWrap.contains(e.target)) {
+                    closeOfferDrawer();
+                }
+            });
+
+            // --- UNIQUE FOOD ANIMATION 1: FLYING POUCH + SPICE BURST ---
+            const triggerAddToCartAnimation = (sourceButton) => {
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+                const btnRect = sourceButton.getBoundingClientRect();
+                const startX = btnRect.left + btnRect.width / 2;
+                const startY = btnRect.top + btnRect.height / 2;
+
+                const spiceIcons = ["🌶️", "🌿", "✨", "🍛", "✨"];
+                spiceIcons.forEach((symbol, i) => {
+                    const p = document.createElement("span");
+                    p.className = "food-particle";
+                    p.textContent = symbol;
+                    p.style.left = `${startX}px`;
+                    p.style.top = `${startY}px`;
+                    const angle = (-Math.PI * 0.85) + (i / (spiceIcons.length - 1)) * (Math.PI * 0.7);
+                    const dist = 55 + Math.random() * 45;
+                    p.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+                    p.style.setProperty("--ty", `${Math.sin(angle) * dist - 20}px`);
+                    p.style.setProperty("--rot", `${(Math.random() - 0.5) * 60}deg`);
+                    document.body.appendChild(p);
+                    setTimeout(() => p.remove(), 900);
+                });
+
+                const cartBadge = document.querySelector(".cart-badge");
+                const mainImg = document.getElementById("mainProductImage");
+                if (cartBadge && mainImg && mainImg.src) {
+                    const targetRect = cartBadge.getBoundingClientRect();
+                    const flyer = document.createElement("img");
+                    flyer.src = mainImg.src;
+                    flyer.className = "flying-food-pouch";
+                    flyer.style.left = `${startX - 36}px`;
+                    flyer.style.top = `${startY - 36}px`;
+                    document.body.appendChild(flyer);
+
+                    const dx = (targetRect.left + targetRect.width / 2) - startX;
+                    const dy = (targetRect.top + targetRect.height / 2) - startY;
+
+                    requestAnimationFrame(() => {
+                        flyer.style.transform = `translate(${dx}px, ${dy}px) scale(0.22) rotate(18deg)`;
+                        flyer.style.opacity = "0.25";
+                    });
+
+                    setTimeout(() => {
+                        flyer.remove();
+                        cartBadge.classList.add("badge-pop");
+                        setTimeout(() => cartBadge.classList.remove("badge-pop"), 350);
+                    }, 700);
+                }
+            };
+
+            // --- UNIQUE FOOD ANIMATION 2: HEARTBEAT & AROMA BURST ---
+            const triggerWishlistAnimation = (sourceButton) => {
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+                sourceButton.classList.remove("heart-pop");
+                void sourceButton.offsetWidth;
+                sourceButton.classList.add("heart-pop");
+
+                const btnRect = sourceButton.getBoundingClientRect();
+                const startX = btnRect.left + btnRect.width / 2;
+                const startY = btnRect.top + btnRect.height / 2;
+
+                const symbols = ["❤️", "💛", "🌿", "❤️", "✨"];
+                symbols.forEach((symbol, i) => {
+                    const p = document.createElement("span");
+                    p.className = "food-particle";
+                    p.textContent = symbol;
+                    p.style.left = `${startX - 8}px`;
+                    p.style.top = `${startY - 8}px`;
+                    const spreadX = (i - 2) * 26 + (Math.random() - 0.5) * 14;
+                    const riseY = -60 - Math.random() * 45;
+                    p.style.setProperty("--tx", `${spreadX}px`);
+                    p.style.setProperty("--ty", `${riseY}px`);
+                    p.style.setProperty("--rot", `${(Math.random() - 0.5) * 45}deg`);
+                    document.body.appendChild(p);
+                    setTimeout(() => p.remove(), 900);
+                });
+            };
+
+            // --- GUEST LOGIN / SIGNUP MODAL ---
+            const guestLoginModalElement = document.getElementById("guestLoginModal");
+            const continueGuestLoginButton = document.getElementById("continueGuestLogin");
+            const guestLoginModal = guestLoginModalElement ? new bootstrap.Modal(guestLoginModalElement) : null;
+            let guestPendingAction = null;
+
+            const showLoginRequiredModal = (pendingAction) => {
+                if (!guestLoginModal) {
+                    showNotice("Please log in or sign up to continue.", "error", "Login Required");
+                    return;
+                }
+                guestPendingAction = { ...pendingAction };
+                guestLoginModal.show();
+            };
+
+            const continueToLogin = async () => {
+                if (!guestPendingAction || !continueGuestLoginButton) return;
+                const originalText = continueGuestLoginButton.textContent;
+
+                try {
+                    continueGuestLoginButton.disabled = true;
+                    continueGuestLoginButton.textContent = "Please wait...";
+
+                    const response = await fetch("/auth/pending-action", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                        body: JSON.stringify(guestPendingAction)
+                    });
+
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || "Unable to save your action.");
+                    window.location.href = "/login";
+                } catch (error) {
+                    showNotice(error.message || "Please try again.", "error");
+                    continueGuestLoginButton.disabled = false;
+                    continueGuestLoginButton.textContent = originalText;
+                }
+            };
+
+            if (continueGuestLoginButton) continueGuestLoginButton.addEventListener("click", continueToLogin);
+            if (guestLoginModalElement) {
+                guestLoginModalElement.addEventListener("hidden.bs.modal", () => {
+                    guestPendingAction = null;
+                    if (continueGuestLoginButton) {
+                        continueGuestLoginButton.disabled = false;
+                        continueGuestLoginButton.textContent = "Continue to Login / Sign Up";
+                    }
+                });
+            }
+
+            // --- Gallery & Lightbox ---
+            const mainImage = document.getElementById("mainProductImage");
+            const imagePlaceholder = document.getElementById("mainImagePlaceholder");
+            const thumbnailButtons = document.querySelectorAll(".thumbnail-button");
+            const lightbox = document.getElementById("imageLightbox");
+            const lightboxImg = document.getElementById("lightboxImage");
+            const lightboxClose = document.getElementById("lightboxClose");
+
+            const showImage = (imageUrl) => {
+                if (!mainImage) return;
+                mainImage.src = imageUrl;
+                mainImage.classList.remove("d-none");
+                if (imagePlaceholder) imagePlaceholder.classList.add("d-none");
+            };
+
+            if (mainImage) {
+                mainImage.addEventListener("error", () => {
+                    mainImage.classList.add("d-none");
+                    if (imagePlaceholder) imagePlaceholder.classList.remove("d-none");
+                });
+                mainImage.addEventListener("click", () => {
+                    lightboxImg.src = mainImage.src;
+                    lightbox.classList.remove("d-none");
+                    setTimeout(() => lightbox.classList.add("active"), 10);
+                    document.body.style.overflow = "hidden";
+                });
+            }
+
+            thumbnailButtons.forEach(button => {
+                button.addEventListener("click", () => {
+                    const imageUrl = button.dataset.image;
+                    if (!imageUrl) return;
+                    showImage(imageUrl);
+                    thumbnailButtons.forEach(item => item.classList.remove("active"));
+                    button.classList.add("active");
+                });
+            });
+
+            const closeLightbox = () => {
+                lightbox.classList.remove("active");
+                setTimeout(() => lightbox.classList.add("d-none"), 300);
+                document.body.style.overflow = "";
+            };
+
+            if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+            if (lightbox) lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+            document.addEventListener("keydown", (e) => {
+                if (e.key !== "Escape") return;
+                if (lightbox.classList.contains("active")) closeLightbox();
+                closeOfferDrawer();
+            });
+
+            // --- Variant & Quantity Logic ---
+            const variantButtons = document.querySelectorAll(".variant-option");
+            const productPrice = document.getElementById("productPrice");
+            const stockStatus = document.getElementById("stockStatus");
+            const stickyPrice = document.getElementById("stickyPrice");
+            const stickyVariantName = document.getElementById("stickyVariantName");
+
+            const decreaseButtons = document.querySelectorAll(".btn-decrease");
+            const increaseButtons = document.querySelectorAll(".btn-increase");
+            const quantityDisplays = document.querySelectorAll(".quantity-value");
+            const addToCartButtons = document.querySelectorAll(".btn-add-cart");
+            const wishlistButtons = document.querySelectorAll(".btn-wishlist");
+            const productStatus = document.getElementById("productStatus");
+            const productId = productStatus?.dataset.productId;
+
+            const MAX_CART_QUANTITY = 10;
+            let selectedVariant = null;
+            let quantity = 1;
+
+            const formatPrice = (price) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(price);
+
+            const updateQuantityDisplay = () => {
+                quantityDisplays.forEach(display => display.textContent = quantity);
+                const disableDecrease = !selectedVariant || selectedVariant.stock <= 0 || quantity <= 1;
+                const disableIncrease = !selectedVariant || selectedVariant.stock <= 0 || quantity >= Math.min(selectedVariant.stock, MAX_CART_QUANTITY);
+                decreaseButtons.forEach(btn => btn.disabled = disableDecrease);
+                increaseButtons.forEach(btn => btn.disabled = disableIncrease);
+            };
+
+            const updateVariant = (button) => {
+                const price = Number(button.dataset.price);
+                const stock = Number(button.dataset.stock);
+                if (!button.dataset.variantId || !Number.isFinite(price) || price < 0) return;
+
+                selectedVariant = { id: button.dataset.variantId, name: button.dataset.variantName, price, stock };
+                quantity = 1;
+
+                variantButtons.forEach(item => item.classList.remove("active"));
+                button.classList.add("active");
+
+                productPrice.textContent = formatPrice(price);
+                stickyPrice.textContent = formatPrice(price);
+                stickyVariantName.textContent = selectedVariant.name;
+
+                if (stock > 0) {
+                    stockStatus.className = "stock-status stock-available";
+                    stockStatus.innerHTML = '<i class="bi bi-check-circle-fill"></i> In Stock';
+                    addToCartButtons.forEach(btn => { btn.disabled = false; btn.textContent = "Add to Cart"; });
+                    stickyVariantName.style.textDecoration = "none";
+                } else {
+                    stockStatus.className = "stock-status stock-unavailable";
+                    stockStatus.innerHTML = '<i class="bi bi-x-circle-fill"></i> Out of Stock';
+                    addToCartButtons.forEach(btn => { btn.disabled = true; btn.textContent = "Sold Out"; });
+                    stickyVariantName.style.textDecoration = "line-through";
+                }
+                updateQuantityDisplay();
+            };
+
+            variantButtons.forEach(button => button.addEventListener("click", () => updateVariant(button)));
+
+            const initialButton = document.querySelector(".variant-option.active");
+            if (initialButton) {
+                updateVariant(initialButton);
+            } else {
+                addToCartButtons.forEach(btn => btn.disabled = true);
+                decreaseButtons.forEach(btn => btn.disabled = true);
+                increaseButtons.forEach(btn => btn.disabled = true);
+            }
+
+            decreaseButtons.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    if (quantity > 1) { quantity--; updateQuantityDisplay(); }
+                });
+            });
+
+            increaseButtons.forEach(btn => {
+                btn.addEventListener("click", () => {
+                    if (selectedVariant && quantity < Math.min(selectedVariant.stock, MAX_CART_QUANTITY)) {
+                        quantity++; updateQuantityDisplay();
+                    }
+                });
+            });
+
+            // --- ADD TO CART ---
+            const handleAddToCart = async (button) => {
+                if (!selectedVariant || button.disabled) return;
+                const originalText = button.textContent.trim();
+
+                try {
+                    addToCartButtons.forEach(btn => { btn.disabled = true; btn.textContent = "Adding..."; });
+
+                    const response = await fetch("/api/cart/add", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                        body: JSON.stringify({ variantId: selectedVariant.id, quantity: quantity })
+                    });
+
+                    if (response.status === 401) {
+                        addToCartButtons.forEach(btn => { btn.disabled = false; btn.textContent = "Add to Cart"; });
+                        updateQuantityDisplay();
+                        showLoginRequiredModal({ action: "add-to-cart", productId, variantId: selectedVariant.id, quantity });
+                        return;
+                    }
+
+                    if (response.redirected) { window.location.href = response.url; return; }
+
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || "Unable to add product to cart.");
+
+                    triggerAddToCartAnimation(button);
+                    showNotice("Added to your cart!", "success", "Cart Updated");
+                    addToCartButtons.forEach(btn => { btn.textContent = "Added!"; });
+
+                    setTimeout(() => { window.location.href = "/api/cart/page"; }, 950);
+                } catch (error) {
+                    showNotice(error.message || "Something went wrong. Please try again.", "error");
+                    addToCartButtons.forEach(btn => { btn.disabled = false; btn.textContent = originalText || "Add to Cart"; });
+                    updateQuantityDisplay();
+                }
+            };
+
+            addToCartButtons.forEach(button => button.addEventListener("click", () => handleAddToCart(button)));
+
+            // --- ADD TO WISHLIST ---
+            const handleAddToWishlist = async (button) => {
+                if (!productId) {
+                    showNotice("Unable to identify this product. Please refresh and try again.", "error");
+                    return;
+                }
+                if (button.disabled) return;
+                const originalHTML = button.innerHTML;
+
+                try {
+                    wishlistButtons.forEach(btn => { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i>'; });
+
+                    const response = await fetch("/api/wishlist/add", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                        body: JSON.stringify({ productId })
+                    });
+
+                    if (response.status === 401) {
+                        wishlistButtons.forEach(btn => { btn.innerHTML = originalHTML; });
+                        showLoginRequiredModal({ action: "add-to-wishlist", productId });
+                        return;
+                    }
+
+                    if (response.redirected) { window.location.href = response.url; return; }
+
+                    const contentType = response.headers.get("content-type") || "";
+                    if (!contentType.includes("application/json")) {
+                        throw new Error("The server returned an unexpected response. Please log in again and retry.");
+                    }
+
+                    const result = await response.json();
+                    if (!response.ok || !result.success) {
+                        const message = typeof result.message === "string"
+                            ? result.message
+                            : (typeof result.errors === "string" ? result.errors : "Unable to add product to wishlist.");
+                        throw new Error(message);
+                    }
+
+                    wishlistButtons.forEach(btn => {
+                        btn.innerHTML = '<i class="bi bi-heart-fill"></i>';
+                        btn.classList.add("wishlisted");
+                        btn.setAttribute("aria-label", "Added to wishlist");
+                        btn.setAttribute("title", "Added to wishlist");
+                    });
+
+                    triggerWishlistAnimation(button);
+                    showNotice("Product saved to your wishlist.", "success", "Wishlist Updated");
+                } catch (error) {
+                    showNotice(error.message || "Something went wrong. Please try again.", "error");
+                    wishlistButtons.forEach(btn => {
+                        btn.innerHTML = originalHTML;
+                        btn.classList.remove("wishlisted");
+                        btn.setAttribute("aria-label", "Add to wishlist");
+                        btn.setAttribute("title", "Add to wishlist");
+                    });
+                } finally {
+                    wishlistButtons.forEach(btn => { btn.disabled = false; });
+                }
+            };
+
+            wishlistButtons.forEach(button => {
+                button.setAttribute("aria-label", "Add to wishlist");
+                button.setAttribute("title", "Add to wishlist");
+                button.addEventListener("click", () => handleAddToWishlist(button));
+            });
+
+        });
+    </script>
+</body>
+</html>

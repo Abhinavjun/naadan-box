@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Batches - Naadan Box</title>
+
+    <!-- =====================================================
+         BOOTSTRAP
+         ===================================================== -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- =====================================================
+         NAADAN BOX COMPACT THEME
+         ===================================================== -->
+    <style>
+        /* =====================================================
+           ROOT
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+            --white: #FFFDF8;
+            --text: #25372C;
+            --muted: #7B857D;
+            --border: #E5DFD2;
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+        }
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+        
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* =====================================================
+           BOTANICAL BACKGROUND
+        ===================================================== */
+        .product-leaf { position: absolute; pointer-events: none; z-index: 0; }
+        .product-leaf-right {
+            width: 200px; height: 85px; right: -72px; top: 90px;
+            background: rgba(213,216,199,.32); border-radius: 100% 0 100% 0; transform: rotate(-34deg);
+        }
+        .product-leaf-right::after {
+            content: ""; position: absolute; width: 1px; height: 125px; left: 100px; top: -27px;
+            background: rgba(190,181,145,.22); transform: rotate(-20deg);
+        }
+        .product-leaf-left {
+            width: 140px; height: 60px; left: -82px; bottom: 60px;
+            background: rgba(218,218,203,.25); border-radius: 100% 0 100% 0; transform: rotate(43deg);
+        }
+        .product-leaf-left::after {
+            content: ""; position: absolute; width: 1px; height: 90px; left: 70px; top: -20px;
+            background: rgba(190,181,145,.20); transform: rotate(-20deg);
+        }
+
+        /* =====================================================
+           PAGE CONTENT
+        ===================================================== */
+        .products-content {
+            position: relative;
+            z-index: 1;
+            padding: 22px 32px 35px; /* Compacted top/bottom padding */
+            max-width: 1700px;
+            margin: 0 auto;
+        }
+
+        /* BREADCRUMB */
+        .breadcrumb-line {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 12px; /* Compacted */
+            color: var(--muted);
+            font-size: 11px;
+        }
+        .breadcrumb-line a { color: var(--green); text-decoration: none; font-weight: 600; }
+        .breadcrumb-line a:hover { color: var(--gold); }
+        .breadcrumb-line span { color: #7B857D; }
+
+        /* =====================================================
+           HERO
+        ===================================================== */
+        .product-hero {
+            position: relative;
+            text-align: center;
+            margin-bottom: 16px; /* Compacted */
+        }
+        .product-eyebrow {
+            margin-bottom: 4px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+        .product-page-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 24px; /* Compacted */
+            font-weight: 800;
+            letter-spacing: -.4px;
+        }
+        .product-page-subtitle {
+            max-width: 520px;
+            margin: 4px auto 0;
+            color: var(--muted);
+            font-size: 11px; /* Compacted */
+            line-height: 1.5;
+        }
+        .hero-decoration {
+            display: flex; align-items: center; justify-content: center;
+            gap: 7px; margin-top: 10px; /* Compacted */
+        }
+        .hero-decoration::before { content: ""; width: 30px; height: 2px; background: var(--gold); border-radius: 10px; }
+        .hero-decoration span { width: 4px; height: 4px; background: var(--gold); transform: rotate(45deg); }
+        .hero-decoration::after { content: ""; width: 30px; height: 1px; background: #D9CDA9; border-radius: 10px; }
+
+        /* =====================================================
+           CONTEXT CARD (Product & Variant Info)
+        ===================================================== */
+        .context-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 22px; /* Compacted */
+            margin-bottom: 18px; /* Compacted */
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27,82,51,.035);
+        }
+        .context-info small, .context-variant small {
+            display: block; color: var(--muted); font-size: 8.5px; font-weight: 800;
+            letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px;
+        }
+        .context-info h3 { margin: 0; color: var(--green); font-size: 16px; font-weight: 800; }
+        .context-info span { display: inline-block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+        
+        .context-variant { text-align: right; padding-left: 20px; border-left: 1px dashed var(--border); }
+        .context-variant h3 {
+            margin: 0; display: inline-block; padding: 4px 10px;
+            border-radius: 8px; background: var(--green-soft); color: var(--green);
+            font-size: 12px; font-weight: 700;
+        }
+
+        /* =====================================================
+           TOP ACTION AREA
+        ===================================================== */
+        .product-top-actions {
+            position: relative; display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 12px; /* Compacted */
+        }
+        .product-intro-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
+        .product-intro-note::before { content: ""; width: 24px; height: 2px; background: var(--gold); border-radius: 10px; }
+        .add-product-button {
+            height: 34px; /* Compacted */
+            min-width: 120px;
+            padding: 0 14px; border: 0; border-radius: 8px; background: var(--green); color: #fff;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            font-size: 10px; font-weight: 600; cursor: pointer; text-decoration: none;
+            box-shadow: 0 5px 14px rgba(27,82,51,.12); transition: .2s ease;
+        }
+        .add-product-button:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); box-shadow: 0 8px 18px rgba(27,82,51,.17); }
+
+        /* =====================================================
+           INSIGHT CARDS (Stats)
+        ===================================================== */
+        .product-insights {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 12px; margin-bottom: 16px; /* Compacted */
+        }
+        .insight-card {
+            position: relative; min-height: 85px; /* Compacted */
+            padding: 12px 15px; background: var(--white); border: 1px solid var(--border);
+            border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(27,82,51,.03);
+        }
+        .insight-card::before {
+            content: ""; position: absolute; left: 15px; top: 0; width: 28px; height: 3px;
+            background: var(--gold); border-radius: 0 0 4px 4px;
+        }
+        .insight-card::after {
+            content: ""; position: absolute; width: 65px; height: 65px; right: -25px; top: -25px; /* Compacted */
+            background: rgba(218,218,203,.38); border-radius: 50%;
+        }
+        .insight-icon {
+            position: absolute; right: 14px; bottom: 12px; width: 28px; height: 28px; /* Compacted */
+            display: flex; align-items: center; justify-content: center; border-radius: 7px;
+            background: var(--green-soft); color: var(--green); font-size: 13px; z-index: 2;
+        }
+        .insight-card:nth-child(2) .insight-icon { background: #E2F2E5; color: #34744A; } 
+        .insight-card:nth-child(3) .insight-icon { background: #F8EFCF; color: #856300; } 
+        .insight-card:nth-child(4) .insight-icon { background: var(--danger-soft); color: var(--danger); } 
+
+        .insight-label { position: relative; z-index: 2; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+        .insight-value { position: relative; z-index: 2; margin-top: 2px; color: var(--green); font-size: 22px; font-weight: 800; line-height: 1; }
+
+        /* =====================================================
+           FILTER TOOLBAR
+        ===================================================== */
+        .product-toolbar {
+            position: relative; z-index: 3; min-height: 52px; /* Compacted */
+            padding: 8px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+            background: var(--white); border: 1px solid var(--border); border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(27,82,51,.03);
+        }
+        .product-select {
+            height: 34px; /* Compacted */
+            min-width: 180px; padding: 0 30px 0 12px; border: 1px solid #E2DCD0; border-radius: 7px;
+            outline: none; background: #F9F7F1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%237E8981' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E") no-repeat calc(100% - 10px) center;
+            appearance: none; color: var(--text); font-size: 10.5px; transition: .2s ease; cursor: pointer;
+        }
+        .product-select:hover { border-color: #D6CCB8; }
+        .product-select:focus { border-color: #CDBB7C; background-color: #fff; box-shadow: 0 0 0 3px rgba(201,155,37,.08); }
+        .product-count { margin-left: auto; color: var(--muted); font-size: 10px; white-space: nowrap; }
+        .product-count strong { color: var(--green); font-weight: 700; }
+
+        /* =====================================================
+           COLLECTION CARD & TABLE
+        ===================================================== */
+        .product-collection {
+            position: relative; z-index: 3; background: var(--white);
+            border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+            box-shadow: 0 5px 20px rgba(27,82,51,.04);
+        }
+        .collection-header {
+            min-height: 55px; /* Compacted */
+            padding: 10px 18px; display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 1px solid #EEE9DF; background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+        .collection-title-wrap { display: flex; align-items: center; gap: 10px; }
+        .collection-mark {
+            width: 30px; height: 30px; /* Compacted */
+            display: flex; align-items: center; justify-content: center; border-radius: 8px;
+            background: var(--green-soft); color: var(--green); font-size: 14px;
+        }
+        .collection-title { margin: 0; color: var(--green); font-size: 14px; font-weight: 800; }
+        .collection-subtitle { margin-top: 2px; color: var(--muted); font-size: 8.5px; }
+        
+        .product-table-wrapper { width: 100%; overflow-x: auto; }
+        .product-table-wrapper::-webkit-scrollbar { height: 5px; }
+        .product-table-wrapper::-webkit-scrollbar-thumb { background: #D8D1C1; border-radius: 10px; }
+
+        .product-table { width: 100%; min-width: 750px; margin: 0; border-collapse: collapse; table-layout: fixed; }
+        .product-table th:nth-child(1), .product-table td:nth-child(1) { width: 22%; }
+        .product-table th:nth-child(2), .product-table td:nth-child(2) { width: 16%; }
+        .product-table th:nth-child(3), .product-table td:nth-child(3) { width: 18%; }
+        .product-table th:nth-child(4), .product-table td:nth-child(4) { width: 18%; }
+        .product-table th:nth-child(5), .product-table td:nth-child(5) { width: 12%; }
+        .product-table th:nth-child(6), .product-table td:nth-child(6) { width: 14%; }
+
+        .product-table thead { background: #F4F1E9; }
+        .product-table th {
+            height: 40px; /* Compacted */
+            padding: 0 16px; border-bottom: 1px solid var(--border); color: #6D766F;
+            font-size: 8px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+            vertical-align: middle; text-align: left;
+        }
+        .product-table td {
+            height: 52px; /* Compacted */
+            padding: 6px 16px; border-bottom: 1px solid #EEE9DF; color: var(--text);
+            font-size: 10.5px; vertical-align: middle;
+        }
+        .product-table tbody tr { transition: background .15s ease; }
+        .product-table tbody tr:hover { background: #FCFAF5; }
+        .product-table tbody tr:last-child td { border-bottom: 0; }
+
+        .batch-number { color: var(--green); font-weight: 700; font-size: 11px; }
+
+        /* STATUS */
+        .status-badge {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            height: 20px; /* Compacted */
+            padding: 0 8px; border-radius: 12px; font-size: 7.5px; font-weight: 700;
+            letter-spacing: .5px; text-transform: uppercase; white-space: nowrap;
+        }
+        .status-dot { width: 4px; height: 4px; border-radius: 50%; }
+        .status-active { background: #E2F2E5; color: #34744A; border: 1px solid #D2E8D6; }
+        .status-active .status-dot { background: #4B8A58; }
+        .status-inactive { background: #F8EFCF; color: #856300; border: 1px solid #E7D9A9; }
+        .status-inactive .status-dot { background: #C99B25; }
+        .status-expired { background: #FBE6E6; color: #B74A4A; border: 1px solid #F1D2D2; }
+        .status-expired .status-dot { background: #B74A4A; }
+
+        /* ACTIONS */
+        .product-actions { display: flex; align-items: center; gap: 6px; }
+        .action-button {
+            width: 28px; height: 28px; min-width: 28px; /* Compacted */
+            padding: 0; border: 1px solid #DED8CC; border-radius: 6px; background: #FFFDF8;
+            display: flex; align-items: center; justify-content: center; cursor: pointer; transition: .2s ease;
+        }
+        .action-button:hover:not(:disabled) { transform: translateY(-1px); }
+        .action-button:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+        .action-button i { font-size: 12px; }
+
+        .edit-button { color: #806A27; }
+        .edit-button:hover:not(:disabled) { background: var(--gold-soft); border-color: #E7D9A9; color: #856300; }
+        .deactivate-button { color: var(--danger); }
+        .deactivate-button:hover:not(:disabled) { background: var(--danger-soft); border-color: #F0D3D3; color: var(--danger); }
+        .restore-button { color: var(--green); }
+        .restore-button:hover:not(:disabled) { background: var(--green-soft); border-color: #D4E2D5; color: var(--green); }
+
+        /* PAGINATION */
+        .product-table-footer {
+            min-height: 52px; /* Compacted */
+            padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+            gap: 20px; border-top: 1px solid #EEE9DF; background: #FFFDF8;
+        }
+        .product-page-info { color: var(--muted); font-size: 9.5px; white-space: nowrap; }
+        .product-pagination { margin: 0; display: flex; align-items: center; gap: 4px; }
+        .page-button {
+            height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent;
+            color: #5D6861; display: flex; align-items: center; justify-content: center;
+            font-size: 9.5px; cursor: pointer;
+        }
+        .page-button:hover:not(:disabled) { background: #F0EDE4; color: var(--green); }
+        .page-button:disabled { color: #B8BBB6; cursor: not-allowed; }
+
+        /* =====================================================
+           MODALS (Forms & Confirmation)
+        ===================================================== */
+        .modal-backdrop-custom {
+            position: fixed; inset: 0; z-index: 3000; display: none; align-items: center; justify-content: center;
+            padding: 20px; background: rgba(27,82,51,.27); backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px); overflow-y: auto;
+        }
+        .modal-backdrop-custom.show { display: flex; }
+
+        /* Form Modal */
+        .custom-form-modal {
+            width: 100%; max-width: 440px; background: var(--white); border: 1px solid var(--border);
+            border-radius: 14px; box-shadow: 0 25px 65px rgba(27,82,51,.18); animation: productModalShow .2s ease-out; overflow: hidden;
+        }
+        .modal-header { padding: 18px 24px; background: linear-gradient(90deg, #FFFDF8, #FBF9F3); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { margin: 0 0 3px; color: var(--green); font-size: 16px; font-weight: 800; }
+        .modal-header small { color: var(--muted); font-size: 9px; }
+        .close-btn { border: 0; background: transparent; color: #A0A5A1; font-size: 22px; line-height: 1; transition: .2s; }
+        .close-btn:hover { color: var(--danger); }
+        
+        .modal-body { padding: 22px 24px; }
+        .form-label { display: block; margin-bottom: 5px; font-size: 9.5px; font-weight: 700; color: var(--text); }
+        .form-control {
+            width: 100%; height: 38px; padding: 0 12px; border: 1px solid #E2DCD0; border-radius: 7px;
+            background: #F9F7F1; color: var(--text); font-size: 11px; outline: none; transition: .2s; margin-bottom: 3px;
+        }
+        .form-control:focus { border-color: var(--gold); background: #fff; box-shadow: 0 0 0 3px rgba(201,155,37,.08); }
+        .input-error { border-color: var(--danger) !important; background: var(--danger-soft) !important; }
+        .error-message { display: block; min-height: 14px; margin-bottom: 10px; color: var(--danger); font-size: 8.5px; }
+        
+        .hint { color: var(--muted); font-size: 8.5px; margin-top: 3px; margin-bottom: 10px; line-height: 1.4; }
+        .expiry-preview { padding: 10px 12px; border: 1px dashed #D6CCB8; border-radius: 7px; background: #FCFAF5; color: var(--muted); font-size: 9.5px; }
+        .expiry-preview strong { color: var(--green); font-weight: 700; margin-left: 5px; }
+
+        .modal-footer { padding: 16px 24px; background: #FDFBFC; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+        .btn-cancel { height: 34px; padding: 0 14px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); font-size: 10px; font-weight: 600; transition: .2s; }
+        .btn-cancel:hover { background: var(--cream-dark); }
+        .btn-save { height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: var(--green); color: #fff; font-size: 10px; font-weight: 600; box-shadow: 0 4px 10px rgba(27,82,51,.15); transition: .2s; }
+        .btn-save:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); }
+        .btn-save:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        /* Confirmation Modal */
+        .confirmation-box {
+            width: 100%; max-width: 340px; padding: 26px 22px 20px; background: var(--white); border: 1px solid var(--border);
+            border-radius: 12px; text-align: center; box-shadow: 0 25px 65px rgba(27,82,51,.18); animation: productModalShow .18s ease-out; position: relative;
+        }
+        .close-confirm { position: absolute; top: 12px; right: 12px; border: 0; background: transparent; color: #A0A5A1; font-size: 18px; transition: .2s; }
+        .close-confirm:hover { color: var(--danger); }
+        .confirmation-icon {
+            width: 46px; height: 46px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--gold-soft); color: #856300;
+        }
+        .confirmation-icon.danger { background: var(--danger-soft); color: var(--danger); }
+        .confirmation-icon.success { background: var(--green-soft); color: var(--green); }
+        
+        .confirmation-title { margin: 0; color: var(--green); font-size: 17px; font-weight: 800; }
+        .confirmation-message { margin: 6px auto 10px; max-width: 290px; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+        .confirmation-batch { padding: 6px 10px; margin-bottom: 18px; border-radius: 6px; background: #F8F5ED; color: var(--green); font-size: 10.5px; font-weight: 700; word-break: break-all; }
+        
+        .confirmation-actions { display: flex; justify-content: center; gap: 8px; }
+        .confirmation-confirm { min-width: 96px; height: 34px; border-radius: 6px; font-size: 10.5px; font-weight: 600; border: 0; color: #fff; transition: .2s; }
+        .confirmation-confirm.btn-danger { background: var(--danger); }
+        .confirmation-confirm.btn-danger:hover:not(:disabled) { background: #B54444; }
+        .confirmation-confirm.btn-success { background: var(--green); }
+        .confirmation-confirm.btn-success:hover:not(:disabled) { background: var(--green-dark); }
+        .confirmation-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        @keyframes productModalShow {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* =====================================================
+           TOAST
+        ===================================================== */
+        .product-toast {
+            position: fixed; right: 25px; bottom: 25px; z-index: 4000; min-width: 280px; max-width: 380px;
+            padding: 12px 16px; border-radius: 8px; background: var(--green); color: #fff; box-shadow: 0 12px 35px rgba(20,48,31,.22);
+            display: none; font-size: 10.5px;
+        }
+        .product-toast.show { display: block; animation: productToastIn .25s ease; }
+        .product-toast.error { background: #8F5555; }
+        @keyframes productToastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 1200px) {
+            .products-content { padding-left: 20px; padding-right: 20px; }
+            .product-insights { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .context-card { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .context-variant { padding-left: 0; border-left: none; text-align: left; }
+        }
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .products-content { padding: 15px 12px 25px; }
+            .product-page-heading { font-size: 22px; }
+            .product-top-actions { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .product-toolbar { flex-direction: column; align-items: stretch; padding: 10px; }
+            .product-select { width: 100%; }
+            .product-insights { grid-template-columns: 1fr; }
+            .product-table-footer { padding: 10px 15px; flex-wrap: wrap; }
+            .product-toast { right: 15px; left: 15px; min-width: 0; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =====================================================
+         SIDEBAR
+         ===================================================== -->
+    <%- include("partials/sidebar", { activePage: "inventory" }) %>
+
+    <!-- =====================================================
+         MAIN
+         ===================================================== -->
+    <main class="admin-main">
+
+        <!-- =================================================
+             HEADER
+             ================================================= -->
+        <%- include("partials/header", {
+            pageTitle: "Manage Inventory",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <!-- =================================================
+             BOTANICAL DECORATIONS
+             ================================================= -->
+        <div class="product-leaf product-leaf-right"></div>
+        <div class="product-leaf product-leaf-left"></div>
+
+        <!-- =================================================
+             CONTENT
+             ================================================= -->
+        <section class="products-content">
+
+            <!-- BREADCRUMB -->
+            <div class="breadcrumb-line">
+                <a href="/admin/products">Products</a> /
+                <a href="/admin/products/<%= product._id %>/variants">Variants</a> /
+                <span>Inventory</span>
+            </div>
+
+            <!-- HERO -->
+            <div class="product-hero">
+                <div class="product-eyebrow">
+                    Naadan Box Inventory
+                </div>
+                <h2 class="product-page-heading">
+                    Manage Batches
+                </h2>
+                <p class="product-page-subtitle">
+                    Manage stock batches, manufacturing dates and expiry information.
+                </p>
+                <div class="hero-decoration">
+                    <span></span>
+                </div>
+            </div>
+
+            <!-- CONTEXT CARD -->
+            <div class="context-card">
+                <div class="context-info">
+                    <small>Product Details</small>
+                    <h3><%= product.name %></h3>
+                    <span><%= product.categoryId?.name || "Product" %></span>
+                </div>
+                <div class="context-variant">
+                    <small>Selected Variant</small>
+                    <h3><%= variant.variantName %></h3>
+                </div>
+            </div>
+
+            <!-- TOP ACTIONS -->
+            <div class="product-top-actions">
+                <div class="product-intro-note">
+                    Variant Batches
+                </div>
+                <button type="button" class="add-product-button" id="addBatchBtn">
+                    <i class="bi bi-plus-lg"></i>
+                    Add Batch
+                </button>
+            </div>
+
+            <!-- PRODUCT INSIGHTS -->
+            <div class="product-insights">
+                <!-- TOTAL -->
+                <div class="insight-card">
+                    <div class="insight-label">Total Batches</div>
+                    <div class="insight-value" id="totalCount">0</div>
+                    <div class="insight-icon"><i class="bi bi-boxes"></i></div>
+                </div>
+                <!-- ACTIVE -->
+                <div class="insight-card">
+                    <div class="insight-label">Active Batches</div>
+                    <div class="insight-value" id="activeCount">0</div>
+                    <div class="insight-icon"><i class="bi bi-check-circle"></i></div>
+                </div>
+                <!-- INACTIVE -->
+                <div class="insight-card">
+                    <div class="insight-label">Inactive Batches</div>
+                    <div class="insight-value" id="inactiveCount">0</div>
+                    <div class="insight-icon"><i class="bi bi-archive"></i></div>
+                </div>
+                <!-- EXPIRED -->
+                <div class="insight-card">
+                    <div class="insight-label">Expired Batches</div>
+                    <div class="insight-value" id="expiredCount">0</div>
+                    <div class="insight-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                </div>
+            </div>
+
+            <!-- FILTER TOOLBAR -->
+            <div class="product-toolbar">
+                <select id="statusFilter" class="product-select" aria-label="Filter Batches">
+                    <option value="all">All Batches</option>
+                    <option value="active">Active Batches</option>
+                    <option value="inactive">Inactive Batches</option>
+                </select>
+                <div class="product-count">
+                    Showing <strong id="resultCount">Loading...</strong>
+                </div>
+            </div>
+
+            <!-- COLLECTION TABLE -->
+            <div class="product-collection">
+                
+                <div class="collection-header">
+                    <div class="collection-title-wrap">
+                        <div class="collection-mark">
+                            <i class="bi bi-boxes"></i>
+                        </div>
+                        <div>
+                            <h3 class="collection-title">Inventory Batches</h3>
+                            <div class="collection-subtitle">Manage stock records for this variant</div>
+                        </div>
+                    </div>
+                    <div class="collection-decoration">
+                        <span></span>
+                    </div>
+                </div>
+
+                <div class="product-table-wrapper">
+                    <table class="product-table">
+                        <thead>
+                            <tr>
+                                <th>Batch Number</th>
+                                <th>Quantity</th>
+                                <th>Manufactured</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--muted); padding: 30px 0;">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- PAGINATION -->
+                <div class="product-table-footer">
+                    <div class="product-page-info" id="paginationInfo"></div>
+                    <nav aria-label="Batch pagination">
+                        <div class="product-pagination">
+                            <button type="button" class="page-button" id="prevPage" disabled aria-label="Previous page">
+                                Previous
+                            </button>
+                            <button type="button" class="page-button" id="nextPage" disabled aria-label="Next page">
+                                Next
+                            </button>
+                        </div>
+                    </nav>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+
+    <!-- =====================================================
+         ADD / EDIT BATCH MODAL
+         ===================================================== -->
+    <div class="modal-backdrop-custom" id="batchModal" aria-hidden="true">
+        <div class="custom-form-modal" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <div>
+                    <h3 id="modalTitle">Add Inventory Batch</h3>
+                    <small id="modalSubtitle">Enter the batch details.</small>
+                </div>
+                <button type="button" class="close-btn" id="closeModal" aria-label="Close">&times;</button>
+            </div>
+
+            <form id="batchForm" novalidate>
+                <div class="modal-body">
+                    
+                    <label for="batchNumber" class="form-label">Batch Number *</label>
+                    <input type="text" id="batchNumber" class="form-control" maxlength="50" placeholder="Enter batch number">
+                    <small class="error-message" id="batchNumberError"></small>
+
+                    <label for="quantity" class="form-label">Quantity *</label>
+                    <input type="number" id="quantity" class="form-control" min="1" max="1000000" step="1" placeholder="Enter quantity">
+                    <small class="error-message" id="quantityError"></small>
+
+                    <div id="manufacturingGroup">
+                        <label for="manufacturedAt" class="form-label">Manufacturing Date *</label>
+                        <input type="date" id="manufacturedAt" class="form-control">
+                        <small class="error-message" id="manufacturedAtError"></small>
+
+                        <p class="hint">
+                            Expiry is automatically calculated as six calendar months after the manufacturing date.
+                        </p>
+
+                        <div class="expiry-preview">
+                            Expiry Preview: <strong id="expiryPreview">—</strong>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="cancelModal">Cancel</button>
+                    <button type="submit" class="btn-save" id="saveBatchBtn">Save Batch</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- =====================================================
+         CONFIRMATION MODAL
+         ===================================================== -->
+    <div class="modal-backdrop-custom" id="confirmModal" aria-hidden="true">
+        <div class="confirmation-box" role="dialog" aria-modal="true">
+            
+            <button type="button" class="close-confirm" id="closeConfirm" aria-label="Close">&times;</button>
+
+            <div class="confirmation-icon" id="confirmationIcon">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+
+            <h2 class="confirmation-title" id="confirmTitle">Confirm Action</h2>
+            <p class="confirmation-message" id="confirmMessage"></p>
+            
+            <div class="confirmation-batch" id="confirmBatchName"></div>
+
+            <div class="confirmation-actions">
+                <button type="button" class="btn-cancel" id="cancelConfirm">Cancel</button>
+                <button type="button" class="confirmation-confirm" id="confirmBtn">Confirm</button>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- =====================================================
+         TOAST
+         ===================================================== -->
+    <div class="product-toast" id="toastMessage" role="status" aria-live="polite"></div>
+
+    <!-- =====================================================
+         JAVASCRIPT
+         ===================================================== -->
+    <script>
+        const VARIANT_ID = <%- JSON.stringify(String(variant._id)) %>;
+
+        const API = "/api/admin/inventory";
+        const BATCHES_URL = `${API}/variants/${encodeURIComponent(VARIANT_ID)}/batches`;
+
+        const $ = id => document.getElementById(id);
+
+        let batches = [];
+        let page = 1;
+        let limit = 10;
+        let status = "all";
+        let pagination = {};
+        let editingId = null;
+        let confirmationCallback = null;
+        let toastTimer = null;
+
+        // COMMON HELPERS
+        const showToast = (message, error = false) => {
+            const toast = $("toastMessage");
+            clearTimeout(toastTimer);
+            toast.textContent = message;
+            toast.className = `product-toast show${error ? " error" : ""}`;
+            toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+        };
+
+        const formatDate = value => {
+            if (!value) return "—";
+            const date = new Date(value);
+            return Number.isNaN(date.getTime())
+                ? "—"
+                : date.toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    timeZone: "UTC"
+                });
+        };
+
+        const isExpired = batch => {
+            if (!batch.expiryDate) return false;
+            const expiry = new Date(batch.expiryDate);
+            const now = new Date();
+            expiry.setUTCHours(0,0,0,0);
+            const today = new Date(Date.UTC(
+                now.getUTCFullYear(),
+                now.getUTCMonth(),
+                now.getUTCDate()
+            ));
+            return expiry <= today;
+        };
+
+        // API REQUEST
+        const apiRequest = async (url, options = {}) => {
+            const response = await fetch(url, {
+                ...options,
+                credentials: "same-origin",
+                headers: {
+                    Accept: "application/json",
+                    ...(options.headers || {})
+                }
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                window.location.href = "/admin/login";
+                return null;
+            }
+
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) {
+                throw new Error("Unexpected server response. Please try again.");
+            }
+
+            const result = await response.json();
+            if (!response.ok || !result || result.success !== true) {
+                const error = new Error(result?.message || "Something went wrong.");
+                error.errors = result?.errors || {};
+                throw error;
+            }
+            return result;
+        };
+
+        // LOAD BATCHES
+        const loadBatches = async () => {
+            $("batchTableBody").innerHTML =
+                '<tr><td colspan="6" style="text-align: center; color: var(--muted); padding: 30px 0;">Loading...</td></tr>';
+
+            try {
+                const params = new URLSearchParams({
+                    status,
+                    page: String(page),
+                    limit: String(limit)
+                });
+
+                const result = await apiRequest(`${BATCHES_URL}?${params}`);
+                if (!result) return;
+
+                if (!Array.isArray(result.data?.inventoryBatches) || !result.data?.pagination) {
+                    throw new Error("Invalid inventory response from server.");
+                }
+
+                batches = result.data.inventoryBatches;
+                pagination = result.data.pagination;
+
+                renderBatches();
+            } catch(error) {
+                $("batchTableBody").innerHTML =
+                    '<tr><td colspan="6" style="text-align: center; color: var(--danger); padding: 30px 0;">Unable to load batches.</td></tr>';
+                showToast(error.message, true);
+            }
+        };
+
+        // RENDER TABLE
+        const renderBatches = () => {
+            const body = $("batchTableBody");
+            body.innerHTML = "";
+
+            if (!batches.length) {
+                body.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--muted); padding: 30px 0;">No inventory batches found.</td></tr>';
+            }
+
+            batches.forEach(batch => {
+                const expired = isExpired(batch);
+
+                const label = expired ? "Expired" : batch.isActive ? "Active" : "Inactive";
+                const statusClass = expired ? "status-expired" : batch.isActive ? "status-active" : "status-inactive";
+
+                let actions = "";
+                if (batch.isActive && !expired) {
+                    actions += `
+                        <button type="button" class="action-button edit-button" data-action="edit" data-id="${escapeHTML(batch._id)}" title="Edit Batch">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button type="button" class="action-button deactivate-button" data-action="deactivate" data-id="${escapeHTML(batch._id)}" title="Deactivate Batch" ${Number(batch.quantity) > 0 ? "disabled" : ""}>
+                            <i class="bi bi-slash-circle"></i>
+                        </button>
+                    `;
+                } else if (!batch.isActive && !expired) {
+                    actions += `
+                        <button type="button" class="action-button restore-button" data-action="restore" data-id="${escapeHTML(batch._id)}" title="Restore Batch">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </button>
+                    `;
+                } else {
+                    actions = '<span style="color: var(--muted); font-size: 10px;">—</span>';
+                }
+
+                const row = document.createElement("tr");
+
+                const values = [
+                    batch.batchNumber,
+                    Number(batch.quantity).toLocaleString("en-IN"),
+                    formatDate(batch.manufacturedAt),
+                    formatDate(batch.expiryDate)
+                ];
+
+                values.forEach((value, index) => {
+                    const cell = document.createElement("td");
+                    if (index === 0) {
+                        const strong = document.createElement("div");
+                        strong.className = "batch-number";
+                        strong.textContent = value ?? "";
+                        cell.appendChild(strong);
+                    } else {
+                        cell.textContent = value;
+                    }
+                    row.appendChild(cell);
+                });
+
+                const statusCell = document.createElement("td");
+                statusCell.innerHTML = `<span class="status-badge ${statusClass}"><span class="status-dot"></span>${label}</span>`;
+                row.appendChild(statusCell);
+
+                const actionCell = document.createElement("td");
+                actionCell.innerHTML = `<div class="product-actions">${actions}</div>`;
+                row.appendChild(actionCell);
+
+                body.appendChild(row);
+            });
+
+            $("totalCount").textContent = pagination.totalBatches ?? batches.length;
+            $("activeCount").textContent = batches.filter(b => b.isActive).length;
+            $("inactiveCount").textContent = batches.filter(b => !b.isActive).length;
+            $("expiredCount").textContent = batches.filter(isExpired).length;
+
+            $("resultCount").textContent = `${pagination.totalBatches ?? batches.length}`;
+            $("paginationInfo").textContent = `Page ${pagination.currentPage || page} of ${pagination.totalPages || 1}`;
+
+            $("prevPage").disabled = !pagination.hasPreviousPage;
+            $("nextPage").disabled = !pagination.hasNextPage;
+        };
+
+        // HTML ESCAPING
+        const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+        })[char]);
+
+        // FORM VALIDATION
+        const clearErrors = () => {
+            ["batchNumber", "quantity", "manufacturedAt"].forEach(field => {
+                $(`${field}Error`).textContent = "";
+                $(field).classList.remove("input-error");
+            });
+        };
+
+        const setFieldError = (field, message) => {
+            if (!$(`${field}Error`)) return;
+            $(`${field}Error`).textContent = message;
+            $(field).classList.add("input-error");
+        };
+
+        const displayServerErrors = errors => {
+            let hasFieldErrors = false;
+            Object.entries(errors || {}).forEach(([field, message]) => {
+                if ($(`${field}Error`) && typeof message === "string") {
+                    setFieldError(field, message);
+                    hasFieldErrors = true;
+                }
+            });
+            return hasFieldErrors;
+        };
+
+        // EXPIRY PREVIEW
+        const calculateExpiry = value => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+            const [year, month, day] = value.split("-").map(Number);
+            const date = new Date(Date.UTC(year, month - 1, day));
+
+            if (
+                date.getUTCFullYear() !== year ||
+                date.getUTCMonth() !== month - 1 ||
+                date.getUTCDate() !== day
+            ) return null;
+
+            const monthIndex = month - 1 + 6;
+            const expiryYear = year + Math.floor(monthIndex / 12);
+            const expiryMonth = monthIndex % 12;
+            const lastDay = new Date(Date.UTC(expiryYear, expiryMonth + 1, 0)).getUTCDate();
+
+            return new Date(Date.UTC(expiryYear, expiryMonth, Math.min(day, lastDay)));
+        };
+
+        const updateExpiryPreview = () => {
+            const expiry = calculateExpiry($("manufacturedAt").value);
+            $("expiryPreview").textContent = expiry ? formatDate(expiry) : "—";
+        };
+
+        $("manufacturedAt").addEventListener("change", updateExpiryPreview);
+
+        // BATCH MODAL LOGIC
+        const openBatchModal = batch => {
+            editingId = batch?._id || null;
+            $("modalTitle").textContent = batch ? "Edit Inventory Batch" : "Add Inventory Batch";
+            $("modalSubtitle").textContent = batch ? "Update the batch number or quantity." : "Enter the new batch details.";
+            
+            $("batchNumber").value = batch?.batchNumber || "";
+            $("quantity").value = batch?.quantity ?? "";
+            $("manufacturedAt").value = batch?.manufacturedAt ? new Date(batch.manufacturedAt).toISOString().slice(0,10) : "";
+            
+            $("manufacturingGroup").style.display = batch ? "none" : "block";
+            $("quantity").min = batch ? "0" : "1";
+            $("saveBatchBtn").textContent = batch ? "Save Changes" : "Save Batch";
+
+            clearErrors();
+            updateExpiryPreview();
+            
+            $("batchModal").classList.add("show");
+            $("batchModal").setAttribute("aria-hidden", "false");
+        };
+
+        const closeBatchModal = () => {
+            $("batchModal").classList.remove("show");
+            $("batchModal").setAttribute("aria-hidden", "true");
+            $("batchForm").reset();
+            editingId = null;
+            clearErrors();
+        };
+
+        $("addBatchBtn").addEventListener("click", () => openBatchModal(null));
+        $("closeModal").addEventListener("click", closeBatchModal);
+        $("cancelModal").addEventListener("click", closeBatchModal);
+
+        // SAVE BATCH
+        $("batchForm").addEventListener("submit", async event => {
+            event.preventDefault();
+            clearErrors();
+
+            const batchNumber = $("batchNumber").value.trim().replace(/\s+/g, " ");
+            const quantityText = $("quantity").value.trim();
+            const quantity = Number(quantityText);
+            const manufacturedAt = $("manufacturedAt").value;
+
+            let valid = true;
+
+            if (!batchNumber) {
+                setFieldError("batchNumber", "Batch number is required.");
+                valid = false;
+            } else if (batchNumber.length > 50) {
+                setFieldError("batchNumber", "Maximum 50 characters allowed.");
+                valid = false;
+            } else if (/[\u0000-\u001F\u007F]/.test(batchNumber)) {
+                setFieldError("batchNumber", "Invalid characters in batch number.");
+                valid = false;
+            }
+
+            if (!quantityText || !/^\d+$/.test(quantityText) || !Number.isSafeInteger(quantity) || quantity < (editingId ? 0 : 1) || quantity > 1000000) {
+                setFieldError("quantity", editingId ? "Enter a whole number between 0 and 1,000,000." : "Enter a whole number between 1 and 1,000,000.");
+                valid = false;
+            }
+
+            if (!editingId) {
+                const expiry = calculateExpiry(manufacturedAt);
+                if (!manufacturedAt) {
+                    setFieldError("manufacturedAt", "Manufacturing date is required.");
+                    valid = false;
+                } else if (!expiry) {
+                    setFieldError("manufacturedAt", "Enter a valid manufacturing date.");
+                    valid = false;
+                } else {
+                    const selectedDate = new Date(`${manufacturedAt}T00:00:00Z`);
+                    const now = new Date();
+                    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+                    if (selectedDate > today) {
+                        setFieldError("manufacturedAt", "Date cannot be in the future.");
+                        valid = false;
+                    }
+                }
+            }
+
+            if (!valid) return;
+
+            const payload = { batchNumber, quantity };
+            if (!editingId) payload.manufacturedAt = manufacturedAt;
+
+            const button = $("saveBatchBtn");
+            button.disabled = true;
+            button.textContent = "Saving...";
+
+            try {
+                const result = await apiRequest(
+                    editingId ? `${API}/batches/${encodeURIComponent(editingId)}` : BATCHES_URL,
+                    {
+                        method: editingId ? "PATCH" : "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                if (!result) return;
+
+                closeBatchModal();
+                showToast(editingId ? "Batch updated successfully." : "Batch added successfully.");
+                page = 1;
+                await loadBatches();
+            } catch(error) {
+                const hasFieldErrors = displayServerErrors(error.errors);
+                showToast(hasFieldErrors ? "Please correct the highlighted fields." : error.message, true);
+            } finally {
+                button.disabled = false;
+                button.textContent = editingId ? "Save Changes" : "Save Batch";
+            }
+        });
+
+        // CONFIRM MODAL LOGIC
+        const openConfirmModal = ({ title, message, batchName, action, callback }) => {
+            const icon = $("confirmationIcon");
+            
+            $("confirmTitle").textContent = title;
+            $("confirmMessage").textContent = message;
+            $("confirmBatchName").textContent = batchName;
+            
+            const btn = $("confirmBtn");
+            btn.textContent = action === "deactivate" ? "Deactivate" : "Restore";
+            
+            if (action === "deactivate") {
+                btn.className = "confirmation-confirm btn-danger";
+                icon.className = "confirmation-icon danger";
+                icon.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
+            } else {
+                btn.className = "confirmation-confirm btn-success";
+                icon.className = "confirmation-icon success";
+                icon.innerHTML = '<i class="bi bi-arrow-counterclockwise"></i>';
+            }
+
+            confirmationCallback = callback;
+            $("confirmModal").classList.add("show");
+            $("confirmModal").setAttribute("aria-hidden", "false");
+        };
+
+        const closeConfirmModal = () => {
+            if ($("confirmBtn").disabled) return;
+            $("confirmModal").classList.remove("show");
+            $("confirmModal").setAttribute("aria-hidden", "true");
+            confirmationCallback = null;
+        };
+
+        $("closeConfirm").addEventListener("click", closeConfirmModal);
+        $("cancelConfirm").addEventListener("click", closeConfirmModal);
+
+        $("confirmBtn").addEventListener("click", async () => {
+            if (!confirmationCallback) return;
+            const callback = confirmationCallback;
+            const button = $("confirmBtn");
+            const originalText = button.textContent;
+
+            button.disabled = true;
+            button.textContent = "Please wait...";
+
+            try {
+                await callback();
+                closeConfirmModal();
+            } catch(error) {
+                showToast(error.message, true);
+            } finally {
+                button.disabled = false;
+                button.textContent = originalText;
+            }
+        });
+
+        // TABLE ACTIONS
+        $("batchTableBody").addEventListener("click", async event => {
+            const button = event.target.closest("button[data-action]");
+            if (!button || button.disabled) return;
+
+            const batch = batches.find(item => String(item._id) === button.dataset.id);
+            if (!batch) return;
+
+            const action = button.dataset.action;
+
+            if (action === "edit") {
+                if (!batch.isActive || isExpired(batch)) {
+                    showToast("This batch cannot be edited.", true);
+                    return;
+                }
+                openBatchModal(batch);
+                return;
+            }
+
+            if (action === "deactivate" && Number(batch.quantity) > 0) {
+                showToast("Set the batch quantity to zero before deactivating it.", true);
+                return;
+            }
+
+            openConfirmModal({
+                title: action === "deactivate" ? "Deactivate Batch?" : "Restore Batch?",
+                message: action === "deactivate" ? "Are you sure you want to deactivate this inventory batch?" : "Are you sure you want to restore this inventory batch?",
+                batchName: batch.batchNumber,
+                action,
+                callback: async () => {
+                    const result = await apiRequest(`${API}/batches/${encodeURIComponent(batch._id)}/${action}`, { method: "PATCH" });
+                    if (!result) return;
+                    showToast(action === "deactivate" ? "Batch deactivated successfully." : "Batch restored successfully.");
+                    await loadBatches();
+                }
+            });
+        });
+
+        // FILTER AND PAGINATION
+        $("statusFilter").addEventListener("change", event => {
+            status = event.target.value;
+            page = 1;
+            loadBatches();
+        });
+
+        $("prevPage").addEventListener("click", () => {
+            if (!pagination.hasPreviousPage) return;
+            page--;
+            loadBatches();
+        });
+
+        $("nextPage").addEventListener("click", () => {
+            if (!pagination.hasNextPage) return;
+            page++;
+            loadBatches();
+        });
+
+        // FIELD ERROR CLEARING
+        ["batchNumber", "quantity", "manufacturedAt"].forEach(field => {
+            $(field).addEventListener("input", () => {
+                $(`${field}Error`).textContent = "";
+                $(field).classList.remove("input-error");
+            });
+        });
+
+        // INITIAL LOAD
+        loadBatches();
+    </script>
+
+    <!-- =====================================================
+         BOOTSTRAP JAVASCRIPT
+         ===================================================== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

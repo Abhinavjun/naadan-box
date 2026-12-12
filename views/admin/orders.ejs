@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders - Naadan Box</title>
+
+    <!-- Bootstrap 5 CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           ROOT (Exact Match to Categories Admin)
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+        }
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            overflow-y: scroll;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* =====================================================
+           BOTANICAL BACKGROUND
+        ===================================================== */
+        .order-leaf {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .order-leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            background: rgba(213, 216, 199, .32);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(-34deg);
+        }
+
+        .order-leaf-right::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 145px;
+            left: 110px;
+            top: -27px;
+            background: rgba(190, 181, 145, .22);
+            transform: rotate(-20deg);
+        }
+
+        .order-leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            background: rgba(218, 218, 203, .25);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(43deg);
+        }
+
+        .order-leaf-left::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 110px;
+            left: 80px;
+            top: -20px;
+            background: rgba(190, 181, 145, .20);
+            transform: rotate(-20deg);
+        }
+
+        .order-leaf-small {
+            width: 90px;
+            height: 38px;
+            right: 100px;
+            bottom: 25px;
+            background: rgba(218, 218, 203, .18);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(28deg);
+        }
+
+        /* =====================================================
+           PAGE CONTENT
+        ===================================================== */
+        .orders-content {
+            position: relative;
+            z-index: 1;
+            padding: 38px 38px 48px;
+            max-width: 1700px;
+            margin: 0 auto;
+        }
+
+        /* =====================================================
+           HERO
+        ===================================================== */
+        .order-hero {
+            position: relative;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .order-eyebrow {
+            margin-bottom: 8px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .order-page-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .order-page-subtitle {
+            max-width: 520px;
+            margin: 8px auto 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .hero-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 14px;
+        }
+
+        .hero-decoration::before {
+            content: "";
+            width: 34px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 10px;
+        }
+
+        .hero-decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        .hero-decoration::after {
+            content: "";
+            width: 34px;
+            height: 1px;
+            background: #D9CDA9;
+            border-radius: 10px;
+        }
+
+        /* =====================================================
+           TOP ACTION AREA
+        ===================================================== */
+        .order-top-actions {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 19px;
+        }
+
+        .order-intro-note {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .order-intro-note::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 10px;
+        }
+
+        /* =====================================================
+           ORDER INSIGHT CARDS
+        ===================================================== */
+        .order-insights {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .insight-card {
+            position: relative;
+            min-height: 108px;
+            padding: 17px 19px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .insight-card::before {
+            content: "";
+            position: absolute;
+            left: 19px;
+            top: 0;
+            width: 32px;
+            height: 3px;
+            background: var(--gold);
+            border-radius: 0 0 5px 5px;
+        }
+
+        .insight-card::after {
+            content: "";
+            position: absolute;
+            width: 82px;
+            height: 82px;
+            right: -32px;
+            top: -33px;
+            background: rgba(218, 218, 203, .38);
+            border-radius: 50%;
+        }
+
+        .insight-icon {
+            position: absolute;
+            right: 17px;
+            bottom: 15px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 14px;
+            z-index: 2;
+        }
+
+        .insight-card:nth-child(2) .insight-icon {
+            background: #F4F0DE;
+            color: var(--gold);
+        }
+
+        .insight-card:nth-child(3) .insight-icon {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .insight-label {
+            position: relative;
+            z-index: 2;
+            color: var(--muted);
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .insight-value {
+            position: relative;
+            z-index: 2;
+            margin-top: 3px;
+            color: var(--green);
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .insight-description {
+            position: relative;
+            z-index: 2;
+            margin-top: 5px;
+            color: #9A9F99;
+            font-size: 9px;
+        }
+
+        /* =====================================================
+           ERROR BANNER
+        ===================================================== */
+        .orders-error {
+            position: relative;
+            z-index: 3;
+            margin-bottom: 16px;
+            padding: 12px 15px;
+            border: 1px solid #F0CCCC;
+            border-radius: 9px;
+            background: var(--danger-soft);
+            color: var(--danger);
+            font-size: 11px;
+        }
+
+        /* =====================================================
+           FILTER / SEARCH TOOLBAR
+        ===================================================== */
+        .order-toolbar {
+            position: relative;
+            z-index: 3;
+            min-height: 70px;
+            padding: 13px;
+            margin-bottom: 17px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .order-search {
+            position: relative;
+            width: 260px;
+            height: 40px;
+            min-width: 220px;
+        }
+
+        .order-search > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7E8981;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .order-search input {
+            width: 100%;
+            height: 100%;
+            padding: 0 38px 0 39px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+
+        .order-search input:hover {
+            border-color: #D6CCB8;
+        }
+
+        .order-search input:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .order-search input::placeholder {
+            color: #8A918B;
+        }
+
+        .clear-search {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8A918B;
+            text-decoration: none;
+            z-index: 3;
+        }
+
+        .clear-search:hover {
+            color: var(--danger);
+        }
+
+        .order-filter-select {
+            height: 40px;
+            min-width: 135px;
+            padding: 0 28px 0 11px;
+            border: 1px solid #E7E1D6;
+            border-radius: 8px;
+            outline: none;
+            background-color: #F1EEE5;
+            color: #5D6861;
+            font-size: 10px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .order-filter-select:focus {
+            border-color: #CDBB7C;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .apply-filter-button {
+            height: 40px;
+            padding: 0 16px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .apply-filter-button:hover {
+            background: var(--green-dark);
+            transform: translateY(-1px);
+        }
+
+        .clear-filter-button {
+            height: 40px;
+            padding: 0 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #DED8CC;
+            border-radius: 8px;
+            background: #FFFDF8;
+            color: #68736B;
+            font-size: 10px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: .2s ease;
+        }
+
+        .clear-filter-button:hover {
+            background: var(--cream-dark);
+            color: var(--green);
+        }
+
+        .order-count {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .order-count strong {
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        /* =====================================================
+           COLLECTION CARD
+        ===================================================== */
+        .order-collection {
+            position: relative;
+            z-index: 3;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 7px 25px rgba(27, 82, 51, .045);
+        }
+
+        .collection-header {
+            min-height: 72px;
+            padding: 16px 21px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #EEE9DF;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+
+        .collection-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .collection-mark {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 16px;
+        }
+
+        .collection-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .collection-subtitle {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .collection-decoration {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .collection-decoration::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 5px;
+        }
+
+        .collection-decoration span {
+            width: 4px;
+            height: 4px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        /* =====================================================
+           TABLE
+        ===================================================== */
+        .order-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .order-table-wrapper::-webkit-scrollbar {
+            height: 5px;
+        }
+
+        .order-table-wrapper::-webkit-scrollbar-thumb {
+            background: #D8D1C1;
+            border-radius: 10px;
+        }
+
+        .order-table {
+            width: 100%;
+            min-width: 1050px;
+            margin: 0;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .order-table th:nth-child(1), .order-table td:nth-child(1) { width: 17%; }
+        .order-table th:nth-child(2), .order-table td:nth-child(2) { width: 15%; }
+        .order-table th:nth-child(3), .order-table td:nth-child(3) { width: 22%; }
+        .order-table th:nth-child(4), .order-table td:nth-child(4) { width: 12%; }
+        .order-table th:nth-child(5), .order-table td:nth-child(5) { width: 13%; }
+        .order-table th:nth-child(6), .order-table td:nth-child(6) { width: 13%; }
+        .order-table th:nth-child(7), .order-table td:nth-child(7) { width: 8%; }
+
+        .order-table thead {
+            background: #F4F1E9;
+        }
+
+        .order-table th {
+            height: 51px;
+            padding: 0 13px;
+            border-bottom: 1px solid var(--border);
+            color: #6D766F;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .order-table td {
+            height: 82px;
+            padding: 10px 13px;
+            border-bottom: 1px solid #EEE9DF;
+            color: var(--text);
+            font-size: 10px;
+            vertical-align: middle;
+        }
+
+        .order-table tbody tr {
+            transition: background .18s ease;
+        }
+
+        .order-table tbody tr:hover {
+            background: #FCFAF5;
+        }
+
+        .order-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .order-id {
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .order-date {
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 8.5px;
+            white-space: nowrap;
+        }
+
+        .order-customer {
+            min-width: 0;
+        }
+
+        .order-customer-name {
+            overflow: hidden;
+            color: var(--green);
+            font-size: 11px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .order-customer-email {
+            margin-top: 4px;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 8.5px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .order-customer-phone {
+            margin-top: 3px;
+            color: #8A918B;
+            font-size: 8px;
+            white-space: nowrap;
+        }
+
+        .order-amount {
+            color: var(--green);
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .payment-method {
+            color: var(--text);
+            font-size: 9px;
+            font-weight: 700;
+        }
+
+        .payment-status {
+            display: inline-block;
+            margin-top: 5px;
+            padding: 3px 7px;
+            border-radius: 10px;
+            background: #F1EEE5;
+            color: #72786F;
+            font-size: 8px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .payment-status.paid { background: #E2F2E5; color: #34744A; }
+        .payment-status.failed { background: var(--danger-soft); color: var(--danger); }
+        .payment-status.refunded { background: #EDE8F7; color: #654A91; }
+
+        /* =====================================================
+           ORDER STATUS BADGES
+        ===================================================== */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 65px;
+            min-height: 24px;
+            padding: 4px 9px;
+            border-radius: 13px;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .2px;
+            white-space: nowrap;
+        }
+
+        .status-placed { background: #F8EFCF; color: #856300; border: 1px solid #EDE1B8; }
+        .status-processing { background: #E5EDF9; color: #41638C; border: 1px solid #D5E1F2; }
+        .status-shipped { background: #EDE8F7; color: #654A91; border: 1px solid #DDD3EF; }
+        .status-out-for-delivery { background: #DDF2F5; color: #34737C; border: 1px solid #CDE8EB; }
+        .status-delivered { background: #E2F2E5; color: #34744A; border: 1px solid #D2E8D6; }
+        .status-cancelled { background: #FBE6E6; color: #B74A4A; border: 1px solid #F1D2D2; }
+
+        /* =====================================================
+           ACTIONS
+        ===================================================== */
+        .order-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        .action-button {
+            width: 32px;
+            height: 32px;
+            min-width: 32px;
+            padding: 0;
+            border: 1px solid #DED8CC;
+            border-radius: 8px;
+            background: #FFFDF8;
+            color: #59655D;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+        }
+
+        .action-button:hover {
+            transform: translateY(-1px);
+            background: var(--green-soft);
+            border-color: #D4E2D5;
+            color: var(--green);
+        }
+
+        .action-button i {
+            font-size: 13px;
+        }
+
+        /* =====================================================
+           EMPTY STATE
+        ===================================================== */
+        .empty-state {
+            padding: 70px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .empty-state i {
+            display: block;
+            margin-bottom: 12px;
+            color: #BFC3BC;
+            font-size: 34px;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 5px;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .empty-state p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        /* =====================================================
+           FOOTER / PAGINATION
+        ===================================================== */
+        .order-table-footer {
+            min-height: 65px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-top: 1px solid #EEE9DF;
+            background: #FFFDF8;
+        }
+
+        .page-info {
+            color: var(--muted);
+            font-size: 9.5px;
+            white-space: nowrap;
+        }
+
+        .order-pagination {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .order-pagination .page-link {
+            width: 31px;
+            height: 31px;
+            min-width: 31px;
+            padding: 0;
+            border: 0;
+            border-radius: 7px !important;
+            background: transparent;
+            color: #5D6861;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .order-pagination .page-link:hover {
+            background: #F0EDE4;
+            color: var(--green);
+        }
+
+        .order-pagination .page-item.active .page-link {
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(27, 82, 51, .12);
+        }
+
+        .order-pagination .page-item.disabled .page-link {
+            color: #B8BBB6;
+            background: transparent;
+        }
+
+        .page-dots {
+            width: 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        /* =====================================================
+           UI CONFIRMATION MODAL (Exact Match to Categories)
+        ===================================================== */
+        .confirmation-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(27, 82, 51, .27);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .confirmation-modal.show {
+            display: flex;
+        }
+
+        .confirmation-box {
+            width: 100%;
+            max-width: 365px;
+            padding: 30px 26px 23px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 25px 65px rgba(27, 82, 51, .18);
+            animation: orderModalShow .18s ease-out;
+        }
+
+        .confirmation-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            background: var(--danger-soft);
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+        }
+
+        .confirmation-icon.success-icon {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .confirmation-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .confirmation-message {
+            margin: 8px auto 22px;
+            max-width: 290px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .confirmation-actions {
+            display: flex;
+            justify-content: center;
+            gap: 9px;
+        }
+
+        .confirmation-button {
+            min-width: 108px;
+            height: 39px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .2s ease;
+        }
+
+        .confirmation-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .confirmation-cancel {
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text);
+        }
+
+        .confirmation-cancel:hover {
+            background: var(--cream-dark);
+        }
+
+        .confirmation-confirm {
+            border: 1px solid var(--danger);
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .confirmation-confirm:hover {
+            background: #B54444;
+        }
+
+        .confirmation-confirm.primary-confirm {
+            border: 1px solid var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+
+        .confirmation-confirm.primary-confirm:hover {
+            background: var(--green-dark);
+        }
+
+        @keyframes orderModalShow {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* =====================================================
+           TOAST (Exact Match to Categories)
+        ===================================================== */
+        .order-toast {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            z-index: 4000;
+            min-width: 280px;
+            max-width: 380px;
+            padding: 13px 16px;
+            border-radius: 9px;
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 12px 35px rgba(20, 48, 31, .22);
+            display: none;
+            font-size: 11px;
+        }
+
+        .order-toast.show {
+            display: block;
+            animation: orderToastIn .25s ease;
+        }
+
+        .order-toast.error {
+            background: #8F5555;
+        }
+
+        @keyframes orderToastIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 1200px) {
+            .orders-content { padding-left: 26px; padding-right: 26px; }
+        }
+
+        @media (max-width: 1000px) {
+            .order-search { width: 220px; min-width: 220px; }
+            .order-filter-select { min-width: 115px; }
+        }
+
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .orders-content { padding: 27px 20px 35px; }
+            .order-toolbar { flex-wrap: wrap; }
+            .order-count { width: 100%; margin-left: 0; padding-top: 2px; }
+        }
+
+        @media (max-width: 700px) {
+            .order-insights { grid-template-columns: 1fr; }
+            .insight-card { min-height: 95px; }
+            .order-hero { text-align: left; }
+            .order-page-subtitle { margin-left: 0; }
+            .hero-decoration { justify-content: flex-start; }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .orders-content { padding: 20px 12px 30px; }
+            .order-page-heading { font-size: 25px; }
+            .order-page-subtitle { font-size: 11px; }
+            .order-top-actions { align-items: flex-start; flex-direction: column; gap: 12px; }
+            .order-toolbar { align-items: flex-start; padding: 11px; }
+            .order-search { width: 100%; min-width: 0; }
+            .order-filter-select { flex: 1; min-width: 0; }
+            .collection-header { padding: 15px; }
+            .collection-decoration { display: none; }
+            .order-table-footer { padding: 12px 15px; flex-wrap: wrap; }
+            .order-toast { right: 15px; left: 15px; min-width: 0; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <%- include("partials/sidebar", { activePage: "orders" }) %>
+
+    <!-- MAIN -->
+    <main class="admin-main">
+
+        <!-- HEADER -->
+        <%- include("partials/header", {
+            pageTitle: "Order Management",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <!-- BOTANICAL DECORATIONS -->
+        <div class="order-leaf order-leaf-right"></div>
+        <div class="order-leaf order-leaf-left"></div>
+        <div class="order-leaf order-leaf-small"></div>
+
+        <!-- CONTENT -->
+        <section class="orders-content">
+
+            <!-- HERO -->
+            <div class="order-hero">
+                <div class="order-eyebrow">Naadan Box Operations</div>
+                <h2 class="order-page-heading">Order Management</h2>
+                <p class="order-page-subtitle">
+                    Manage customer orders, monitor payments and keep track of every delivery.
+                </p>
+                <div class="hero-decoration"><span></span></div>
+            </div>
+
+            <!-- TOP ACTIONS -->
+            <div class="order-top-actions">
+                <div class="order-intro-note">Order Collection</div>
+            </div>
+
+            <!-- ERROR -->
+            <% if (typeof error !== "undefined" && error) { %>
+                <div class="orders-error">
+                    <i class="bi bi-exclamation-circle me-1"></i>
+                    <%= error %>
+                </div>
+            <% } %>
+
+            <!-- ORDER INSIGHTS -->
+            <div class="order-insights">
+                <div class="insight-card">
+                    <div class="insight-label">Total Orders</div>
+                    <div class="insight-value"><%= totalOrders || 0 %></div>
+                    <div class="insight-description">All customer orders</div>
+                    <div class="insight-icon"><i class="bi bi-bag-check"></i></div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="insight-label">Orders Shown</div>
+                    <div class="insight-value"><%= orders ? orders.length : 0 %></div>
+                    <div class="insight-description">Orders on this page</div>
+                    <div class="insight-icon"><i class="bi bi-receipt"></i></div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="insight-label">Order Pages</div>
+                    <div class="insight-value"><%= totalPages || 0 %></div>
+                    <div class="insight-description">Available order pages</div>
+                    <div class="insight-icon"><i class="bi bi-journals"></i></div>
+                </div>
+            </div>
+
+            <!-- SEARCH / FILTER TOOLBAR -->
+            <form class="order-toolbar" method="GET" action="/admin/orders">
+
+                <div class="order-search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="text"
+                        name="search"
+                        value="<%= search || '' %>"
+                        placeholder="Search order ID or customer"
+                        maxlength="100"
+                        autocomplete="off"
+                    >
+                    <% if (search) { %>
+                        <a
+                            href="/admin/orders?status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>"
+                            class="clear-search"
+                            title="Clear Search"
+                            aria-label="Clear Search"
+                        >
+                            <i class="bi bi-x-circle"></i>
+                        </a>
+                    <% } %>
+                </div>
+
+                <select name="status" class="order-filter-select">
+                    <option value="All" <%= status === "All" ? "selected" : "" %>>All Statuses</option>
+                    <option value="Placed" <%= status === "Placed" ? "selected" : "" %>>Placed</option>
+                    <option value="Processing" <%= status === "Processing" ? "selected" : "" %>>Processing</option>
+                    <option value="Shipped" <%= status === "Shipped" ? "selected" : "" %>>Shipped</option>
+                    <option value="Out for Delivery" <%= status === "Out for Delivery" ? "selected" : "" %>>Out for Delivery</option>
+                    <option value="Delivered" <%= status === "Delivered" ? "selected" : "" %>>Delivered</option>
+                    <option value="Cancelled" <%= status === "Cancelled" ? "selected" : "" %>>Cancelled</option>
+                </select>
+
+                <select name="sortBy" class="order-filter-select">
+                    <option value="createdAt" <%= sortBy === "createdAt" ? "selected" : "" %>>Order Date</option>
+                    <option value="finalAmount" <%= sortBy === "finalAmount" ? "selected" : "" %>>Order Amount</option>
+                    <option value="orderId" <%= sortBy === "orderId" ? "selected" : "" %>>Order ID</option>
+                    <option value="orderStatus" <%= sortBy === "orderStatus" ? "selected" : "" %>>Order Status</option>
+                </select>
+
+                <select name="sortOrder" class="order-filter-select">
+                    <option value="desc" <%= sortOrder === "desc" ? "selected" : "" %>>Descending</option>
+                    <option value="asc" <%= sortOrder === "asc" ? "selected" : "" %>>Ascending</option>
+                </select>
+
+                <input type="hidden" name="limit" value="<%= pageSize %>">
+
+                <button type="submit" class="apply-filter-button">
+                    <i class="bi bi-funnel me-1"></i> Apply
+                </button>
+
+                <a href="/admin/orders" class="clear-filter-button">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Clear
+                </a>
+
+                <div class="order-count">
+                    Showing
+                    <strong><%= orders && orders.length ? ((currentPage - 1) * pageSize) + 1 : 0 %></strong>
+                    -
+                    <strong><%= orders && orders.length ? ((currentPage - 1) * pageSize) + orders.length : 0 %></strong>
+                    of
+                    <strong><%= totalOrders || 0 %></strong>
+                </div>
+            </form>
+
+            <!-- ORDER COLLECTION -->
+            <div class="order-collection">
+
+                <div class="collection-header">
+                    <div class="collection-title-wrap">
+                        <div class="collection-mark">
+                            <i class="bi bi-bag-check"></i>
+                        </div>
+                        <div>
+                            <h3 class="collection-title">Order Collection</h3>
+                            <div class="collection-subtitle">All customer orders placed on Naadan Box</div>
+                        </div>
+                    </div>
+                    <div class="collection-decoration"><span></span></div>
+                </div>
+
+                <!-- TABLE -->
+                <div class="order-table-wrapper">
+                    <table class="order-table">
+                        <thead>
+                            <tr>
+                                <th>Order Details</th>
+                                <th>Order Date</th>
+                                <th>Customer</th>
+                                <th>Amount</th>
+                                <th>Payment</th>
+                                <th>Order Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <% if (orders && orders.length > 0) { %>
+                                <% orders.forEach(order => { %>
+                                    <tr>
+                                        <!-- ORDER DETAILS -->
+                                        <td>
+                                            <div class="order-id"><%= order.orderId %></div>
+                                            <div class="order-date">
+                                                <i class="bi bi-receipt me-1"></i> Naadan Box Order
+                                            </div>
+                                        </td>
+
+                                        <!-- ORDER DATE -->
+                                        <td>
+                                            <div class="order-date">
+                                                <%= new Date(order.createdAt).toLocaleDateString("en-IN", {
+                                                    day: "2-digit",
+                                                    month: "short",
+                                                    year: "numeric"
+                                                }) %>
+                                            </div>
+                                        </td>
+
+                                        <!-- CUSTOMER -->
+                                        <td>
+                                            <div class="order-customer">
+                                                <div class="order-customer-name">
+                                                    <%= order.userId?.name || order.address?.fullName || "Customer unavailable" %>
+                                                </div>
+                                                <div class="order-customer-email">
+                                                    <%= order.userId?.email || "Email unavailable" %>
+                                                </div>
+                                                <div class="order-customer-phone">
+                                                    <i class="bi bi-telephone me-1"></i>
+                                                    <%= order.userId?.phone || order.address?.phone || "No phone number" %>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <!-- AMOUNT -->
+                                        <td>
+                                            <div class="order-amount">
+                                                ₹<%= Number(order.finalAmount || 0).toFixed(2) %>
+                                            </div>
+                                        </td>
+
+                                        <!-- PAYMENT -->
+                                        <td>
+                                            <div class="payment-method"><%= order.paymentMethod || "N/A" %></div>
+                                            <%
+                                                const paymentClass = {
+                                                    "Paid": "paid",
+                                                    "Failed": "failed",
+                                                    "Refunded": "refunded"
+                                                };
+                                            %>
+                                            <span class="payment-status <%= paymentClass[order.paymentStatus] || '' %>">
+                                                <%= order.paymentStatus || "N/A" %>
+                                            </span>
+                                        </td>
+
+                                        <!-- ORDER STATUS -->
+                                        <td>
+                                            <%
+                                                const statusClass = {
+                                                    "Placed": "status-placed",
+                                                    "Processing": "status-processing",
+                                                    "Shipped": "status-shipped",
+                                                    "Out for Delivery": "status-out-for-delivery",
+                                                    "Delivered": "status-delivered",
+                                                    "Cancelled": "status-cancelled"
+                                                };
+                                            %>
+                                            <span class="status-badge <%= statusClass[order.orderStatus] || '' %>">
+                                                <%= order.orderStatus %>
+                                            </span>
+                                        </td>
+
+                                        <!-- ACTIONS -->
+                                        <td>
+                                            <div class="order-actions">
+                                                <a
+                                                    href="/admin/orders/<%= encodeURIComponent(order.orderId) %>"
+                                                    class="action-button"
+                                                    title="View Order"
+                                                    aria-label="View Order"
+                                                >
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="7">
+                                        <div class="empty-state">
+                                            <i class="bi bi-bag-x"></i>
+                                            <h3>No orders found</h3>
+                                            <p>Try changing your search or filter.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- FOOTER / PAGINATION -->
+                <div class="order-table-footer">
+                    <div class="page-info">Total <%= totalPages || 0 %> pages</div>
+
+                    <% if (totalPages > 0) { %>
+                        <nav aria-label="Order pagination">
+                            <ul class="pagination order-pagination">
+
+                                <!-- PREVIOUS -->
+                                <li class="page-item <%= currentPage <= 1 ? 'disabled' : '' %>">
+                                    <% if (currentPage > 1) { %>
+                                        <a class="page-link" href="/admin/orders?page=<%= currentPage - 1 %>&limit=<%= pageSize %>&search=<%= encodeURIComponent(search || '') %>&status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>">
+                                            <i class="bi bi-chevron-left"></i>
+                                        </a>
+                                    <% } else { %>
+                                        <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                                    <% } %>
+                                </li>
+
+                                <!-- PAGE NUMBERS -->
+                                <% if (totalPages <= 5) { %>
+                                    <% for (let page = 1; page <= totalPages; page++) { %>
+                                        <li class="page-item <%= page === currentPage ? 'active' : '' %>">
+                                            <a class="page-link" href="/admin/orders?page=<%= page %>&limit=<%= pageSize %>&search=<%= encodeURIComponent(search || '') %>&status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>"><%= page %></a>
+                                        </li>
+                                    <% } %>
+                                <% } else { %>
+                                    <li class="page-item <%= currentPage === 1 ? 'active' : '' %>">
+                                        <a class="page-link" href="/admin/orders?page=1&limit=<%= pageSize %>&search=<%= encodeURIComponent(search || '') %>&status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>">1</a>
+                                    </li>
+                                    <li class="page-item <%= currentPage === 2 ? 'active' : '' %>">
+                                        <a class="page-link" href="/admin/orders?page=2&limit=<%= pageSize %>&search=<%= encodeURIComponent(search || '') %>&status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>">2</a>
+                                    </li>
+                                    <li class="page-item <%= currentPage === 3 ? 'active' : '' %>">
+                                        <a class="page-link" href="/admin/orders?page=3&limit=<%= pageSize %>&search=<%= encodeURIComponent(search || '') %>&status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>">3</a>
+                                    </li>
+                                    <li class="page-dots">...</li>
+                                    <li class="page-item <%= currentPage === totalPages ? 'active' : '' %>">
+                                        <a class="page-link" href="/admin/orders?page=<%= totalPages %>&limit=<%= pageSize %>&search=<%= encodeURIComponent(search || '') %>&status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>"><%= totalPages %></a>
+                                    </li>
+                                <% } %>
+
+                                <!-- NEXT -->
+                                <li class="page-item <%= currentPage >= totalPages ? 'disabled' : '' %>">
+                                    <% if (currentPage < totalPages) { %>
+                                        <a class="page-link" href="/admin/orders?page=<%= currentPage + 1 %>&limit=<%= pageSize %>&search=<%= encodeURIComponent(search || '') %>&status=<%= encodeURIComponent(status || 'All') %>&sortBy=<%= encodeURIComponent(sortBy || 'createdAt') %>&sortOrder=<%= encodeURIComponent(sortOrder || 'desc') %>">
+                                            <i class="bi bi-chevron-right"></i>
+                                        </a>
+                                    <% } else { %>
+                                        <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                                    <% } %>
+                                </li>
+
+                            </ul>
+                        </nav>
+                    <% } %>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- UI CONFIRMATION MODAL (Replaces Browser confirm()) -->
+    <div class="confirmation-modal" id="orderConfirmModal" aria-hidden="true">
+        <div class="confirmation-box" role="dialog" aria-modal="true" aria-labelledby="orderConfirmTitle">
+            <div class="confirmation-icon" id="orderConfirmIcon">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h2 class="confirmation-title" id="orderConfirmTitle">Confirm Action?</h2>
+            <p class="confirmation-message" id="orderConfirmMessage">
+                Please confirm that you want to proceed with this action.
+            </p>
+            <div class="confirmation-actions">
+                <button type="button" class="confirmation-button confirmation-cancel" id="cancelOrderConfirm">
+                    Cancel
+                </button>
+                <button type="button" class="confirmation-button confirmation-confirm" id="acceptOrderConfirm">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="order-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const toast = document.getElementById("toast");
+            const confirmModal = document.getElementById("orderConfirmModal");
+            const confirmIcon = document.getElementById("orderConfirmIcon");
+            const confirmTitle = document.getElementById("orderConfirmTitle");
+            const confirmMessage = document.getElementById("orderConfirmMessage");
+            const cancelConfirmBtn = document.getElementById("cancelOrderConfirm");
+            const acceptConfirmBtn = document.getElementById("acceptOrderConfirm");
+
+            let pendingConfirmCallback = null;
+            let toastTimer = null;
+
+            // UI Toast Helper
+            window.showOrderToast = function (message, isError = false) {
+                if (!toast) return;
+                clearTimeout(toastTimer);
+                toast.textContent = message;
+                toast.classList.toggle("error", isError);
+                toast.classList.add("show");
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove("show");
+                }, 3000);
+            };
+
+            const closeConfirmModal = () => {
+                pendingConfirmCallback = null;
+                confirmModal.classList.remove("show");
+                confirmModal.setAttribute("aria-hidden", "true");
+                acceptConfirmBtn.disabled = false;
+            };
+
+            // Reusable UI Confirmation Modal Helper (Replaces window.confirm)
+            window.showOrderConfirm = function ({
+                title = "Confirm Action?",
+                message = "Please confirm that you want to proceed.",
+                confirmText = "Confirm",
+                variant = "danger",
+                onConfirm = null
+            } = {}) {
+                confirmTitle.textContent = title;
+                confirmMessage.textContent = message;
+                acceptConfirmBtn.textContent = confirmText;
+
+                const isPrimary = variant === "primary";
+                confirmIcon.classList.toggle("success-icon", isPrimary);
+                confirmIcon.innerHTML = isPrimary
+                    ? '<i class="bi bi-check-circle"></i>'
+                    : '<i class="bi bi-exclamation-triangle"></i>';
+                acceptConfirmBtn.classList.toggle("primary-confirm", isPrimary);
+
+                pendingConfirmCallback = onConfirm;
+                confirmModal.classList.add("show");
+                confirmModal.setAttribute("aria-hidden", "false");
+                requestAnimationFrame(() => acceptConfirmBtn.focus());
+            };
+
+            cancelConfirmBtn.addEventListener("click", closeConfirmModal);
+
+            confirmModal.addEventListener("click", (event) => {
+                if (event.target === confirmModal) closeConfirmModal();
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && confirmModal.classList.contains("show")) {
+                    closeConfirmModal();
+                }
+            });
+
+            acceptConfirmBtn.addEventListener("click", async () => {
+                if (typeof pendingConfirmCallback !== "function") {
+                    closeConfirmModal();
+                    return;
+                }
+                const callback = pendingConfirmCallback;
+                acceptConfirmBtn.disabled = true;
+                try {
+                    await callback();
+                } finally {
+                    closeConfirmModal();
+                }
+            });
+        });
+    </script>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

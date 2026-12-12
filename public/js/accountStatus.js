@@ -1,3 +1,4 @@
+
 const accountBlockedModal = document.querySelector("#accountBlockedModal");
 const accountBlockedLogout = document.querySelector("#accountBlockedLogout");
 
@@ -42,7 +43,8 @@ const checkAccountStatus = async () => {
         }
 
         if (response.status === 401) {
-            window.location.href = "/login";
+            // Guest users should not be redirected to login.
+            return;
         }
     } catch (error) {
         console.error("Account status check error:", error);

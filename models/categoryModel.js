@@ -36,11 +36,28 @@ const categorySchema = new mongoose.Schema(
       maxlength: [60, "Slug cannot exceed 60 characters"],
     },
       image: {
-      type: String,
-      required: [true, "Category image is required"],
-      trim: true,
-    },
+    type: mongoose.Schema.Types.Mixed,
+    required: [true, "Category image is required"],
+    validate: {
+        validator: function (image) {
 
+          if (typeof image === "string") {
+                return image.trim().length > 0;
+            }
+
+            return (
+                image !== null &&
+                typeof image === "object" &&
+                !Array.isArray(image) &&
+                typeof image.url === "string" &&
+                /^https:\/\/res\.cloudinary\.com\/.+/.test(image.url.trim()) &&
+                typeof image.publicId === "string" &&
+                image.publicId.trim().length > 0
+            );
+        },
+        message: "Category image must be a valid local path or Cloudinary image."
+    }
+},
     isActive: {
       type: Boolean,
       default: true,
@@ -51,6 +68,15 @@ const categorySchema = new mongoose.Schema(
     strict: true,
   }
 );
+
+
+categorySchema.pre("validate", function () {
+    if (this.isModified("name")) {
+        this.nameNormalized = normalizeCategoryName(this.name).toLowerCase();
+    }
+});
+
+
 
 /*
   Database-level protection against duplicate

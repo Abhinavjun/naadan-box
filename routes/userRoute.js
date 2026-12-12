@@ -1,78 +1,350 @@
+
 const express = require("express");
 const passport = require("../config/passport");
 const router = express.Router();
 
 const userController = require("../controllers/userController");
+const checkoutController = require("../controllers/checkoutController");
+const orderController = require("../controllers/orderController");
+
+
+const pendingActionController = require("../controllers/pendingActionController");
 
 const { isGuest } = require("../middleware/guestMiddleware");
 const { isAuthenticated } = require("../middleware/authMiddleware");
 const { noCache } = require("../middleware/cacheMiddleware");
 
-//  home
-router.get("/", isAuthenticated, noCache, userController.loadHome);
+// ============================================
+// HOME - PUBLIC ACCESS
+// ============================================
 
-// sign
-router.get("/signup", isGuest, noCache, userController.loadSignup);
-router.post("/signup", isGuest, userController.signup);
+router.get("/", noCache, userController.loadHome);
 
-//  signup otp
-router.get("/verify-otp", isGuest, noCache, userController.loadVerifyOtp);
-router.post("/verify-otp", isGuest, userController.verifyOtp);
-router.post("/resend-otp", isGuest, userController.resendOtp);
+// ============================================
+// ABOUT & CONTACT - PUBLIC ACCESS
+// ============================================
 
-//  log
-router.get("/login", isGuest, noCache, userController.loadLogin);
-router.post("/login", isGuest, userController.login);
+router.get("/about", (req, res) => {
+    res.render("user/about", {
+        pageTitle: "About Us | Naadan Box"
+    });
+});
 
-//  forgot pass
-router.get("/forgot-password", isGuest, noCache, userController.loadForgotPassword);
-router.post("/forgot-password", isGuest, userController.forgotPassword);
+router.get("/contact", (req, res) => {
+    res.render("user/contact", {
+        pageTitle: "Contact Us | Naadan Box"
+    });
+});
 
-//  forgot pass ot
-router.get("/forgot-password/verify-otp", isGuest, noCache, userController.loadForgotPasswordOtp);
-router.post("/forgot-password/verify-otp", isGuest, userController.verifyForgotPasswordOtp);
-router.post("/forgot-password/resend-otp", isGuest, userController.resendForgotPasswordOtp);
+// ============================================
+// PENDING ACTION - GUEST AUTHENTICATION FLOW
+// ============================================
 
-// reset pass
-router.get("/forgot-password/reset-password", isGuest, noCache, userController.loadResetPassword);
-router.post("/forgot-password/reset-password", isGuest, userController.resetPassword);
-
-//  acc status
-router.get("/account-status", isAuthenticated, userController.checkAccountStatus
+// Save the guest's intended action before redirecting to login.
+router.post(
+    "/auth/pending-action",
+    pendingActionController.savePendingAction
 );
-// LOGOUT
-router.post("/logout", userController.logout);
 
-//  google log
-router.get("/auth/google", passport.authenticate("google", {
-    scope: ["profile", "email"]
-}));
+// Execute the saved action after successful authentication.
+router.get(
+    "/auth/complete-pending-action",
+    isAuthenticated,
+    pendingActionController.completePendingAction
+);
 
-//  Googlecallback
-router.get("/auth/google/callback",
+// ============================================
+// PRODUCT LISTING - PUBLIC ACCESS
+// ============================================
+
+router.get("/products", userController.loadProductListing);
+router.get("/veg", userController.loadProductListing);
+router.get("/non-veg", userController.loadProductListing);
+
+// ============================================
+// PRODUCT DETAILS - PUBLIC ACCESS
+// ============================================
+
+router.get(
+    "/product/:productId",
+    userController.loadProductDetails
+);
+
+// ============================================
+// SIGNUP
+// ============================================
+
+router.get(
+    "/signup",
+    isGuest,
+    noCache,
+    userController.loadSignup
+);
+
+router.post(
+    "/signup",
+    isGuest,
+    userController.signup
+);
+
+// ============================================
+// SIGNUP OTP VERIFICATION
+// ============================================
+
+router.get(
+    "/verify-otp",
+    isGuest,
+    noCache,
+    userController.loadVerifyOtp
+);
+
+router.post(
+    "/verify-otp",
+    isGuest,
+    userController.verifyOtp
+);
+
+router.post(
+    "/resend-otp",
+    isGuest,
+    userController.resendOtp
+);
+
+// ============================================
+// LOGIN
+// ============================================
+
+router.get(
+    "/login",
+    isGuest,
+    noCache,
+    userController.loadLogin
+);
+
+router.post(
+    "/login",
+    isGuest,
+    userController.login
+);
+
+// ============================================
+// FORGOT PASSWORD
+// ============================================
+
+router.get(
+    "/forgot-password",
+    isGuest,
+    noCache,
+    userController.loadForgotPassword
+);
+
+router.post(
+    "/forgot-password",
+    isGuest,
+    userController.forgotPassword
+);
+
+// ============================================
+// FORGOT PASSWORD OTP
+// ============================================
+
+router.get(
+    "/forgot-password/verify-otp",
+    isGuest,
+    noCache,
+    userController.loadForgotPasswordOtp
+);
+
+router.post(
+    "/forgot-password/verify-otp",
+    isGuest,
+    userController.verifyForgotPasswordOtp
+);
+
+router.post(
+    "/forgot-password/resend-otp",
+    isGuest,
+    userController.resendForgotPasswordOtp
+);
+
+// ============================================
+// RESET PASSWORD
+// ============================================
+
+router.get(
+    "/forgot-password/reset-password",
+    isGuest,
+    noCache,
+    userController.loadResetPassword
+);
+
+router.post(
+    "/forgot-password/reset-password",
+    isGuest,
+    userController.resetPassword
+);
+
+// ============================================
+// ACCOUNT STATUS - PROTECTED
+// ============================================
+
+router.get(
+    "/account-status",
+    isAuthenticated,
+    userController.checkAccountStatus
+);
+
+// ============================================
+// CHECKOUT - PROTECTED
+// ============================================
+
+router.get(
+    "/checkout",
+    isAuthenticated,
+    noCache,
+    checkoutController.loadCheckout
+);
+
+
+
+router.post(
+    "/checkout/place-order",
+    isAuthenticated,
+    checkoutController.placeOrder
+);
+
+
+router.post(
+    "/checkout/create-razorpay-order",
+    isAuthenticated,
+    checkoutController.createRazorpayOrder
+);
+
+
+// ============================================
+// ORDER MANAGEMENT - PROTECTED
+// ============================================
+
+router.get(
+    "/orders",
+    isAuthenticated,
+    noCache,
+    orderController.loadMyOrders
+);
+
+router.get(
+    "/orders/:orderId/success",
+    isAuthenticated,
+    noCache,
+    orderController.loadOrderSuccess
+);
+
+router.get(
+    "/orders/:orderId",
+    isAuthenticated,
+    noCache,
+    orderController.loadOrderDetails
+);
+
+// ============================================
+// ORDER CANCELLATION - PROTECTED
+// ============================================
+
+router.post(
+    "/orders/:orderId/cancel",
+    isAuthenticated,
+    orderController.cancelOrder
+);
+
+router.post(
+    "/orders/:orderId/items/:itemId/cancel",
+    isAuthenticated,
+    orderController.cancelOrder
+);
+
+
+
+
+// ============================================
+// LOGOUT - PROTECTED
+// ============================================
+
+router.post(
+    "/logout",
+    isAuthenticated,
+    userController.logout
+);
+
+// ============================================
+// GOOGLE AUTHENTICATION
+// ============================================
+
+router.get(
+    "/auth/google",
+    passport.authenticate("google", {
+        scope: ["profile", "email"]
+    })
+);
+
+// ============================================
+// GOOGLE CALLBACK
+// ============================================
+
+router.get(
+    "/auth/google/callback",
+
     passport.authenticate("google", {
         failureRedirect: "/login",
         session: false
     }),
-    (req, res) => {
+
+    (req, res, next) => {
+
+        // Preserve the guest's intended action before regenerating session.
+        const pendingAction = req.session?.pendingAction;
+
         req.session.regenerate(error => {
+
             if (error) {
                 console.error("Google session regeneration error:", error);
-                return res.redirect("/login");
+                return next(error);
             }
 
+            // Set authenticated user details.
             req.session.userId = req.user._id.toString();
+
             req.session.user = {
                 id: req.user._id.toString(),
                 name: req.user.name,
                 email: req.user.email
             };
 
-            console.log("Google user logged in:", req.user.email);
-            return res.redirect("/");
+            // Restore the pending action in the new session.
+            if (pendingAction) {
+                req.session.pendingAction = pendingAction;
+            }
+
+            // Save the new session before redirecting.
+            req.session.save(error => {
+
+                if (error) {
+                    console.error("Google session save error:", error);
+                    return next(error);
+                }
+
+                // Continue the intended action if one exists.
+                return res.redirect(
+                    pendingAction
+                        ? "/auth/complete-pending-action"
+                        : "/"
+                );
+            });
         });
     }
 );
 
-// # EXPORT ROUTER
+// ============================================
+// EXPORT ROUTER
+// ============================================
+
 module.exports = router;

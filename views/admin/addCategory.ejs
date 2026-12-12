@@ -4054,18 +4054,12 @@
         }
 
 
-        function cancelCropper() {
+       function cancelCropper() {
 
-            closeCropper();
+    // Reset all image-related data and UI.
+    resetImage();
 
-            categoryImage.value = "";
-            imagePreview.src = "";
-            imagePreviewWrapper.classList.remove("show");
-            uploadContent.style.display = "";
-            storePreviewImageElement.src = "";
-            storePreviewImage.classList.remove("has-image");
-        }
-
+}
 
         function replaceInputFile(file) {
 
@@ -4699,9 +4693,6 @@
     <!-- =====================================================
          BOOTSTRAP JAVASCRIPT
          ===================================================== -->
-<script
-    src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js">
-</script>
 
 
 

@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Products - Naadan Box</title>
+
+    <!-- =====================================================
+         BOOTSTRAP
+         ===================================================== -->
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+        rel="stylesheet"
+    >
+
+    <!-- =====================================================
+         NAADAN BOX PRODUCT PAGE
+         ===================================================== -->
+
+    <style>
+
+        /* =====================================================
+           ROOT
+        ===================================================== */
+
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+        }
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            overflow-y: scroll;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                "Helvetica Neue",
+                Arial,
+                sans-serif;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* =====================================================
+           BOTANICAL BACKGROUND
+        ===================================================== */
+
+        .product-leaf {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .product-leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            background: rgba(213,216,199,.32);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(-34deg);
+        }
+
+        .product-leaf-right::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 145px;
+            left: 110px;
+            top: -27px;
+            background: rgba(190,181,145,.22);
+            transform: rotate(-20deg);
+        }
+
+        .product-leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            background: rgba(218,218,203,.25);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(43deg);
+        }
+
+        .product-leaf-left::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 110px;
+            left: 80px;
+            top: -20px;
+            background: rgba(190,181,145,.20);
+            transform: rotate(-20deg);
+        }
+
+        .product-leaf-small {
+            width: 90px;
+            height: 38px;
+            right: 100px;
+            bottom: 25px;
+            background: rgba(218,218,203,.18);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(28deg);
+        }
+
+        /* =====================================================
+           PAGE CONTENT
+        ===================================================== */
+
+        .products-content {
+            position: relative;
+            z-index: 1;
+            padding: 38px 38px 48px;
+            max-width: 1700px;
+            margin: 0 auto;
+        }
+
+        /* =====================================================
+           HERO
+        ===================================================== */
+
+        .product-hero {
+            position: relative;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .product-eyebrow {
+            margin-bottom: 8px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .product-page-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .product-page-subtitle {
+            max-width: 520px;
+            margin: 8px auto 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* =====================================================
+           HERO DECORATION
+        ===================================================== */
+
+        .hero-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 14px;
+        }
+
+        .hero-decoration::before {
+            content: "";
+            width: 34px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 10px;
+        }
+
+        .hero-decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        .hero-decoration::after {
+            content: "";
+            width: 34px;
+            height: 1px;
+            background: #D9CDA9;
+            border-radius: 10px;
+        }
+
+        /* =====================================================
+           TOP ACTION AREA
+        ===================================================== */
+
+        .product-top-actions {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 19px;
+        }
+
+        .product-intro-note {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .product-intro-note::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 10px;
+        }
+
+        /* =====================================================
+           ADD PRODUCT BUTTON
+        ===================================================== */
+
+        .add-product-button {
+            height: 40px;
+            min-width: 145px;
+            padding: 0 17px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 7px 18px rgba(27,82,51,.12);
+            transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+        }
+
+        .add-product-button:hover {
+            background: var(--green-dark);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(27,82,51,.17);
+        }
+
+        .add-product-button i {
+            font-size: 14px;
+        }
+
+        /* =====================================================
+           PRODUCT INSIGHT CARDS
+        ===================================================== */
+
+        .product-insights {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .insight-card {
+            position: relative;
+            min-height: 108px;
+            padding: 17px 19px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(27,82,51,.035);
+        }
+
+        .insight-card::before {
+            content: "";
+            position: absolute;
+            left: 19px;
+            top: 0;
+            width: 32px;
+            height: 3px;
+            background: var(--gold);
+            border-radius: 0 0 5px 5px;
+        }
+
+        .insight-card::after {
+            content: "";
+            position: absolute;
+            width: 82px;
+            height: 82px;
+            right: -32px;
+            top: -33px;
+            background: rgba(218,218,203,.38);
+            border-radius: 50%;
+        }
+
+        .insight-icon {
+            position: absolute;
+            right: 17px;
+            bottom: 15px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 14px;
+            z-index: 2;
+        }
+
+        .insight-card:nth-child(2) .insight-icon {
+            background: #F4F0DE;
+            color: var(--gold);
+        }
+
+        .insight-card:nth-child(3) .insight-icon {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .insight-label {
+            position: relative;
+            z-index: 2;
+            color: var(--muted);
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .insight-value {
+            position: relative;
+            z-index: 2;
+            margin-top: 3px;
+            color: var(--green);
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .insight-description {
+            position: relative;
+            z-index: 2;
+            margin-top: 5px;
+            color: #9A9F99;
+            font-size: 9px;
+        }
+
+        /* =====================================================
+           FILTER / SEARCH TOOLBAR
+        ===================================================== */
+
+        .product-toolbar {
+            position: relative;
+            z-index: 3;
+            min-height: 70px;
+            padding: 13px;
+            margin-bottom: 17px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27,82,51,.035);
+        }
+
+        /* =====================================================
+           SEARCH
+        ===================================================== */
+
+        .product-search {
+            position: relative;
+            width: 280px;
+            height: 40px;
+            min-width: 280px;
+        }
+
+        .product-search > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7E8981;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .product-search input {
+            width: 100%;
+            height: 100%;
+            padding: 0 38px 0 39px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+
+        .product-search input:hover {
+            border-color: #D6CCB8;
+        }
+
+        .product-search input:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201,155,37,.08);
+        }
+
+        .product-search input::placeholder {
+            color: #8A918B;
+        }
+
+        .clear-search {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            transform: translateY(-50%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            background: transparent;
+            color: #8A918B;
+            z-index: 3;
+        }
+
+        .clear-search.visible {
+            display: flex;
+        }
+
+        .clear-search:hover {
+            color: var(--danger);
+        }
+
+        /* =====================================================
+           FILTERS
+        ===================================================== */
+
+        .product-filters {
+            height: 40px;
+            padding: 3px;
+            display: flex;
+            align-items: center;
+            background: #F1EEE5;
+            border: 1px solid #E7E1D6;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .product-filter {
+            height: 32px;
+            min-width: 84px;
+            padding: 0 14px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #5D6861;
+            font-size: 10px;
+            font-weight: 500;
+            text-decoration: none;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: .2s ease;
+        }
+
+        .product-filter:first-child {
+            min-width: 102px;
+        }
+
+        .product-filter:hover {
+            color: var(--green);
+            background: rgba(255,255,255,.55);
+        }
+
+        .product-filter.active {
+            background: #fff;
+            color: var(--green);
+            font-weight: 700;
+            box-shadow: 0 2px 7px rgba(27,82,51,.06);
+        }
+
+        .product-count {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .product-count strong {
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        /* =====================================================
+           COLLECTION CARD
+        ===================================================== */
+
+        .product-collection {
+            position: relative;
+            z-index: 3;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 7px 25px rgba(27,82,51,.045);
+        }
+
+        /* =====================================================
+           COLLECTION HEADER
+        ===================================================== */
+
+        .collection-header {
+            min-height: 72px;
+            padding: 16px 21px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #EEE9DF;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+
+        .collection-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .collection-mark {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 16px;
+        }
+
+        .collection-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .collection-subtitle {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .collection-decoration {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .collection-decoration::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 5px;
+        }
+
+        .collection-decoration span {
+            width: 4px;
+            height: 4px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        /* =====================================================
+           TABLE WRAPPER
+        ===================================================== */
+
+        .product-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .product-table-wrapper::-webkit-scrollbar {
+            height: 5px;
+        }
+
+        .product-table-wrapper::-webkit-scrollbar-thumb {
+            background: #D8D1C1;
+            border-radius: 10px;
+        }
+
+        /* =====================================================
+           TABLE
+        ===================================================== */
+
+        .product-table {
+            width: 100%;
+            min-width: 900px;
+            margin: 0;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .product-table th:nth-child(1), .product-table td:nth-child(1) { width: 9%; } /* Image */
+        .product-table th:nth-child(2), .product-table td:nth-child(2) { width: 26%; } /* Details */
+        .product-table th:nth-child(3), .product-table td:nth-child(3) { width: 15%; } /* Category */
+        .product-table th:nth-child(4), .product-table td:nth-child(4) { width: 14%; } /* Price */
+        .product-table th:nth-child(5), .product-table td:nth-child(5) { width: 12%; } /* Status */
+        .product-table th:nth-child(6), .product-table td:nth-child(6) { width: 12%; } /* Created */
+        .product-table th:nth-child(7), .product-table td:nth-child(7) { width: 12%; } /* Actions */
+
+        /* =====================================================
+           TABLE HEADER
+        ===================================================== */
+
+        .product-table thead {
+            background: #F4F1E9;
+        }
+
+        .product-table th {
+            height: 51px;
+            padding: 0 17px;
+            border-bottom: 1px solid var(--border);
+            color: #6D766F;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+            vertical-align: middle;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        /* =====================================================
+           TABLE BODY
+        ===================================================== */
+
+        .product-table td {
+            height: 82px;
+            padding: 10px 17px;
+            border-bottom: 1px solid #EEE9DF;
+            color: var(--text);
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        .product-table tbody tr {
+            transition: background .18s ease;
+        }
+
+        .product-table tbody tr:hover {
+            background: #FCFAF5;
+        }
+
+        .product-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        /* =====================================================
+           PRODUCT IMAGE & DETAILS
+        ===================================================== */
+
+        .product-image {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            border-radius: 9px;
+            object-fit: cover;
+            background: #F1EEE4;
+            border: 1px solid #DDD6C7;
+            display: block;
+        }
+
+        .product-image-placeholder {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            border-radius: 9px;
+            background: #F1EEE4;
+            border: 1px solid #DDD6C7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #9AA19B;
+            font-size: 16px;
+        }
+        
+        .product-name {
+            overflow: hidden;
+            color: var(--green);
+            font-size: 12px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .product-id {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 8px;
+            white-space: nowrap;
+        }
+
+        .product-category,
+        .product-price {
+            font-size: 11px;
+            color: var(--text);
+        }
+        
+        .product-price {
+            font-weight: 600;
+            color: var(--green);
+        }
+
+        /* =====================================================
+           STATUS
+        ===================================================== */
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 65px;
+            height: 23px;
+            padding: 0 9px;
+            border-radius: 13px;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+        }
+
+        .status-active {
+            background: #E2F2E5;
+            color: #34744A;
+            border: 1px solid #D2E8D6;
+        }
+
+        .status-active .status-dot {
+            background: #4B8A58;
+        }
+
+        .status-inactive {
+            background: #FBE6E6;
+            color: #B74A4A;
+            border: 1px solid #F1D2D2;
+        }
+
+        .status-inactive .status-dot {
+            background: #B74A4A;
+        }
+
+        /* =====================================================
+           DATE
+        ===================================================== */
+
+        .created-date {
+            color: #59655D;
+            font-size: 9.5px;
+            white-space: nowrap;
+        }
+
+        /* =====================================================
+           ACTIONS
+        ===================================================== */
+
+        .product-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        .action-button {
+            width: 32px;
+            height: 32px;
+            min-width: 32px;
+            padding: 0;
+            border: 1px solid #DED8CC;
+            border-radius: 8px;
+            background: #FFFDF8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+        }
+
+        .action-button:hover {
+            transform: translateY(-1px);
+        }
+
+        .action-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .action-button i {
+            font-size: 13px;
+        }
+
+        .restore-button { color: var(--green); }
+        .restore-button:hover { background: var(--green-soft); border-color: #D4E2D5; color: var(--green); }
+
+        .view-button { color: #59655D; }
+        .view-button:hover { background: var(--green-soft); border-color: #D4E2D5; color: var(--green); }
+        
+        
+        
+        .variants-button {
+    color: #806A27;
+}
+
+.variants-button:hover {
+    background: #F8EFCF;
+    border-color: #C99B25;
+}
+
+
+
+        .edit-button { color: #806A27; }
+        .edit-button:hover { background: var(--gold-soft); border-color: #E7D9A9; color: #856300; }
+
+        .deactivate-button { color: var(--danger); }
+        .deactivate-button:hover { background: var(--danger-soft); border-color: #F0D3D3; color: var(--danger); }
+
+        /* =====================================================
+           EMPTY STATE
+        ===================================================== */
+
+        .empty-state {
+            padding: 70px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .empty-state-icon {
+            display: block;
+            margin-bottom: 12px;
+            color: #BFC3BC;
+            font-size: 34px;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 5px;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .empty-state p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        /* =====================================================
+           LOADING
+        ===================================================== */
+
+        .loading-state {
+            padding: 55px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .loading-spinner {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto 12px;
+            border: 2px solid #E4DDD1;
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: productSpin .7s linear infinite;
+        }
+
+        @keyframes productSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* =====================================================
+           TABLE FOOTER
+        ===================================================== */
+
+        .product-table-footer {
+            min-height: 65px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-top: 1px solid #EEE9DF;
+            background: #FFFDF8;
+        }
+
+        .product-page-info {
+            color: var(--muted);
+            font-size: 9.5px;
+            white-space: nowrap;
+        }
+
+        /* =====================================================
+           PAGINATION
+        ===================================================== */
+
+        .product-pagination {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .product-pagination .page-button {
+            width: 31px;
+            height: 31px;
+            min-width: 31px;
+            padding: 0;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #5D6861;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+        .product-pagination .page-button:hover:not(:disabled) {
+            background: #F0EDE4;
+            color: var(--green);
+        }
+
+        .product-pagination .page-button.active {
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(27,82,51,.12);
+        }
+
+        .product-pagination .page-button:disabled {
+            color: #B8BBB6;
+            background: transparent;
+            cursor: not-allowed;
+        }
+
+        /* =====================================================
+           CONFIRMATION MODAL (Dynamic for both Actions)
+        ===================================================== */
+
+        .confirmation-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(27,82,51,.27);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .confirmation-modal.show {
+            display: flex;
+        }
+
+        .confirmation-box {
+            width: 100%;
+            max-width: 365px;
+            padding: 30px 26px 23px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 25px 65px rgba(27,82,51,.18);
+            animation: productModalShow .18s ease-out;
+        }
+
+        .confirmation-icon {
+            position: relative;
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+        }
+
+        /* Variations for icon container */
+        .confirmation-icon.danger-mode {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+        
+        .confirmation-icon.success-mode {
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .confirmation-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .confirmation-message {
+            margin: 8px auto 22px;
+            max-width: 290px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .confirmation-actions {
+            display: flex;
+            justify-content: center;
+            gap: 9px;
+        }
+
+        .confirmation-button {
+            min-width: 108px;
+            height: 39px;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .2s ease;
+        }
+
+        .confirmation-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .confirmation-cancel {
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text);
+        }
+
+        .confirmation-cancel:hover {
+            background: var(--cream-dark);
+        }
+
+        .confirmation-confirm {
+            /* Handled dynamically by JS below for red/green states */
+        }
+
+        /* Danger state */
+        .confirmation-confirm.btn-danger {
+            border: 1px solid var(--danger);
+            background: var(--danger);
+            color: #fff;
+        }
+        .confirmation-confirm.btn-danger:hover {
+            background: #B54444;
+        }
+
+        /* Success state */
+        .confirmation-confirm.btn-success {
+            border: 1px solid var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+        .confirmation-confirm.btn-success:hover {
+            background: var(--green-dark);
+        }
+
+        @keyframes productModalShow {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* =====================================================
+           TOAST
+        ===================================================== */
+
+        .product-toast {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            z-index: 4000;
+            min-width: 280px;
+            max-width: 380px;
+            padding: 13px 16px;
+            border-radius: 9px;
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 12px 35px rgba(20,48,31,.22);
+            display: none;
+            font-size: 11px;
+        }
+
+        .product-toast.show {
+            display: block;
+            animation: productToastIn .25s ease;
+        }
+
+        .product-toast.error {
+            background: #8F5555;
+        }
+
+        @keyframes productToastIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+
+        @media (max-width: 1200px) {
+            .products-content {
+                padding-left: 26px;
+                padding-right: 26px;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .product-search {
+                width: 235px;
+                min-width: 235px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .admin-main {
+                margin-left: 78px;
+                width: calc(100% - 78px);
+            }
+
+            .products-content {
+                padding: 27px 20px 35px;
+            }
+
+            .product-toolbar {
+                flex-wrap: wrap;
+            }
+
+            .product-count {
+                width: 100%;
+                margin-left: 0;
+                padding-top: 2px;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .product-insights {
+                grid-template-columns: 1fr;
+            }
+
+            .product-hero {
+                text-align: left;
+            }
+
+            .product-page-subtitle {
+                margin-left: 0;
+            }
+
+            .hero-decoration {
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main {
+                margin-left: 65px;
+                width: calc(100% - 65px);
+            }
+
+            .products-content {
+                padding: 20px 12px 30px;
+            }
+
+            .product-page-heading {
+                font-size: 25px;
+            }
+
+            .product-page-subtitle {
+                font-size: 11px;
+            }
+
+            .product-top-actions {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .add-product-button {
+                min-width: 140px;
+            }
+
+            .product-toolbar {
+                align-items: flex-start;
+                padding: 11px;
+            }
+
+            .product-search {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .product-filters {
+                max-width: 100%;
+                overflow-x: auto;
+            }
+
+            .product-count {
+                width: 100%;
+            }
+
+            .collection-header {
+                padding: 15px;
+            }
+
+            .collection-decoration {
+                display: none;
+            }
+
+            .product-table {
+                min-width: 760px;
+            }
+
+            .product-table-footer {
+                padding: 12px 15px;
+                flex-wrap: wrap;
+            }
+
+            .product-toast {
+                right: 15px;
+                left: 15px;
+                min-width: 0;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- =====================================================
+         SIDEBAR
+         ===================================================== -->
+
+    <%- include("partials/sidebar", {
+        activePage: "products"
+    }) %>
+
+    <!-- =====================================================
+         MAIN
+         ===================================================== -->
+
+    <main class="admin-main">
+
+        <!-- =================================================
+             HEADER
+             ================================================= -->
+
+        <%- include("partials/header", {
+            pageTitle: "Products",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <!-- =================================================
+             BOTANICAL DECORATIONS
+             ================================================= -->
+
+        <div class="product-leaf product-leaf-right"></div>
+        <div class="product-leaf product-leaf-left"></div>
+        <div class="product-leaf product-leaf-small"></div>
+
+        <!-- =================================================
+             CONTENT
+             ================================================= -->
+
+        <section class="products-content">
+
+            <!-- =================================================
+                 HERO
+                 ================================================= -->
+
+            <div class="product-hero">
+                <div class="product-eyebrow">
+                    Naadan Box Collection
+                </div>
+
+                <h2 class="product-page-heading">
+                    Products
+                </h2>
+
+                <p class="product-page-subtitle">
+                    Manage your Naadan Box products, product information and availability.
+                </p>
+
+                <div class="hero-decoration">
+                    <span></span>
+                </div>
+            </div>
+
+            <!-- =================================================
+                 TOP ACTIONS
+                 ================================================= -->
+
+            <div class="product-top-actions">
+
+                <div class="product-intro-note">
+                    Product Collection
+                </div>
+
+                <a
+                    href="/admin/products/add"
+                    class="add-product-button"
+                >
+                    <i class="bi bi-plus-lg"></i>
+                    Add Product
+                </a>
+
+            </div>
+
+            <!-- =================================================
+                 PRODUCT INSIGHTS
+                 ================================================= -->
+
+            <div class="product-insights">
+
+                <!-- TOTAL -->
+                <div class="insight-card">
+                    <div class="insight-label">
+                        Total Products
+                    </div>
+                    <div class="insight-value" id="totalProducts">
+                        0
+                    </div>
+                    <div class="insight-description">
+                        All products in your collection
+                    </div>
+                    <div class="insight-icon">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                </div>
+
+                <!-- ACTIVE -->
+                <div class="insight-card">
+                    <div class="insight-label">
+                        Active Products
+                    </div>
+                    <div class="insight-value" id="activeProducts">
+                        0
+                    </div>
+                    <div class="insight-description">
+                        Currently available
+                    </div>
+                    <div class="insight-icon">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+
+                <!-- INACTIVE -->
+                <div class="insight-card">
+                    <div class="insight-label">
+                        Inactive Products
+                    </div>
+                    <div class="insight-value" id="inactiveProducts">
+                        0
+                    </div>
+                    <div class="insight-description">
+                        Currently unavailable
+                    </div>
+                    <div class="insight-icon">
+                        <i class="bi bi-archive"></i>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- =================================================
+                 SEARCH / FILTER TOOLBAR
+                 ================================================= -->
+
+            <div class="product-toolbar">
+
+                <!-- SEARCH -->
+                <div class="product-search">
+                    <i class="bi bi-search"></i>
+
+                    <input
+                        type="search"
+                        id="searchInput"
+                        placeholder="Search by product name"
+                        maxlength="100"
+                        autocomplete="off"
+                        aria-label="Search products"
+                        spellcheck="false"
+                    >
+
+                    <button
+                        type="button"
+                        class="clear-search"
+                        id="clearSearch"
+                        aria-label="Clear search"
+                    >
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                </div>
+
+                <!-- FILTERS -->
+                <div class="product-filters">
+                    <button
+                        type="button"
+                        class="product-filter active"
+                        data-status="all"
+                        aria-pressed="true"
+                    >
+                        All Products
+                    </button>
+
+                    <button
+                        type="button"
+                        class="product-filter"
+                        data-status="active"
+                        aria-pressed="false"
+                    >
+                        Active
+                    </button>
+
+                    <button
+                        type="button"
+                        class="product-filter"
+                        data-status="inactive"
+                        aria-pressed="false"
+                    >
+                        Inactive
+                    </button>
+                </div>
+
+                <!-- COUNT -->
+                <div class="product-count" id="productCount">
+                    Showing 0 of 0
+                </div>
+
+            </div>
+
+            <!-- =================================================
+                 PRODUCT COLLECTION
+                 ================================================= -->
+
+            <div class="product-collection">
+
+                <!-- COLLECTION HEADER -->
+                <div class="collection-header">
+
+                    <div class="collection-title-wrap">
+
+                        <div class="collection-mark">
+                            <i class="bi bi-grid"></i>
+                        </div>
+
+                        <div>
+                            <h3 class="collection-title">
+                                Product Collection
+                            </h3>
+                            <div class="collection-subtitle">
+                                Manage your Naadan Box products
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="collection-decoration">
+                        <span></span>
+                    </div>
+
+                </div>
+
+                <!-- =================================================
+                     TABLE
+                     ================================================= -->
+
+                <div class="product-table-wrapper">
+
+                    <table class="product-table">
+
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Product Details</th>
+                                <th>Category</th>
+                                <th>Price Range</th>
+                                <th>Status</th>
+                                <th>Created Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="productsTableBody">
+                            <!-- LOADING -->
+                            <tr id="loadingRow">
+                                <td colspan="7">
+                                    <div class="loading-state">
+                                        <div class="loading-spinner"></div>
+                                        Loading products...
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                    <!-- EMPTY STATE -->
+                    <div
+                        class="empty-state"
+                        id="emptyState"
+                        style="display:none;"
+                    >
+                        <i class="bi bi-inbox empty-state-icon"></i>
+                        <h3>No products found</h3>
+                        <p>Try changing your search or filter.</p>
+                    </div>
+
+                </div>
+
+                <!-- =================================================
+                     TABLE FOOTER
+                     ================================================= -->
+
+                <div class="product-table-footer">
+
+                    <div
+                        class="product-page-info"
+                        id="paginationInfo"
+                    >
+                        Showing 0 products
+                    </div>
+
+                    <nav aria-label="Product pagination">
+                        <div
+                            class="product-pagination"
+                            id="pagination"
+                        ></div>
+                    </nav>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- =====================================================
+         DYNAMIC CONFIRMATION MODAL
+         ===================================================== -->
+
+    <div
+        class="confirmation-modal"
+        id="confirmModal"
+        aria-hidden="true"
+    >
+        <div
+            class="confirmation-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modalTitle"
+            aria-describedby="modalMessage"
+        >
+
+            <div class="confirmation-icon" id="modalIconWrap">
+                <i class="bi bi-exclamation-triangle" id="modalIcon"></i>
+            </div>
+
+            <h2
+                class="confirmation-title"
+                id="modalTitle"
+            >
+                Confirm Action
+            </h2>
+
+            <p
+                class="confirmation-message"
+                id="modalMessage"
+            >
+                Are you sure?
+            </p>
+
+            <div class="confirmation-actions">
+
+                <button
+                    type="button"
+                    class="confirmation-button confirmation-cancel"
+                    id="cancelAction"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="confirmation-button confirmation-confirm"
+                    id="confirmAction"
+                >
+                    Confirm
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- =====================================================
+         TOAST
+         ===================================================== -->
+
+    <div
+        class="product-toast"
+        id="toastMessage"
+        role="status"
+        aria-live="polite"
+    ></div>
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+         ===================================================== -->
+
+    <script>
+        (() => {
+            const API_URL = "/api/admin/products";
+            const LIMIT = 10;
+
+            const searchInput = document.getElementById("searchInput");
+            const clearSearch = document.getElementById("clearSearch");
+            const statusButtons = document.querySelectorAll(".product-filter");
+            const tableBody = document.getElementById("productsTableBody");
+            const emptyState = document.getElementById("emptyState");
+              const emptyStateTitle = emptyState.querySelector("h3");
+const emptyStateMessage = emptyState.querySelector("p");
+            const pagination = document.getElementById("pagination");
+            const paginationInfo = document.getElementById("paginationInfo");
+            const productCount = document.getElementById("productCount");
+            const confirmModal = document.getElementById("confirmModal");
+            const confirmAction = document.getElementById("confirmAction");
+            const cancelAction = document.getElementById("cancelAction");
+            const toastMessage = document.getElementById("toastMessage");
+
+            let currentPage = 1;
+            let totalPages = 0;
+            let totalProducts = 0;
+            let currentStatus = "all";
+            let searchTimer = null;
+            let toastTimer = null;
+            let pendingAction = null;
+            let activeRequest = null;
+            let requestSequence = 0;
+
+            const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[character]);
+
+            const showToast = (message, isError = false) => {
+                toastMessage.textContent = message;
+                toastMessage.classList.toggle("error", isError);
+                toastMessage.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toastMessage.classList.remove("show"), 3000);
+            };
+
+          
+            
+const getImageUrl = (image) => {
+    // New Cloudinary image format
+    if (
+        image &&
+        typeof image === "object" &&
+        !Array.isArray(image) &&
+        typeof image.url === "string" &&
+        image.url.startsWith("https://res.cloudinary.com/")
+    ) {
+        return image.url;
+    }
+
+    // Old local image format (migration compatibility)
+    if (typeof image !== "string" || !image.trim()) {
+        return null;
+    }
+
+    const imagePath = image.trim();
+
+    if (/^https?:\/\//i.test(imagePath)) {
+        return imagePath;
+    }
+
+    const normalizedPath = imagePath.replace(/\\/g, "/");
+
+    const uploadsIndex = normalizedPath.lastIndexOf("/uploads/");
+
+    if (uploadsIndex !== -1) {
+        return normalizedPath.slice(uploadsIndex);
+    }
+
+    if (normalizedPath.startsWith("uploads/")) {
+        return `/${normalizedPath}`;
+    }
+
+    if (normalizedPath.startsWith("/")) {
+        return normalizedPath;
+    }
+
+    const filename = normalizedPath.split("/").pop();
+
+    return `/uploads/products/${encodeURIComponent(filename)}`;
+};
+
+            
+            
+             
+
+            const formatPrice = (price) => {
+                if (price === null || price === undefined || !Number.isFinite(Number(price))) {
+                    return "Not set";
+                }
+                return new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    maximumFractionDigits: 2
+                }).format(Number(price));
+            };
+
+            const formatDate = (dateValue) => {
+                if (!dateValue) return "-";
+                const parsedDate = new Date(dateValue);
+                return Number.isNaN(parsedDate.getTime()) ? "-" : parsedDate.toLocaleDateString("en-IN", {
+                    day: "2-digit", month: "short", year: "numeric"
+                });
+            };
+
+            const updateClearButton = () => {
+                clearSearch.style.display = searchInput.value.trim().length > 0 ? "flex" : "none";
+            };
+
+            const readJsonResponse = async (response) => {
+                const contentType = response.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) {
+                    throw new Error("Unexpected server response. Please refresh and try again.");
+                }
+                return response.json();
+            };
+
+            const loadStats = async () => {
+                try {
+                    const statuses = ["all", "active", "inactive"];
+                    const responses = await Promise.all(statuses.map(status =>
+                        fetch(`${API_URL}?page=1&limit=1&status=${status}`, {
+                            headers: { Accept: "application/json" }
+                        })
+                    ));
+
+                    if (responses.some(response => !response.ok)) {
+                        throw new Error("Unable to load product statistics.");
+                    }
+
+                    const results = await Promise.all(responses.map(readJsonResponse));
+                    if (results.some(result => !result.success || !result.data?.pagination)) {
+                        throw new Error("Invalid product statistics response.");
+                    }
+
+                    document.getElementById("totalProducts").textContent =
+                        results[0].data.pagination.totalProducts ?? 0;
+                    document.getElementById("activeProducts").textContent =
+                        results[1].data.pagination.totalProducts ?? 0;
+                    document.getElementById("inactiveProducts").textContent =
+                        results[2].data.pagination.totalProducts ?? 0;
+                } catch (error) {
+                    console.error("Unable to load product statistics:", error);
+                }
+            };
+
+            const renderProducts = (products) => {
+                tableBody.innerHTML = "";
+if (!Array.isArray(products) || products.length === 0) {
+
+    emptyStateTitle.textContent = "No products found";
+
+    emptyStateMessage.textContent =
+        "Try changing your search or filter.";
+
+    emptyState.style.display = "block";
+
+    return;
+}
+                emptyState.style.display = "none";
+
+                products.forEach(product => {
+                    const row = document.createElement("tr");
+
+                    const image = getImageUrl(product.images?.[0]);
+                    const categoryName = product.categoryId?.name || "Unassigned";
+                    const isActive = Boolean(product.isActive);
+                    const safeId = escapeHtml(product._id);
+                    const safeName = escapeHtml(product.name);
+                    const priceRange = product.minPrice === product.maxPrice
+                        ? formatPrice(product.minPrice)
+                        : `${formatPrice(product.minPrice)} - ${formatPrice(product.maxPrice)}`;
+
+                    const imageHtml = image
+                        ? `<img
+                                src="${escapeHtml(image)}"
+                                alt="${safeName}"
+                                class="product-image"
+                                loading="lazy"
+                                onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                            >
+                            <div class="product-image-placeholder" style="display:none;"><i class="bi bi-image"></i></div>`
+                        : `<div class="product-image-placeholder"><i class="bi bi-image"></i></div>`;
+
+                    const statusHtml = isActive
+                        ? `<span class="status-badge status-active"><span class="status-dot"></span>Active</span>`
+                        : `<span class="status-badge status-inactive"><span class="status-dot"></span>Inactive</span>`;
+
+                    const actionHtml = `
+                        <div class="product-actions">
+                            <a href="/admin/products/${encodeURIComponent(product._id)}" class="action-button view-button" title="View product">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="/admin/products/${encodeURIComponent(product._id)}/edit" class="action-button edit-button" title="Edit product">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            
+                            <a
+    href="/admin/products/${encodeURIComponent(product._id)}/variants"
+    class="action-button variants-button"
+    title="Manage Variants"
+>
+    <i class="bi bi-layers"></i>
+</a>
+                            <button
+                                type="button"
+                                class="action-button ${isActive ? "deactivate-button" : "restore-button"}"
+                                title="${isActive ? "Deactivate" : "Restore"} product"
+                                data-action="${isActive ? "deactivate" : "restore"}"
+                                data-id="${safeId}"
+                                data-name="${safeName}"
+                            >
+                                <i class="bi ${isActive ? "bi-slash-circle" : "bi-arrow-counterclockwise"}"></i>
+                            </button>
+                        </div>
+                    `;
+
+                    row.innerHTML = `
+                        <td>${imageHtml}</td>
+                        <td>
+                            <div class="product-name">${safeName}</div>
+                            <div class="product-id">ID: ${safeId}</div>
+                        </td>
+                        <td><span class="product-category">${escapeHtml(categoryName)}</span></td>
+                        <td><span class="product-price">${escapeHtml(priceRange)}</span></td>
+                        <td>${statusHtml}</td>
+                        <td><span class="created-date">${escapeHtml(formatDate(product.createdAt))}</span></td>
+                        <td>${actionHtml}</td>
+                    `;
+
+                    tableBody.appendChild(row);
+                });
+            };
+
+            const renderPagination = () => {
+                pagination.innerHTML = "";
+                if (totalPages <= 1) return;
+
+                const createPageButton = (label, page, disabled = false, active = false) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = `page-button ${active ? "active" : ""}`;
+                    button.innerHTML = label; // using innerHTML for icons
+                    button.disabled = disabled;
+                    if (active) button.setAttribute("aria-current", "page");
+                    button.addEventListener("click", () => loadProducts(page));
+                    return button;
+                };
+
+                // Prev Arrow
+                pagination.appendChild(createPageButton('<i class="bi bi-chevron-left"></i>', currentPage - 1, currentPage <= 1));
+
+                let startPage = Math.max(1, currentPage - 2);
+                let endPage = Math.min(totalPages, currentPage + 2);
+
+                if (currentPage <= 3) endPage = Math.min(totalPages, 5);
+                if (currentPage >= totalPages - 2) startPage = Math.max(1, totalPages - 4);
+
+                for (let page = startPage; page <= endPage; page++) {
+                    pagination.appendChild(createPageButton(String(page), page, false, page === currentPage));
+                }
+
+                // Next Arrow
+                pagination.appendChild(createPageButton('<i class="bi bi-chevron-right"></i>', currentPage + 1, currentPage >= totalPages));
+            };
+
+            const loadProducts = async (page = 1) => {
+                if (activeRequest) activeRequest.abort();
+                activeRequest = new AbortController();
+                const requestId = ++requestSequence;
+                const requestController = activeRequest;
+
+                emptyState.style.display = "none";
+                tableBody.innerHTML = `
+                    <tr id="loadingRow">
+                        <td colspan="7">
+                            <div class="loading-state">
+                                <div class="loading-spinner"></div>
+                                Loading products...
+                            </div>
+                        </td>
+                    </tr>`;
+
+                const params = new URLSearchParams({
+                    page: String(page),
+                    limit: String(LIMIT),
+                    search: searchInput.value.replace(/\s+/g, " ").trim().slice(0, 100),
+                    status: currentStatus
+                });
+
+                try {
+                    const response = await fetch(`${API_URL}?${params.toString()}`, {
+                        headers: { Accept: "application/json" },
+                        signal: requestController.signal
+                    });
+                    const result = await readJsonResponse(response);
+
+                    if (requestId !== requestSequence) return;
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || "Unable to load products.");
+                    }
+
+                    const products = result.data?.products;
+                    const pageData = result.data?.pagination;
+
+                    if (!Array.isArray(products) || !pageData) {
+                        throw new Error("Invalid products response from server.");
+                    }
+
+                    currentPage = Number(pageData.currentPage) || 1;
+                    totalPages = Number(pageData.totalPages) || 0;
+                    totalProducts = Number(pageData.totalProducts) || 0;
+
+                    renderProducts(products);
+                    renderPagination();
+
+                    productCount.textContent = `Showing ${totalProducts} ${totalProducts === 1 ? "product" : "products"}`;
+
+                    const limit = Number(pageData.productsPerPage) || LIMIT;
+                    const start = totalProducts === 0 ? 0 : (currentPage - 1) * limit + 1;
+                    const end = Math.min(currentPage * limit, totalProducts);
+                    paginationInfo.textContent = totalProducts === 0
+                        ? "Showing 0 products"
+                        : `Showing ${start}-${end} of ${totalProducts} products`;
+
+                }  catch (error) {
+
+    if (
+        error.name === "AbortError" ||
+        requestId !== requestSequence
+    ) {
+        return;
+    }
+
+    console.error("Load products error:", error);
+
+    tableBody.innerHTML = "";
+    pagination.innerHTML = "";
+
+    emptyStateTitle.textContent = "Unable to load products";
+
+    emptyStateMessage.textContent =
+        "We couldn't load your products. Please try again.";
+
+    emptyState.style.display = "block";
+
+    productCount.textContent = "Products unavailable";
+    paginationInfo.textContent = "Products could not be loaded";
+
+    showToast(
+        "Unable to load products. Please try again.",
+        true
+    );
+}
+}
+            const openConfirmModal = (action, productId, productName) => {
+                pendingAction = { action, productId };
+                const isDeactivate = action === "deactivate";
+
+                // Update styling based on action
+                const iconWrap = document.getElementById("modalIconWrap");
+                const icon = document.getElementById("modalIcon");
+                
+                if(isDeactivate) {
+                    iconWrap.className = "confirmation-icon danger-mode";
+                    icon.className = "bi bi-exclamation-triangle";
+                    confirmAction.className = "confirmation-button confirmation-confirm btn-danger";
+                    document.getElementById("modalTitle").textContent = "Deactivate Product?";
+                    document.getElementById("modalMessage").textContent = `Are you sure you want to deactivate "${productName}"? This product will no longer be available to customers.`;
+                    confirmAction.textContent = "Deactivate";
+                } else {
+                    iconWrap.className = "confirmation-icon success-mode";
+                    icon.className = "bi bi-arrow-counterclockwise";
+                    confirmAction.className = "confirmation-button confirmation-confirm btn-success";
+                    document.getElementById("modalTitle").textContent = "Restore Product?";
+                    document.getElementById("modalMessage").textContent = `Are you sure you want to restore "${productName}"? This product will become available to customers again.`;
+                    confirmAction.textContent = "Restore";
+                }
+
+                confirmModal.classList.add("show");
+                confirmModal.setAttribute("aria-hidden", "false");
+                requestAnimationFrame(() => confirmAction.focus());
+            };
+
+            const closeConfirmModal = () => {
+                confirmModal.classList.remove("show");
+                confirmModal.setAttribute("aria-hidden", "true");
+                pendingAction = null;
+            };
+
+            const handleProductAction = async () => {
+                if (!pendingAction || confirmAction.disabled) return;
+
+                const { action, productId } = pendingAction;
+                confirmAction.disabled = true;
+                const originalText = confirmAction.textContent;
+                confirmAction.textContent = action === "deactivate" ? "Deactivating..." : "Restoring...";
+
+                try {
+                    const response = await fetch(
+                        `${API_URL}/${encodeURIComponent(productId)}/${action}`,
+                        { method: "PATCH", headers: { Accept: "application/json" } }
+                    );
+                    const result = await readJsonResponse(response);
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || "Unable to update product.");
+                    }
+
+                    closeConfirmModal();
+                    showToast(`Product ${action === 'deactivate' ? 'deactivated' : 'restored'} successfully.`);
+                    await Promise.all([loadProducts(1), loadStats()]);
+                } catch (error) {
+                    showToast(error.message || "Unable to update product.", true);
+                } finally {
+                    confirmAction.disabled = false;
+                    confirmAction.textContent = originalText;
+                }
+            };
+
+            // Event Listeners
+            searchInput.addEventListener("input", () => {
+                updateClearButton();
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => loadProducts(1), 350);
+            });
+
+            clearSearch.addEventListener("click", () => {
+                clearTimeout(searchTimer);
+                searchInput.value = "";
+                updateClearButton();
+                loadProducts(1);
+                searchInput.focus();
+            });
+
+            statusButtons.forEach(button => {
+                button.addEventListener("click", () => {
+                    currentStatus = button.dataset.status;
+                    statusButtons.forEach(btn => {
+                        const isSelected = btn === button;
+                        btn.classList.toggle("active", isSelected);
+                        btn.setAttribute("aria-pressed", String(isSelected));
+                    });
+                    loadProducts(1);
+                });
+            });
+
+            tableBody.addEventListener("click", event => {
+                const button = event.target.closest("[data-action]");
+                if (!button || !tableBody.contains(button)) return;
+                openConfirmModal(button.dataset.action, button.dataset.id, button.dataset.name);
+            });
+
+            confirmAction.addEventListener("click", handleProductAction);
+            cancelAction.addEventListener("click", closeConfirmModal);
+
+            confirmModal.addEventListener("click", event => {
+                if (event.target === confirmModal) closeConfirmModal();
+            });
+
+            document.addEventListener("keydown", event => {
+                if (event.key === "Escape" && confirmModal.classList.contains("show")) {
+                    closeConfirmModal();
+                }
+            });
+
+            // Initial load
+            updateClearButton();
+            loadProducts(1);
+            loadStats();
+        })();
+    </script>
+
+    <!-- =====================================================
+         BOOTSTRAP JAVASCRIPT
+         ===================================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

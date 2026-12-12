@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Dashboard - Naadan Box</title>
+
+    <!-- =====================================================
+         BOOTSTRAP
+         ===================================================== -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- =====================================================
+         NAADAN BOX INVENTORY (PRODUCTS THEME)
+         ===================================================== -->
+    <style>
+        /* =====================================================
+           ROOT
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+            --white: #FFFDF8;
+            --text: #25372C;
+            --muted: #7B857D;
+            --border: #E5DFD2;
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+        }
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+        
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* =====================================================
+           BOTANICAL BACKGROUND
+        ===================================================== */
+        .product-leaf {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .product-leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            background: rgba(213,216,199,.32);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(-34deg);
+        }
+        .product-leaf-right::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 145px;
+            left: 110px;
+            top: -27px;
+            background: rgba(190,181,145,.22);
+            transform: rotate(-20deg);
+        }
+        .product-leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            background: rgba(218,218,203,.25);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(43deg);
+        }
+        .product-leaf-left::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 110px;
+            left: 80px;
+            top: -20px;
+            background: rgba(190,181,145,.20);
+            transform: rotate(-20deg);
+        }
+        .product-leaf-small {
+            width: 90px;
+            height: 38px;
+            right: 100px;
+            bottom: 25px;
+            background: rgba(218,218,203,.18);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(28deg);
+        }
+
+        /* =====================================================
+           PAGE CONTENT
+        ===================================================== */
+        .products-content {
+            position: relative;
+            z-index: 1;
+            padding: 38px 38px 48px;
+            max-width: 1700px;
+            margin: 0 auto;
+        }
+
+        /* =====================================================
+           HERO
+        ===================================================== */
+        .product-hero {
+            position: relative;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .product-eyebrow {
+            margin-bottom: 8px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+        .product-page-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+        .product-page-subtitle {
+            max-width: 520px;
+            margin: 8px auto 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .hero-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 14px;
+        }
+        .hero-decoration::before {
+            content: "";
+            width: 34px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 10px;
+        }
+        .hero-decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+        .hero-decoration::after {
+            content: "";
+            width: 34px;
+            height: 1px;
+            background: #D9CDA9;
+            border-radius: 10px;
+        }
+
+        /* =====================================================
+           TOP ACTION AREA
+        ===================================================== */
+        .product-top-actions {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 19px;
+        }
+        .product-intro-note {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+        .product-intro-note::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 10px;
+        }
+        .add-product-button {
+            height: 40px;
+            min-width: 145px;
+            padding: 0 17px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 7px 18px rgba(27,82,51,.12);
+            transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+        }
+        .add-product-button:hover:not(:disabled) {
+            background: var(--green-dark);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(27,82,51,.17);
+        }
+        .add-product-button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .add-product-button i { font-size: 14px; }
+
+        /* =====================================================
+           PRODUCT INSIGHT CARDS
+        ===================================================== */
+        .product-insights {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .insight-card {
+            position: relative;
+            min-height: 108px;
+            padding: 17px 19px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(27,82,51,.035);
+        }
+        .insight-card::before {
+            content: "";
+            position: absolute;
+            left: 19px;
+            top: 0;
+            width: 32px;
+            height: 3px;
+            background: var(--gold);
+            border-radius: 0 0 5px 5px;
+        }
+        .insight-card::after {
+            content: "";
+            position: absolute;
+            width: 82px;
+            height: 82px;
+            right: -32px;
+            top: -33px;
+            background: rgba(218,218,203,.38);
+            border-radius: 50%;
+        }
+        .insight-icon {
+            position: absolute;
+            right: 17px;
+            bottom: 15px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 14px;
+            z-index: 2;
+        }
+        .insight-card:nth-child(2) .insight-icon { background: #F8EFCF; color: #856300; }
+        .insight-card:nth-child(3) .insight-icon { background: var(--danger-soft); color: var(--danger); }
+        .insight-card:nth-child(4) .insight-icon { background: #FDE8D7; color: #D97726; }
+
+        .insight-label {
+            position: relative;
+            z-index: 2;
+            color: var(--muted);
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .insight-value {
+            position: relative;
+            z-index: 2;
+            margin-top: 3px;
+            color: var(--green);
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .insight-description {
+            position: relative;
+            z-index: 2;
+            margin-top: 5px;
+            color: #9A9F99;
+            font-size: 9px;
+        }
+
+        /* =====================================================
+           FILTER / SEARCH TOOLBAR
+        ===================================================== */
+        .product-toolbar {
+            position: relative;
+            z-index: 3;
+            min-height: 70px;
+            padding: 13px;
+            margin-bottom: 17px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27,82,51,.035);
+        }
+        .product-search {
+            position: relative;
+            width: 280px;
+            height: 40px;
+            min-width: 280px;
+        }
+        .product-search > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #7E8981;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .product-search input {
+            width: 100%;
+            height: 100%;
+            padding: 0 15px 0 39px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+        .product-search input:hover { border-color: #D6CCB8; }
+        .product-search input:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201,155,37,.08);
+        }
+        .product-search input::placeholder { color: #8A918B; }
+        
+        .product-select {
+            height: 40px;
+            padding: 0 35px 0 15px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%237E8981' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E") no-repeat calc(100% - 12px) center;
+            appearance: none;
+            color: var(--text);
+            font-size: 11px;
+            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+            cursor: pointer;
+        }
+        .product-select:hover { border-color: #D6CCB8; }
+        .product-select:focus {
+            border-color: #CDBB7C;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(201,155,37,.08);
+        }
+
+        .product-count {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+        .product-count strong { color: var(--green); font-weight: 700; }
+
+        /* =====================================================
+           COLLECTION CARD & HEADER
+        ===================================================== */
+        .product-collection {
+            position: relative;
+            z-index: 3;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 7px 25px rgba(27,82,51,.045);
+        }
+        .collection-header {
+            min-height: 72px;
+            padding: 16px 21px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #EEE9DF;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+        .collection-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .collection-mark {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 16px;
+        }
+        .collection-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 16px;
+            font-weight: 800;
+        }
+        .collection-subtitle {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+        .collection-decoration {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .collection-decoration::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 5px;
+        }
+        .collection-decoration span {
+            width: 4px;
+            height: 4px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        /* =====================================================
+           TABLE WRAPPER & TABLE
+        ===================================================== */
+        .product-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+        .product-table-wrapper::-webkit-scrollbar { height: 5px; }
+        .product-table-wrapper::-webkit-scrollbar-thumb { background: #D8D1C1; border-radius: 10px; }
+
+        .product-table {
+            width: 100%;
+            min-width: 900px;
+            margin: 0;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        .product-table th:nth-child(1), .product-table td:nth-child(1) { width: 23%; } /* Product */
+        .product-table th:nth-child(2), .product-table td:nth-child(2) { width: 17%; } /* Variant */
+        .product-table th:nth-child(3), .product-table td:nth-child(3) { width: 12%; } /* Price */
+        .product-table th:nth-child(4), .product-table td:nth-child(4) { width: 13%; } /* Stock */
+        .product-table th:nth-child(5), .product-table td:nth-child(5) { width: 13%; } /* Expiring */
+        .product-table th:nth-child(6), .product-table td:nth-child(6) { width: 10%; } /* Status */
+        .product-table th:nth-child(7), .product-table td:nth-child(7) { width: 12%; } /* Actions */
+
+        .product-table thead { background: #F4F1E9; }
+        .product-table th {
+            height: 51px;
+            padding: 0 17px;
+            border-bottom: 1px solid var(--border);
+            color: #6D766F;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+            vertical-align: middle;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .product-table td {
+            height: 72px;
+            padding: 10px 17px;
+            border-bottom: 1px solid #EEE9DF;
+            color: var(--text);
+            font-size: 11px;
+            vertical-align: middle;
+        }
+        .product-table tbody tr { transition: background .18s ease; }
+        .product-table tbody tr:hover { background: #FCFAF5; }
+        .product-table tbody tr:last-child td { border-bottom: 0; }
+
+        /* Typography & elements in table */
+        .product-name {
+            overflow: hidden;
+            color: var(--green);
+            font-size: 12px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .product-category, .product-price { font-size: 11px; color: var(--text); }
+        .product-price { font-weight: 600; color: var(--green); }
+        
+        .table-stock-number { color: var(--green); font-size: 12px; font-weight: 700; }
+        .table-expiring-number { color: #D97726; font-size: 12px; font-weight: 700; }
+
+        /* =====================================================
+           STATUS BADGES
+        ===================================================== */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 23px;
+            padding: 0 9px;
+            border-radius: 13px;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .status-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+        .status-in-stock { background: #E2F2E5; color: #34744A; border: 1px solid #D2E8D6; }
+        .status-in-stock .status-dot { background: #4B8A58; }
+
+        .status-low-stock { background: #F8EFCF; color: #856300; border: 1px solid #E7D9A9; }
+        .status-low-stock .status-dot { background: #C99B25; }
+
+        .status-out-of-stock { background: #FBE6E6; color: #B74A4A; border: 1px solid #F1D2D2; }
+        .status-out-of-stock .status-dot { background: #B74A4A; }
+
+        /* =====================================================
+           ACTIONS
+        ===================================================== */
+        .manage-batches-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 12px;
+            border: 1px solid #DED8CC;
+            border-radius: 6px;
+            background: #FFFDF8;
+            color: var(--green);
+            font-size: 9px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+        }
+        .manage-batches-btn:hover {
+            background: var(--green-soft);
+            border-color: #D4E2D5;
+            color: var(--green);
+            transform: translateY(-1px);
+        }
+
+        /* =====================================================
+           EMPTY & LOADING STATE
+        ===================================================== */
+        .empty-state {
+            padding: 70px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .empty-state-icon {
+            display: block;
+            margin-bottom: 12px;
+            color: #BFC3BC;
+            font-size: 34px;
+        }
+        .empty-state h3 {
+            margin: 0 0 5px;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 700;
+        }
+        .empty-state p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .loading-state {
+            padding: 55px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+        }
+        .loading-spinner {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto 12px;
+            border: 2px solid #E4DDD1;
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: productSpin .7s linear infinite;
+        }
+        @keyframes productSpin { to { transform: rotate(360deg); } }
+
+        /* =====================================================
+           TABLE FOOTER & PAGINATION
+        ===================================================== */
+        .product-table-footer {
+            min-height: 65px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-top: 1px solid #EEE9DF;
+            background: #FFFDF8;
+        }
+        .product-page-info {
+            color: var(--muted);
+            font-size: 9.5px;
+            white-space: nowrap;
+        }
+        .product-pagination {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .page-button {
+            width: 31px;
+            height: 31px;
+            min-width: 31px;
+            padding: 0;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #5D6861;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .page-button:hover:not(:disabled) {
+            background: #F0EDE4;
+            color: var(--green);
+        }
+        .page-button:disabled {
+            color: #B8BBB6;
+            background: transparent;
+            cursor: not-allowed;
+        }
+
+        .product-intro-note-bottom {
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.6;
+            display: flex;
+            gap: 8px;
+        }
+
+        /* =====================================================
+           TOAST
+        ===================================================== */
+        .product-toast {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            z-index: 4000;
+            min-width: 280px;
+            max-width: 380px;
+            padding: 13px 16px;
+            border-radius: 9px;
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 12px 35px rgba(20,48,31,.22);
+            display: none;
+            font-size: 11px;
+        }
+        .product-toast.show {
+            display: block;
+            animation: productToastIn .25s ease;
+        }
+        .product-toast.error { background: #8F5555; }
+        @keyframes productToastIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 1200px) {
+            .products-content { padding-left: 26px; padding-right: 26px; }
+            .product-insights { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 1000px) {
+            .product-search { width: 235px; min-width: 235px; }
+        }
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .products-content { padding: 27px 20px 35px; }
+            .product-toolbar { flex-wrap: wrap; }
+            .product-count { width: 100%; margin-left: 0; padding-top: 2px; }
+        }
+        @media (max-width: 700px) {
+            .product-hero { text-align: left; }
+            .product-page-subtitle { margin-left: 0; }
+            .hero-decoration { justify-content: flex-start; }
+        }
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .products-content { padding: 20px 12px 30px; }
+            .product-page-heading { font-size: 25px; }
+            .product-page-subtitle { font-size: 11px; }
+            .product-top-actions { align-items: flex-start; flex-direction: column; gap: 12px; }
+            .add-product-button { min-width: 140px; }
+            .product-toolbar { align-items: flex-start; padding: 11px; }
+            .product-search { width: 100%; min-width: 0; }
+            .product-select { width: 100%; }
+            .product-count { width: 100%; }
+            .product-insights { grid-template-columns: 1fr; }
+            .collection-header { padding: 15px; }
+            .collection-decoration { display: none; }
+            .product-table { min-width: 760px; }
+            .product-table-footer { padding: 12px 15px; flex-wrap: wrap; }
+            .product-toast { right: 15px; left: 15px; min-width: 0; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =====================================================
+         SIDEBAR
+         ===================================================== -->
+    <%- include("partials/sidebar", {
+        activePage: "inventory"
+    }) %>
+
+    <!-- =====================================================
+         MAIN
+         ===================================================== -->
+    <main class="admin-main">
+
+        <!-- =================================================
+             HEADER
+             ================================================= -->
+        <%- include("partials/header", {
+            pageTitle: "Inventory Dashboard",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <!-- =================================================
+             BOTANICAL DECORATIONS
+             ================================================= -->
+        <div class="product-leaf product-leaf-right"></div>
+        <div class="product-leaf product-leaf-left"></div>
+        <div class="product-leaf product-leaf-small"></div>
+
+        <!-- =================================================
+             CONTENT
+             ================================================= -->
+        <section class="products-content">
+
+            <!-- =================================================
+                 HERO
+                 ================================================= -->
+            <div class="product-hero">
+                <div class="product-eyebrow">
+                    Naadan Box Collection
+                </div>
+
+                <h2 class="product-page-heading">
+                    Inventory Dashboard
+                </h2>
+
+                <p class="product-page-subtitle">
+                    Monitor stock levels, product availability and expiry information.
+                </p>
+
+                <div class="hero-decoration">
+                    <span></span>
+                </div>
+            </div>
+
+            <!-- =================================================
+                 TOP ACTIONS
+                 ================================================= -->
+            <div class="product-top-actions">
+                <div class="product-intro-note">
+                    Inventory Management
+                </div>
+
+                <button type="button" id="refreshBtn" class="add-product-button">
+                    <i class="bi bi-arrow-clockwise"></i>
+                    Refresh
+                </button>
+            </div>
+
+            <!-- =================================================
+                 PRODUCT INSIGHTS
+                 ================================================= -->
+            <div class="product-insights">
+
+                <!-- TOTAL STOCK -->
+                <div class="insight-card">
+                    <div class="insight-label">Total Available Stock</div>
+                    <div class="insight-value" id="totalStock">—</div>
+                    <div class="insight-description">Units across active variants</div>
+                    <div class="insight-icon"><i class="bi bi-box-seam"></i></div>
+                </div>
+
+                <!-- LOW STOCK -->
+                <div class="insight-card">
+                    <div class="insight-label">Low Stock Variants</div>
+                    <div class="insight-value" id="lowStockCount">—</div>
+                    <div class="insight-description">10 units or fewer</div>
+                    <div class="insight-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                </div>
+
+                <!-- OUT OF STOCK -->
+                <div class="insight-card">
+                    <div class="insight-label">Out of Stock</div>
+                    <div class="insight-value" id="outOfStockCount">—</div>
+                    <div class="insight-description">Zero available stock</div>
+                    <div class="insight-icon"><i class="bi bi-box"></i></div>
+                </div>
+
+                <!-- EXPIRING SOON -->
+                <div class="insight-card">
+                    <div class="insight-label">Expiring Soon</div>
+                    <div class="insight-value" id="expiringCount">—</div>
+                    <div class="insight-description">Batches expiring in 30 days</div>
+                    <div class="insight-icon"><i class="bi bi-calendar-event"></i></div>
+                </div>
+
+            </div>
+
+            <!-- =================================================
+                 SEARCH / FILTER TOOLBAR
+                 ================================================= -->
+            <div class="product-toolbar">
+
+                <!-- SEARCH -->
+                <div class="product-search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="search"
+                        id="inventorySearch"
+                        placeholder="Search product or variant..."
+                        autocomplete="off"
+                        aria-label="Search inventory"
+                        spellcheck="false"
+                    >
+                </div>
+
+                <!-- FILTERS -->
+                <select id="stockFilter" class="product-select" aria-label="Filter by Stock Status">
+                    <option value="all">All Stock</option>
+                    <option value="in-stock">In Stock</option>
+                    <option value="low-stock">Low Stock</option>
+                    <option value="out-of-stock">Out of Stock</option>
+                    <option value="expiring">Expiring Soon</option>
+                </select>
+
+                <!-- COUNT -->
+                <div class="product-count" id="variantCount">
+                    Loading...
+                </div>
+
+            </div>
+
+            <!-- =================================================
+                 PRODUCT COLLECTION (TABLE WRAPPER)
+                 ================================================= -->
+            <div class="product-collection">
+
+                <!-- COLLECTION HEADER -->
+                <div class="collection-header">
+                    <div class="collection-title-wrap">
+                        <div class="collection-mark">
+                            <i class="bi bi-boxes"></i>
+                        </div>
+                        <div>
+                            <h3 class="collection-title">Product Inventory</h3>
+                            <div class="collection-subtitle">View stock availability for all active product variants.</div>
+                        </div>
+                    </div>
+                    <div class="collection-decoration">
+                        <span></span>
+                    </div>
+                </div>
+
+                <!-- =================================================
+                     TABLE
+                     ================================================= -->
+                <div class="product-table-wrapper">
+                    <table class="product-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Variant</th>
+                                <th>Price</th>
+                                <th>Available Stock</th>
+                                <th>Expiring Batches</th>
+                                <th>Stock Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="inventoryTableBody">
+                            <!-- LOADING STATE -->
+                            <tr id="loadingRow">
+                                <td colspan="7">
+                                    <div class="loading-state">
+                                        <div class="loading-spinner"></div>
+                                        Loading inventory...
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- =================================================
+                     TABLE FOOTER
+                     ================================================= -->
+                <div class="product-table-footer">
+                    <div class="product-page-info" id="paginationInfo">
+                        Loading...
+                    </div>
+
+                    <nav aria-label="Product pagination">
+                        <div class="product-pagination">
+                            <button type="button" class="page-button" id="prevPage" disabled aria-label="Previous page">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+                            <button type="button" class="page-button" id="nextPage" disabled aria-label="Next page">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </nav>
+                </div>
+            </div>
+
+            <div class="product-intro-note-bottom">
+                <i class="bi bi-info-circle"></i>
+                <div>Available stock excludes inactive batches, expired batches and stock belonging to inactive products or variants.</div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- =====================================================
+         TOAST
+         ===================================================== -->
+    <div
+        class="product-toast"
+        id="toastMessage"
+        role="status"
+        aria-live="polite"
+    ></div>
+
+    <!-- =====================================================
+         JAVASCRIPT
+         ===================================================== -->
+    <script>
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+        const API_URL = "/api/admin/inventory/dashboard";
+        const getBatchManagementUrl = (productId, variantId) =>
+            `/admin/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(variantId)}/inventory`;
+
+        const $ = (id) => document.getElementById(id);
+
+        // ==========================================
+        // STATE
+        // ==========================================
+        let inventoryVariants = [];
+        let filteredVariants = [];
+        let currentPage = 1;
+        const pageLimit = 10;
+        let toastTimer = null;
+
+        // ==========================================
+        // COMMON HELPERS
+        // ==========================================
+        const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+        })[character]);
+
+        const formatNumber = (value) => Number(value || 0).toLocaleString("en-IN");
+
+        const formatPrice = (value) => {
+            const price = Number(value);
+            if (!Number.isFinite(price)) return "—";
+            return new Intl.NumberFormat("en-IN", {
+                style: "currency",
+                currency: "INR",
+                maximumFractionDigits: 2
+            }).format(price);
+        };
+
+        const showToast = (message, isError = false) => {
+            const toast = $("toastMessage");
+            clearTimeout(toastTimer);
+            toast.textContent = message;
+            toast.className = `product-toast show${isError ? " error" : ""}`;
+            toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+        };
+
+        // ==========================================
+        // API REQUEST
+        // ==========================================
+        const apiRequest = async (url) => {
+            const response = await fetch(url, {
+                method: "GET",
+                credentials: "same-origin",
+                headers: { Accept: "application/json" }
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                window.location.href = "/admin/login";
+                return null;
+            }
+
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) {
+                throw new Error("Unexpected server response. Please try again.");
+            }
+
+            const result = await response.json();
+            if (!response.ok || !result || result.success !== true) {
+                throw new Error(result?.message || "Unable to load inventory.");
+            }
+            return result;
+        };
+
+        // ==========================================
+        // LOAD DASHBOARD
+        // ==========================================
+        const loadInventoryDashboard = async () => {
+            const refreshBtn = $("refreshBtn");
+            const tableBody = $("inventoryTableBody");
+
+            refreshBtn.disabled = true;
+            refreshBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Loading...';
+
+            tableBody.innerHTML = `
+                <tr id="loadingRow">
+                    <td colspan="7">
+                        <div class="loading-state">
+                            <div class="loading-spinner"></div>
+                            Loading inventory...
+                        </div>
+                    </td>
+                </tr>
+            `;
+
+            try {
+                const result = await apiRequest(API_URL);
+                if (!result) return;
+                
+                const data = result.data;
+                if (!data || !data.summary || !Array.isArray(data.variants)) {
+                    throw new Error("Invalid inventory dashboard response.");
+                }
+
+                inventoryVariants = data.variants;
+                renderSummary(data.summary);
+                applyFilters();
+
+            } catch (error) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="bi bi-exclamation-triangle empty-state-icon" style="color: var(--danger);"></i>
+                                <h3 style="color: var(--danger);">Unable to load inventory</h3>
+                                <p>${escapeHtml(error.message)}</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                $("variantCount").textContent = "Unavailable";
+                showToast(error.message, true);
+            } finally {
+                refreshBtn.disabled = false;
+                refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Refresh';
+            }
+        };
+
+        // ==========================================
+        // RENDER SUMMARY CARDS
+        // ==========================================
+        const renderSummary = (summary) => {
+            $("totalStock").textContent = formatNumber(summary.totalAvailableStock);
+            $("lowStockCount").textContent = formatNumber(summary.lowStockVariants);
+            $("outOfStockCount").textContent = formatNumber(summary.outOfStockVariants);
+            $("expiringCount").textContent = formatNumber(summary.expiringSoonBatches);
+        };
+
+        // ==========================================
+        // FILTER DATA
+        // ==========================================
+        const applyFilters = () => {
+            const searchValue = $("inventorySearch").value.trim().toLowerCase();
+            const selectedFilter = $("stockFilter").value;
+
+            filteredVariants = inventoryVariants.filter((variant) => {
+                const productName = String(variant.productName || "").toLowerCase();
+                const variantName = String(variant.variantName || "").toLowerCase();
+                const matchesSearch = productName.includes(searchValue) || variantName.includes(searchValue);
+
+                let matchesFilter = true;
+                if (selectedFilter === "in-stock") matchesFilter = variant.stockStatus === "in-stock";
+                if (selectedFilter === "low-stock") matchesFilter = variant.stockStatus === "low-stock";
+                if (selectedFilter === "out-of-stock") matchesFilter = variant.stockStatus === "out-of-stock";
+                if (selectedFilter === "expiring") matchesFilter = Number(variant.expiringSoonBatches) > 0;
+
+                return matchesSearch && matchesFilter;
+            });
+
+            currentPage = 1;
+            renderInventoryTable();
+        };
+
+        // ==========================================
+        // RENDER INVENTORY TABLE
+        // ==========================================
+        const renderInventoryTable = () => {
+            const body = $("inventoryTableBody");
+            body.innerHTML = "";
+
+            const totalItems = filteredVariants.length;
+            const totalPages = Math.ceil(totalItems / pageLimit);
+
+            $("variantCount").textContent = `Showing ${formatNumber(totalItems)} variants`;
+
+            if (totalItems === 0) {
+                body.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="bi bi-inbox empty-state-icon"></i>
+                                <h3>No inventory records found</h3>
+                                <p>Try changing your search or filter.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                $("paginationInfo").textContent = "No results";
+                $("prevPage").disabled = true;
+                $("nextPage").disabled = true;
+                return;
+            }
+
+            const startIndex = (currentPage - 1) * pageLimit;
+            const pageItems = filteredVariants.slice(startIndex, startIndex + pageLimit);
+
+            pageItems.forEach((variant) => {
+                const row = document.createElement("tr");
+
+                const status = variant.stockStatus;
+                const statusLabels = {
+                    "in-stock": "In Stock",
+                    "low-stock": "Low Stock",
+                    "out-of-stock": "Out of Stock"
+                };
+                
+                const validStatus = Object.prototype.hasOwnProperty.call(statusLabels, status) ? status : "out-of-stock";
+                const statusHtml = `<span class="status-badge status-${validStatus}"><span class="status-dot"></span>${statusLabels[validStatus]}</span>`;
+                const manageLink = getBatchManagementUrl(variant.productId, variant.variantId);
+
+                row.innerHTML = `
+                    <td>
+                        <div class="product-name" title="${escapeHtml(variant.productName)}">
+                            ${escapeHtml(variant.productName || "Unnamed Product")}
+                        </div>
+                    </td>
+                    <td><span class="product-category">${escapeHtml(variant.variantName || "—")}</span></td>
+                    <td><span class="product-price">${escapeHtml(formatPrice(variant.price))}</span></td>
+                    <td><span class="table-stock-number">${formatNumber(variant.availableStock)}</span></td>
+                    <td><span class="table-expiring-number">${formatNumber(variant.expiringSoonBatches)}</span></td>
+                    <td>${statusHtml}</td>
+                    <td>
+                        <a href="${manageLink}" class="manage-batches-btn">
+                            <i class="bi bi-boxes"></i> Manage Batches
+                        </a>
+                    </td>
+                `;
+
+                body.appendChild(row);
+            });
+
+            const firstItem = startIndex + 1;
+            const lastItem = Math.min(startIndex + pageLimit, totalItems);
+            
+            $("paginationInfo").textContent = `Showing ${firstItem}–${lastItem} of ${totalItems} variants`;
+            $("prevPage").disabled = currentPage <= 1;
+            $("nextPage").disabled = currentPage >= totalPages;
+        };
+
+        // ==========================================
+        // EVENT LISTENERS
+        // ==========================================
+        $("inventorySearch").addEventListener("input", applyFilters);
+        $("stockFilter").addEventListener("change", applyFilters);
+        $("refreshBtn").addEventListener("click", loadInventoryDashboard);
+
+        $("prevPage").addEventListener("click", () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderInventoryTable();
+            }
+        });
+
+        $("nextPage").addEventListener("click", () => {
+            const totalPages = Math.ceil(filteredVariants.length / pageLimit);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderInventoryTable();
+            }
+        });
+
+        // ==========================================
+        // INITIAL LOAD
+        // ==========================================
+        document.addEventListener("DOMContentLoaded", () => {
+            loadInventoryDashboard();
+        });
+    </script>
+
+    <!-- =====================================================
+         BOOTSTRAP JAVASCRIPT
+         ===================================================== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

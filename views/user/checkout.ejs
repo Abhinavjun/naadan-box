@@ -1,0 +1,1999 @@
+<%
+    const items = Array.isArray(cartItems) ? cartItems : [];
+    const savedAddresses = Array.isArray(addresses) ? addresses : [];
+    const MAX_CART_QUANTITY = 10;
+
+    const formatPrice = (amount) => {
+        return Number(amount || 0).toFixed(2);
+    };
+
+    // Supports Cloudinary image objects and legacy local image paths.
+    const getImageUrl = (image) => {
+        if (!image) return "";
+
+        if (typeof image === "object" && !Array.isArray(image)) {
+            if (
+                typeof image.url === "string" &&
+                image.url.trim().startsWith("https://res.cloudinary.com/")
+            ) {
+                return image.url.trim();
+            }
+            return "";
+        }
+
+        if (typeof image === "string") {
+            const imagePath = image.trim();
+            if (!imagePath) return "";
+            if (/^https?:\/\//i.test(imagePath)) return imagePath;
+
+            const normalizedPath = imagePath.replace(/\\/g, "/");
+            const uploadsIndex = normalizedPath.toLowerCase().indexOf("/uploads/");
+            if (uploadsIndex !== -1) return normalizedPath.substring(uploadsIndex);
+            if (normalizedPath.toLowerCase().startsWith("uploads/")) return `/${normalizedPath}`;
+
+            return `/uploads/products/${encodeURIComponent(normalizedPath.split("/").pop())}`;
+        }
+
+        return "";
+    };
+
+    const earliestDelivery = expectedDelivery?.earliestDelivery
+        ? new Date(expectedDelivery.earliestDelivery)
+        : null;
+
+    const latestDelivery = expectedDelivery?.latestDelivery
+        ? new Date(expectedDelivery.latestDelivery)
+        : null;
+
+    const deliveryDateOptions = {
+        day: "numeric",
+        month: "short"
+    };
+
+    const totalQty = items.reduce((total, item) => total + Number(item.quantity || 0), 0);
+    const isFreeShipping = Number(shippingCharge) === 0;
+%>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= pageTitle || "Checkout | Naadan Box" %></title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
+        :root {
+            --brand-primary-green: #1B4D2E;
+            --brand-hover-green: #133821;
+            --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
+            --background-cream: #FBF7EE;
+            --card-background: #F8F3E6;
+            --primary-text-dark: #222222;
+            --muted-text: #6C757D;
+            --border-divider-neutral: #E0DACF;
+            --danger-validation-red: #DC3545;
+            --warm-white: #FFFEFA;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--brand-primary-green);
+            color: var(--primary-text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* --- SHARED HEADER CSS --- */
+        header {
+            background-color: var(--background-cream);
+            border-bottom: 1px solid var(--border-divider-neutral);
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+        .navbar-brand { font-weight: 800; color: var(--brand-primary-green) !important; letter-spacing: 0.5px; }
+        .nav-link { color: var(--primary-text-dark) !important; font-weight: 500; font-size: 0.95rem; transition: color 0.2s ease; }
+        .nav-link:hover, .nav-link.active { color: var(--brand-primary-green) !important; font-weight: 700; }
+        .nav-icon-link { color: var(--primary-text-dark); font-size: 1.1rem; text-decoration: none; position: relative; transition: color 0.2s ease; }
+        .nav-icon-link:hover { color: var(--brand-primary-green); }
+        .cart-badge {
+            position: absolute; top: -6px; right: -8px; background-color: var(--brand-gold); color: #ffffff;
+            font-size: 0.65rem; font-weight: 700; border-radius: 50%; width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* --- NON-SCROLLABLE SINGLE-SCREEN VIEWPORT (DESKTOP) --- */
+        .page-wrapper {
+            position: relative;
+            height: calc(100vh - 68px);
+            overflow: hidden;
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
+            display: flex;
+            flex-direction: column;
+        }
+        .content-layer {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding-top: 16px;
+            padding-bottom: 18px;
+        }
+
+        /* --- FLOATING AMBIENT FOOD & SPICE MOTION --- */
+        .floating-food-bg {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .float-food-item {
+            position: absolute;
+            font-size: 26px;
+            opacity: 0.14;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+            user-select: none;
+            animation: driftFood 14s ease-in-out infinite;
+        }
+        .food-1 { top: 8%; left: 3%; font-size: 30px; animation-duration: 13s; }
+        .food-2 { top: 26%; right: 4%; font-size: 34px; animation-duration: 16s; animation-delay: -3s; }
+        .food-3 { top: 58%; left: 2%; font-size: 24px; animation-duration: 15s; animation-delay: -6s; }
+        .food-4 { bottom: 14%; right: 3%; font-size: 28px; animation-duration: 14s; animation-delay: -2s; }
+        .food-5 { bottom: 6%; left: 48%; font-size: 26px; animation-duration: 17s; animation-delay: -5s; }
+
+        @keyframes driftFood {
+            0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            33% { transform: translate(10px, -18px) rotate(10deg) scale(1.06); }
+            66% { transform: translate(-8px, -8px) rotate(-8deg) scale(0.96); }
+        }
+
+        /* Order Placed Spice Burst Particles */
+        .food-particle {
+            position: fixed;
+            z-index: 9998;
+            pointer-events: none;
+            font-size: 18px;
+            line-height: 1;
+            will-change: transform, opacity;
+            animation: particleBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes particleBurst {
+            0% { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); }
+            65% { opacity: 1; }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(var(--rot)); }
+        }
+
+        /* --- COMPACT TOP BAR --- */
+        .checkout-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(251, 247, 238, 0.14);
+            flex-shrink: 0;
+        }
+        .store-breadcrumb {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-size: 9.5px; font-weight: 800; color: rgba(251, 247, 238, 0.65);
+            text-transform: uppercase; letter-spacing: 1.5px;
+            margin-bottom: 4px;
+        }
+        .store-breadcrumb a { color: var(--brand-gold-soft); text-decoration: none; transition: opacity 0.2s; }
+        .store-breadcrumb a:hover { opacity: 0.8; }
+        .store-breadcrumb i { font-size: 8px; color: rgba(251, 247, 238, 0.45); }
+
+        .checkout-heading {
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: -0.9px;
+            text-transform: uppercase;
+            margin: 0;
+            line-height: 1;
+        }
+        .secure-pill {
+            display: inline-flex; align-items: center; gap: 7px;
+            color: var(--brand-gold-soft); font-size: 10px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1.3px;
+            background: rgba(19, 56, 33, 0.78);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            padding: 7px 14px; border-radius: 99px;
+        }
+
+        /* --- MAIN 2-COLUMN WORKSPACE --- */
+        .checkout-workspace {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        /* Left Column: Stacked Compact Cards */
+        .checkout-left-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        .checkout-section {
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.45);
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .section-items { flex: 1; }
+        .section-address { flex: 1.25; }
+        .section-payment { flex: 0 0 auto; }
+
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px dashed var(--border-divider-neutral);
+            flex-shrink: 0;
+        }
+        .section-step {
+            display: block;
+            color: var(--brand-gold);
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            margin-bottom: 1px;
+        }
+        .section-title {
+            color: var(--brand-primary-green);
+            font-size: 15px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin: 0;
+            letter-spacing: -0.2px;
+        }
+
+        /* Dedicated Spacious Add Address Button */
+        .btn-add-address {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 34px;
+            padding: 7px 15px;
+            background: var(--background-cream);
+            color: var(--brand-primary-green);
+            border: 1.5px solid rgba(27, 77, 46, 0.28);
+            border-radius: 9px;
+            font-size: 10.5px;
+            font-weight: 900;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+        .btn-add-address:hover {
+            background: var(--brand-primary-green);
+            border-color: var(--brand-primary-green);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(27, 77, 46, 0.16);
+        }
+
+        /* Internal Scrollable Areas */
+        .order-items-list,
+        .address-list-wrap {
+            overflow-y: auto;
+            padding-right: 4px;
+            flex: 1;
+            min-height: 0;
+        }
+        .order-items-list::-webkit-scrollbar,
+        .address-list-wrap::-webkit-scrollbar { width: 4px; }
+        .order-items-list::-webkit-scrollbar-thumb,
+        .address-list-wrap::-webkit-scrollbar-thumb { background: var(--border-divider-neutral); border-radius: 4px; }
+
+        /* --- 01 / EDITABLE ORDER ITEMS --- */
+        .order-item-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 2px;
+            border-bottom: 1px dashed rgba(224, 218, 207, 0.85);
+            transition: opacity 0.2s ease;
+        }
+        .order-item-row:first-child { padding-top: 0; }
+        .order-item-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .order-item-row.updating { opacity: 0.45; pointer-events: none; }
+
+        .item-thumb {
+            width: 50px; height: 50px; flex-shrink: 0;
+            border-radius: 9px; overflow: hidden;
+            background: var(--card-background);
+            border: 1px solid var(--border-divider-neutral);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+        .item-info { flex: 1; min-width: 0; }
+        .item-name {
+            color: var(--brand-primary-green);
+            font-size: 14px; font-weight: 900; margin: 0 0 2px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .item-meta { color: var(--muted-text); font-size: 11.5px; font-weight: 600; margin: 0; }
+
+        .item-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .qty-stepper {
+            display: inline-flex; align-items: center; height: 28px;
+            background: var(--background-cream);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 7px; overflow: hidden;
+        }
+        .qty-stepper button {
+            width: 24px; height: 100%; border: none; background: transparent;
+            color: var(--brand-primary-green); font-size: 13px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .qty-stepper button:hover:not(:disabled) { background: var(--card-background); color: var(--brand-gold); }
+        .qty-stepper button:disabled { color: #ccc; cursor: not-allowed; }
+        .qty-stepper span { min-width: 22px; text-align: center; font-size: 12px; font-weight: 900; }
+
+        .item-remove-btn {
+            border: none; background: transparent; color: var(--muted-text);
+            font-size: 14px; padding: 3px; cursor: pointer; transition: color 0.2s;
+        }
+        .item-remove-btn:hover { color: var(--danger-validation-red); }
+
+        .item-total-price {
+            min-width: 68px; text-align: right;
+            color: var(--brand-primary-green); font-size: 14px; font-weight: 900; white-space: nowrap;
+        }
+
+        /* --- 02 / DELIVERY ADDRESS --- */
+        .address-list-wrap { display: flex; flex-direction: column; gap: 10px; }
+        .address-row-card {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 11px 14px;
+            background: var(--background-cream);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 10px; cursor: pointer; transition: all 0.2s ease;
+        }
+        .address-row-card:hover { border-color: var(--brand-gold); background: #ffffff; }
+        .address-row-card.selected {
+            border-color: var(--brand-primary-green); background: #ffffff;
+            box-shadow: 0 4px 14px rgba(27, 77, 46, 0.08);
+        }
+        .address-radio { width: 15px; height: 15px; margin-top: 2px; accent-color: var(--brand-primary-green); flex-shrink: 0; }
+        .address-content { flex: 1; min-width: 0; }
+        .address-top-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
+        .address-name { color: var(--brand-primary-green); font-size: 13px; font-weight: 900; margin: 0; }
+        .address-type-pill {
+            font-size: 8.5px; font-weight: 800; text-transform: uppercase;
+            background: var(--card-background); border: 1px solid var(--border-divider-neutral);
+            color: var(--primary-text-dark); padding: 1px 6px; border-radius: 4px;
+        }
+        .default-badge {
+            background: var(--brand-primary-green); color: var(--brand-gold-soft);
+            border-radius: 4px; padding: 1px 6px; font-size: 8.5px; font-weight: 800; text-transform: uppercase;
+        }
+        .address-text { color: #4A4A4A; font-size: 11.5px; line-height: 1.45; margin: 0; overflow-wrap: anywhere; }
+        .address-card-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .address-icon-btn {
+            background: var(--warm-white); border: 1px solid var(--border-divider-neutral);
+            color: var(--brand-primary-green); border-radius: 6px; padding: 4px 8px; font-size: 11px;
+            transition: all 0.2s ease;
+        }
+        .address-icon-btn:hover { border-color: var(--brand-gold); color: var(--brand-gold); }
+        .address-icon-btn.danger:hover { border-color: var(--danger-validation-red); color: var(--danger-validation-red); }
+
+        .address-empty-box {
+            padding: 18px 16px; text-align: center;
+            background: var(--background-cream); border: 1.5px dashed var(--border-divider-neutral); border-radius: 10px;
+        }
+        .address-empty-box i { color: var(--brand-gold); font-size: 22px; }
+        .address-empty-box h6 { color: var(--brand-primary-green); font-weight: 900; font-size: 13px; margin: 5px 0 3px; text-transform: uppercase; }
+        .address-empty-box p { color: var(--muted-text); font-size: 11.5px; margin-bottom: 12px; }
+
+        /* --- 03 / PAYMENT METHOD --- */
+        .payment-row {
+            display: flex; align-items: center; gap: 12px;
+            padding: 8px 13px;
+            border: 1.5px solid var(--border-divider-neutral);
+            background: var(--background-cream);
+            border-radius: 10px; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .payment-row:hover,
+        .payment-row:has(input:checked) {
+            border-color: var(--brand-primary-green);
+            background: #ffffff;
+        }
+        .payment-row input { width: 16px; height: 16px; accent-color: var(--brand-primary-green); }
+        .payment-icon {
+            width: 32px; height: 32px; border-radius: 8px;
+            background: var(--brand-primary-green);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--brand-gold-soft); font-size: 14px; flex-shrink: 0;
+        }
+        .payment-row strong { display: block; color: var(--brand-primary-green); font-size: 13px; font-weight: 900; }
+        .payment-row small { color: var(--muted-text); font-size: 11px; }
+        .payment-row + .payment-row { margin-top: 7px; }
+
+        /* --- RIGHT COLUMN: EMERALD-GLASS SUMMARY --- */
+        .luxury-summary-card {
+            background: rgba(19, 56, 33, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #FBF7EE;
+            border: 2px solid rgba(229, 193, 88, 0.45);
+            border-radius: 18px;
+            padding: 22px 24px;
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.32);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .luxury-summary-card::before {
+            content: "";
+            position: absolute; top: 0; left: 24px; width: 52px; height: 3px;
+            background: var(--brand-gold-soft); border-radius: 0 0 6px 6px;
+        }
+
+        .summary-eyebrow {
+            display: block; color: var(--brand-gold-soft); font-size: 9.5px;
+            font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 3px;
+        }
+        .summary-heading {
+            color: #ffffff; font-size: 20px; font-weight: 900;
+            text-transform: uppercase; letter-spacing: -0.4px; margin: 0 0 16px;
+        }
+
+        .summary-ledger {
+            padding-bottom: 14px; margin-bottom: 14px;
+            border-bottom: 1px dashed rgba(251, 247, 238, 0.18);
+        }
+        .summary-line {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            margin-bottom: 9px; font-size: 12.5px; color: rgba(251, 247, 238, 0.8);
+        }
+        .summary-line:last-child { margin-bottom: 0; }
+        .summary-line strong { color: #ffffff; font-weight: 700; }
+        .summary-line strong.gold-val { color: var(--brand-gold-soft); }
+
+        .summary-meta-strip {
+            display: flex; flex-direction: column; gap: 6px;
+            padding: 10px 12px; margin-bottom: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(251, 247, 238, 0.14);
+            border-radius: 10px; font-size: 11.5px; color: rgba(251, 247, 238, 0.85);
+        }
+        .summary-meta-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .summary-meta-item i { color: var(--brand-gold-soft); margin-right: 6px; }
+        .summary-meta-item strong { color: #ffffff; font-weight: 700; }
+
+        .summary-total-row {
+            display: flex; justify-content: space-between; align-items: baseline;
+            margin-bottom: 16px;
+        }
+        .summary-total-row span {
+            font-size: 11.5px; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 1.2px; color: rgba(251, 247, 238, 0.85);
+        }
+        .summary-total-row strong {
+            font-size: 26px; font-weight: 900; color: var(--brand-gold-soft); letter-spacing: -0.6px;
+        }
+
+        .btn-place-order {
+            width: 100%; min-height: 48px;
+            display: flex; justify-content: center; align-items: center; gap: 9px;
+            background: var(--background-cream); color: var(--brand-primary-green);
+            border: none; border-radius: 10px;
+            font-size: 12px; font-weight: 900; letter-spacing: 1.3px; text-transform: uppercase;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24); transition: all 0.22s ease;
+        }
+        .btn-place-order:hover:not(:disabled) { background: #ffffff; transform: translateY(-2px); }
+        .btn-place-order:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .summary-back-link {
+            display: flex; justify-content: center; align-items: center; gap: 6px;
+            margin-top: 12px; color: rgba(251, 247, 238, 0.78);
+            text-decoration: none; font-size: 10.5px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.9px; transition: color 0.2s;
+        }
+        .summary-back-link:hover { color: var(--brand-gold-soft); }
+
+        /* --- SHARED BUTTONS --- */
+        .btn-brand {
+            background: var(--brand-primary-green); color: #fff;
+            border: 1px solid var(--brand-primary-green); border-radius: 8px;
+            padding: 8px 16px; font-size: 10.5px; font-weight: 900;
+            letter-spacing: 0.8px; text-transform: uppercase; transition: all 0.2s ease;
+        }
+        .btn-brand:hover:not(:disabled) { background: var(--brand-hover-green); color: #fff; }
+        .btn-brand:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn-outline-brand {
+            background: transparent; color: var(--brand-primary-green);
+            border: 1.5px solid var(--border-divider-neutral); border-radius: 8px;
+            padding: 6px 13px; font-size: 10px; font-weight: 800;
+            letter-spacing: 0.7px; text-transform: uppercase; transition: all 0.2s ease;
+        }
+        .btn-outline-brand:hover { border-color: var(--brand-primary-green); background: var(--brand-primary-green); color: #fff; }
+
+        /* --- SLIDE-OUT ADDRESS FORM DRAWER --- */
+        .naadan-drawer {
+            background: var(--background-cream);
+            width: min(100vw, 460px) !important;
+            border-left: 2px solid rgba(229, 193, 88, 0.45);
+        }
+        .naadan-drawer .offcanvas-header {
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+            padding: 20px 24px; color: #ffffff;
+        }
+        .naadan-drawer .offcanvas-header .btn-close { filter: invert(1) grayscale(100%) brightness(200%); opacity: 0.8; }
+        .naadan-drawer .offcanvas-title { color: #ffffff; font-size: 18px; font-weight: 900; text-transform: uppercase; }
+        .naadan-drawer .offcanvas-body { padding: 20px 24px 32px; }
+
+        .address-form-section-title {
+            color: var(--brand-gold); font-size: 10px; font-weight: 900;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            margin: 14px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border-divider-neutral);
+        }
+        .address-form-label {
+            display: block; color: var(--muted-text); font-size: 10px; font-weight: 800;
+            letter-spacing: 0.7px; text-transform: uppercase; margin-bottom: 5px;
+        }
+        .address-form-input, .address-form-textarea {
+            width: 100%; color: var(--primary-text-dark); background: var(--warm-white);
+            border: 1px solid var(--border-divider-neutral); border-radius: 8px; font-size: 12.5px; padding: 9px 11px;
+        }
+        .address-form-input { height: 40px; }
+        .address-form-textarea { min-height: 68px; resize: vertical; }
+        .address-form-input:focus, .address-form-textarea:focus {
+            background: #fff; border-color: var(--brand-gold); box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.1); outline: none;
+        }
+        .address-form-input[readonly] { background: #F2EFE7; }
+        .address-error { display: block; min-height: 14px; margin-top: 3px; color: var(--danger-validation-red); font-size: 10.5px; font-weight: 600; }
+        #pincodeMessage { display: block; min-height: 14px; margin-top: 3px; font-size: 10.5px; font-weight: 700; }
+        #pincodeMessage.error { color: var(--danger-validation-red); }
+        #pincodeMessage.success { color: var(--brand-primary-green); }
+
+        /* --- CUSTOM UI DROPDOWNS INSIDE DRAWER (ZERO NATIVE <select>) --- */
+        .drawer-select-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .drawer-select-trigger {
+            width: 100%;
+            height: 40px;
+            padding: 0 11px;
+            background: var(--warm-white);
+            border: 1px solid var(--border-divider-neutral);
+            border-radius: 8px;
+            color: var(--muted-text);
+            font-size: 12.5px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .drawer-select-trigger.has-value {
+            color: var(--primary-text-dark);
+            font-weight: 600;
+        }
+        .drawer-select-trigger:hover,
+        .drawer-select-wrap.open .drawer-select-trigger,
+        .drawer-select-trigger:focus {
+            background: #ffffff;
+            border-color: var(--brand-gold);
+            box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.1);
+            outline: none;
+        }
+        .drawer-select-trigger i {
+            color: var(--brand-gold);
+            font-size: 11px;
+            transition: transform 0.2s ease;
+        }
+        .drawer-select-wrap.open .drawer-select-trigger i {
+            transform: rotate(180deg);
+        }
+        .drawer-select-menu {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            padding: 6px;
+            background: var(--warm-white);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 10px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+            display: none;
+            flex-direction: column;
+            gap: 3px;
+            z-index: 40;
+        }
+        .drawer-select-wrap.open .drawer-select-menu {
+            display: flex;
+            animation: drawerMenuPop 0.15s ease-out;
+        }
+        @keyframes drawerMenuPop {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .drawer-select-search {
+            width: 100%;
+            height: 34px;
+            padding: 0 10px;
+            margin-bottom: 3px;
+            border: 1px solid var(--border-divider-neutral);
+            border-radius: 7px;
+            background: var(--background-cream);
+            color: var(--primary-text-dark);
+            font-size: 12px;
+            outline: none;
+        }
+        .drawer-select-search:focus {
+            background: #ffffff;
+            border-color: var(--brand-gold);
+        }
+        .drawer-select-options {
+            max-height: 190px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .drawer-select-option {
+            width: 100%;
+            padding: 7px 10px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--primary-text-dark);
+            font-size: 12px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .drawer-select-option:hover {
+            background: var(--card-background);
+            color: var(--brand-primary-green);
+        }
+        .drawer-select-option.selected {
+            background: rgba(27, 77, 46, 0.1);
+            color: var(--brand-primary-green);
+            font-weight: 800;
+        }
+        .drawer-select-option.selected::after {
+            content: "\F26A";
+            font-family: "bootstrap-icons";
+            color: var(--brand-primary-green);
+            font-size: 12px;
+        }
+        .drawer-select-empty {
+            padding: 8px 10px;
+            color: var(--muted-text);
+            font-size: 11.5px;
+            text-align: center;
+        }
+
+        .default-address-option {
+            display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px;
+            background: var(--warm-white); border: 1px solid var(--border-divider-neutral);
+            border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+        }
+        .default-address-option input { accent-color: var(--brand-primary-green); }
+
+        /* --- MATCHING D2C CONFIRMATION MODAL --- */
+        .naadan-modal .modal-content {
+            background: var(--warm-white); border: 2px solid rgba(229, 193, 88, 0.55);
+            border-radius: 20px; overflow: hidden; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
+        }
+        .naadan-modal-banner {
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+            padding: 18px 20px 26px; text-align: center; position: relative;
+        }
+        .naadan-modal-banner .btn-close { position: absolute; top: 14px; right: 14px; filter: invert(1) grayscale(100%) brightness(200%); opacity: 0.75; }
+        .naadan-modal-medallion {
+            width: 58px; height: 58px; margin: 4px auto 0; border-radius: 14px;
+            background: rgba(255, 135, 135, 0.16); border: 1.5px solid rgba(255, 135, 135, 0.55);
+            display: flex; align-items: center; justify-content: center; color: #ff8787; font-size: 24px;
+        }
+        .naadan-modal .modal-body { padding: 24px 30px 30px; text-align: center; }
+        .naadan-modal-eyebrow { display: block; color: var(--brand-gold); font-size: 9.5px; font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 6px; }
+        .naadan-modal-title { color: var(--brand-primary-green); font-size: 21px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.4px; margin-bottom: 8px; }
+        .naadan-modal-copy { color: var(--muted-text); font-size: 13.5px; line-height: 1.65; margin-bottom: 24px; }
+        .naadan-modal-actions { display: flex; gap: 10px; justify-content: center; }
+        .btn-modal-danger {
+            background: var(--danger-validation-red); color: #fff; border: none; border-radius: 10px;
+            padding: 10px 22px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase;
+        }
+        .btn-modal-danger:hover:not(:disabled) { background: #bb2d3b; color: #fff; }
+        .btn-modal-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* --- MATCHING D2C EMERALD-GLASS TOP-CENTER NOTIFICATIONS --- */
+        .naadan-notice-stack {
+            position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+            z-index: 1150; display: flex; flex-direction: column; align-items: center;
+            gap: 10px; width: min(92vw, 430px); pointer-events: none;
+        }
+        .naadan-notice {
+            position: relative; overflow: hidden; pointer-events: auto; width: 100%;
+            background: rgba(19, 56, 33, 0.96); backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #ffffff; border: 1.5px solid rgba(229, 193, 88, 0.55); border-radius: 14px;
+            padding: 14px 16px 16px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+            display: flex; align-items: center; gap: 13px;
+            opacity: 0; transform: translateY(-16px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice.notice-error { background: rgba(112, 22, 34, 0.96); border-color: rgba(255, 135, 135, 0.6); }
+        .naadan-notice-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: rgba(229, 193, 88, 0.16); color: var(--brand-gold-soft);
+            display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
+        }
+        .naadan-notice.notice-error .naadan-notice-icon { background: rgba(255, 135, 135, 0.16); color: #ff8787; }
+        .naadan-notice-body { flex: 1; min-width: 0; }
+        .naadan-notice-title { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: 1.8px; text-transform: uppercase; color: var(--brand-gold-soft); margin-bottom: 2px; }
+        .naadan-notice.notice-error .naadan-notice-title { color: #ff9fa8; }
+        .naadan-notice-text { display: block; font-size: 13px; font-weight: 600; color: #ffffff; line-height: 1.4; }
+        .naadan-notice-close { border: none; background: transparent; color: rgba(251, 247, 238, 0.65); font-size: 14px; padding: 4px; cursor: pointer; }
+        .naadan-notice-progress {
+            position: absolute; bottom: 0; left: 0; height: 3px; width: 100%;
+            background: var(--brand-gold-soft); transform-origin: left;
+            animation: noticeShrink var(--duration, 3200ms) linear forwards;
+        }
+        .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
+        @keyframes noticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+        /* --- RESPONSIVE FALLBACK FOR TABLET / MOBILE --- */
+        @media (max-width: 991.98px) {
+            .page-wrapper {
+                height: auto;
+                min-height: calc(100vh - 68px);
+                overflow: visible;
+            }
+            .content-layer {
+                height: auto;
+                padding-bottom: 40px;
+            }
+            .checkout-workspace {
+                grid-template-columns: 1fr;
+            }
+            .order-items-list,
+            .address-list-wrap {
+                overflow: visible;
+            }
+        }
+        @media (max-width: 576px) {
+            .order-item-row { flex-wrap: wrap; gap: 10px; }
+            .item-actions { width: 100%; justify-content: space-between; padding-left: 62px; }
+            .float-food-item { display: none; }
+            .naadan-notice-stack { top: 72px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%- include("partials/userHeader") %>
+
+    <!-- D2C EMERALD-GLASS TOP-CENTER NOTIFICATION STACK -->
+    <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="page-wrapper">
+        <!-- Subtle Floating Kerala Food & Spices -->
+        <div class="floating-food-bg" aria-hidden="true">
+            <span class="float-food-item food-1">🍛</span>
+            <span class="float-food-item food-2">🌶️</span>
+            <span class="float-food-item food-3">🌿</span>
+            <span class="float-food-item food-4">🥥</span>
+            <span class="float-food-item food-5">🧄</span>
+        </div>
+
+        <main class="container content-layer">
+
+            <!-- Compact Top Bar -->
+            <div class="checkout-top">
+                <div>
+                    <div class="store-breadcrumb">
+                        <a href="/">Home</a>
+                        <i class="bi bi-chevron-right"></i>
+                        <a href="/cart">My Cart</a>
+                        <i class="bi bi-chevron-right"></i>
+                        <span>Checkout</span>
+                    </div>
+                    <h1 class="checkout-heading">Checkout</h1>
+                </div>
+                <div class="secure-pill">
+                    <i class="bi bi-shield-check"></i>
+                    Secure Checkout
+                </div>
+            </div>
+
+            <!-- Single-Screen 2-Column Workspace -->
+            <div class="checkout-workspace">
+
+                <!-- LEFT COLUMN: ITEMS, ADDRESS, PAYMENT -->
+                <div class="checkout-left-col">
+
+                    <!-- 01 / YOUR ITEMS -->
+                    <section class="checkout-section section-items">
+                        <div class="section-head">
+                            <div>
+                                <span class="section-step">01 / Order Review</span>
+                                <h2 class="section-title">Your Items (<%= totalQty %>)</h2>
+                            </div>
+                        </div>
+
+                        <div class="order-items-list" id="checkoutItemsList">
+                            <% if (items.length === 0) { %>
+                                <p class="text-muted small mb-0">Your cart is empty.</p>
+                            <% } else { %>
+                                <% items.forEach((item) => {
+                                    const variant = item.variantId;
+                                    const product = variant?.productId;
+                                    const image = product?.images?.[0] || product?.image1;
+                                    const price = Number(variant?.price || 0);
+                                    const itemTotal = Number(item.itemTotal || (price * item.quantity));
+                                    const maxQty = Math.min(Number(item.availableStock || MAX_CART_QUANTITY), MAX_CART_QUANTITY);
+                                %>
+                                    <div class="order-item-row" data-cart-id="<%= item._id %>" data-quantity="<%= item.quantity %>" data-max-qty="<%= maxQty %>" data-product-name="<%= product?.name || 'this item' %>">
+                                        <div class="item-thumb">
+                                            <% if (image) { %>
+                                                <img
+                                                    src="<%= getImageUrl(image) %>"
+                                                    alt="<%= product?.name || 'Product' %>"
+                                                    loading="lazy"
+                                                    onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');"
+                                                >
+                                                <i class="bi bi-image text-muted d-none"></i>
+                                            <% } else { %>
+                                                <i class="bi bi-image text-muted"></i>
+                                            <% } %>
+                                        </div>
+
+                                        <div class="item-info">
+                                            <h3 class="item-name"><%= product?.name || "Unavailable Product" %></h3>
+                                            <p class="item-meta"><%= variant?.name || variant?.variantName || "" %> · ₹<%= formatPrice(price) %></p>
+                                        </div>
+
+                                        <div class="item-actions">
+                                            <div class="qty-stepper">
+                                                <button
+                                                    type="button"
+                                                    class="btn-qty-decrease"
+                                                    aria-label="Decrease quantity"
+                                                    <%= item.quantity <= 1 ? "disabled" : "" %>
+                                                >
+                                                    <i class="bi bi-dash"></i>
+                                                </button>
+                                                <span><%= item.quantity %></span>
+                                                <button
+                                                    type="button"
+                                                    class="btn-qty-increase"
+                                                    aria-label="Increase quantity"
+                                                    <%= item.quantity >= maxQty ? "disabled" : "" %>
+                                                >
+                                                    <i class="bi bi-plus"></i>
+                                                </button>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                class="item-remove-btn"
+                                                title="Remove item"
+                                                aria-label="Remove <%= product?.name || 'item' %>"
+                                            >
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+
+                                            <div class="item-total-price">₹<%= formatPrice(itemTotal) %></div>
+                                        </div>
+                                    </div>
+                                <% }) %>
+                            <% } %>
+                        </div>
+                    </section>
+
+                    <!-- 02 / DELIVERY ADDRESS -->
+                    <section class="checkout-section section-address" id="deliveryAddressSection">
+                        <div class="section-head">
+                            <div>
+                                <span class="section-step">02 / Delivery</span>
+                                <h2 class="section-title">Delivery Address</h2>
+                            </div>
+                            <button type="button" class="btn-add-address" id="btnAddAddress">
+                                <i class="bi bi-plus-lg"></i> Add Address
+                            </button>
+                        </div>
+
+                        <div id="addressList" class="address-list-wrap"></div>
+                    </section>
+
+                    <!-- 03 / PAYMENT METHOD -->
+                    <section class="checkout-section section-payment">
+                        <div class="section-head">
+                            <div>
+                                <span class="section-step">03 / Payment</span>
+                                <h2 class="section-title">Payment Method</h2>
+                            </div>
+                        </div>
+
+                        <label class="payment-row">
+                            <input type="radio" name="paymentMethod" value="COD" checked>
+                            <div class="payment-icon">
+                                <i class="bi bi-cash-stack"></i>
+                            </div>
+                            <div>
+                                <strong>Cash on Delivery</strong>
+                                <small>Pay in cash or UPI when your order arrives at your doorstep.</small>
+                            </div>
+                        </label>
+
+                        <label class="payment-row">
+                            <input type="radio" name="paymentMethod" value="Razorpay">
+                            <div class="payment-icon">
+                                <i class="bi bi-credit-card"></i>
+                            </div>
+                            <div>
+                                <strong>Online Payment</strong>
+                                <small>Pay securely using UPI, debit card, credit card or net banking.</small>
+                            </div>
+                        </label>
+                    </section>
+
+                </div>
+
+                <!-- RIGHT COLUMN: EMERALD-GLASS ORDER SUMMARY -->
+                <aside class="luxury-summary-card">
+                    <div>
+                        <span class="summary-eyebrow">Naadan Box</span>
+                        <h2 class="summary-heading">Order Summary</h2>
+
+                        <div class="summary-ledger">
+                            <div class="summary-line">
+                                <span>Subtotal (Qty: <%= totalQty %>)</span>
+                                <strong>₹<%= formatPrice(subtotal) %></strong>
+                            </div>
+                            <div class="summary-line">
+                                <span>Product Discount</span>
+                                <strong class="gold-val">− ₹<%= formatPrice(productDiscount) %></strong>
+                            </div>
+                            <div class="summary-line">
+                                <span>Coupon Discount</span>
+                                <strong class="gold-val">− ₹<%= formatPrice(couponDiscount) %></strong>
+                            </div>
+                            <div class="summary-line">
+                                <span>Total Discount</span>
+                                <strong class="gold-val">− ₹<%= formatPrice(totalDiscount) %></strong>
+                            </div>
+                            <div class="summary-line">
+                                <span>Shipping Charge</span>
+                                <strong class="<%= isFreeShipping ? 'gold-val' : '' %>">
+                                    <%= isFreeShipping ? "FREE" : `₹${formatPrice(shippingCharge)}` %>
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="summary-meta-strip">
+                            <div class="summary-meta-item">
+                                <span><i class="bi bi-truck"></i>Estimated Delivery</span>
+                                <strong>
+                                    <% if (earliestDelivery && latestDelivery) { %>
+                                        <%= earliestDelivery.toLocaleDateString("en-IN", deliveryDateOptions) %>
+                                        –
+                                        <%= latestDelivery.toLocaleDateString("en-IN", deliveryDateOptions) %>
+                                    <% } else { %>
+                                        2–3 Days
+                                    <% } %>
+                                </strong>
+                            </div>
+                            <div class="summary-meta-item">
+                                <span>
+                                    <i class="bi <%= isFreeShipping ? 'bi-patch-check-fill' : 'bi-stars' %>"></i>
+                                    <%= isFreeShipping ? "Free shipping unlocked on this order" : "Free shipping on orders of ₹500 or more" %>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="summary-total-row">
+                            <span>Total Payable</span>
+                            <strong>₹<%= formatPrice(finalAmount) %></strong>
+                        </div>
+
+                        <button
+                            type="button"
+                            class="btn-place-order"
+                            id="placeOrderButton"
+                            <%= savedAddresses.length === 0 || items.length === 0 ? "disabled" : "" %>
+                        >
+                            <i class="bi bi-bag-check"></i>
+                            Place Order
+                        </button>
+
+                        <a href="/cart" class="summary-back-link">
+                            <i class="bi bi-arrow-left"></i>
+                            Return to Cart
+                        </a>
+                    </div>
+                </aside>
+
+            </div>
+
+        </main>
+    </div>
+
+    <!-- SLIDE-OUT ADD / EDIT ADDRESS DRAWER (ZERO NATIVE <select>) -->
+    <div class="offcanvas offcanvas-end naadan-drawer" tabindex="-1" id="addressDrawer">
+        <div class="offcanvas-header">
+            <div>
+                <span class="section-step" style="color: var(--brand-gold-soft);">Delivery Address</span>
+                <h5 class="offcanvas-title" id="addressDrawerTitle">Add Delivery Address</h5>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+            <form id="addressForm" novalidate>
+                <input type="hidden" id="addressId">
+                <div class="address-form-section-title">Contact Details</div>
+                <label class="address-form-label" for="addressFullName">Full Name</label>
+                <input class="address-form-input" id="addressFullName" maxlength="80">
+                <span class="address-error" id="addressFullNameError"></span>
+
+                <label class="address-form-label mt-2" for="addressPhone">Phone Number</label>
+                <input class="address-form-input" id="addressPhone" inputmode="numeric" maxlength="10">
+                <span class="address-error" id="addressPhoneError"></span>
+
+                <div class="address-form-section-title">Address Details</div>
+                <label class="address-form-label" for="addressLine">House / Street / Area</label>
+                <textarea class="address-form-textarea" id="addressLine" maxlength="250"></textarea>
+                <span class="address-error" id="addressLineError"></span>
+
+                <label class="address-form-label mt-2" for="addressLandmark">Landmark (Optional)</label>
+                <input class="address-form-input" id="addressLandmark" maxlength="100">
+                <span class="address-error" id="addressLandmarkError"></span>
+
+                <div class="row g-2 mt-1">
+                    <div class="col-6">
+                        <label class="address-form-label" for="addressPincode">PIN Code</label>
+                        <input class="address-form-input" id="addressPincode" inputmode="numeric" maxlength="6">
+                    </div>
+                    <div class="col-6">
+                        <label class="address-form-label" for="addressCity">City</label>
+                        <input class="address-form-input" id="addressCity" readonly>
+                    </div>
+                </div>
+                <span id="pincodeMessage"></span>
+
+                <!-- Custom UI State Dropdown -->
+                <label class="address-form-label mt-2" id="addressStateLabel">State</label>
+                <div class="drawer-select-wrap" id="stateDropdown">
+                    <input type="hidden" id="addressState" value="">
+                    <button
+                        type="button"
+                        class="drawer-select-trigger"
+                        id="addressStateTrigger"
+                        aria-labelledby="addressStateLabel"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                    >
+                        <span id="addressStateText">Select State</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                    <div class="drawer-select-menu" role="listbox">
+                        <input
+                            type="text"
+                            class="drawer-select-search"
+                            id="stateSearchInput"
+                            placeholder="Search state..."
+                            autocomplete="off"
+                        >
+                        <div class="drawer-select-options" id="stateOptionsList"></div>
+                    </div>
+                </div>
+                <span class="address-error" id="addressStateError"></span>
+
+                <div class="row g-2 mt-2">
+                    <div class="col-6">
+                        <!-- Custom UI Address Type Dropdown -->
+                        <label class="address-form-label" id="addressTypeLabel">Address Type</label>
+                        <div class="drawer-select-wrap" id="addressTypeDropdown">
+                            <input type="hidden" id="addressType" value="Home">
+                            <button
+                                type="button"
+                                class="drawer-select-trigger has-value"
+                                id="addressTypeTrigger"
+                                aria-labelledby="addressTypeLabel"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                            >
+                                <span id="addressTypeText">Home</span>
+                                <i class="bi bi-chevron-down"></i>
+                            </button>
+                            <div class="drawer-select-menu" role="listbox">
+                                <div class="drawer-select-options">
+                                    <button type="button" class="drawer-select-option selected" data-value="Home">Home</button>
+                                    <button type="button" class="drawer-select-option" data-value="Work">Work</button>
+                                    <button type="button" class="drawer-select-option" data-value="Other">Other</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 d-flex align-items-end">
+                        <label class="default-address-option w-100">
+                            <input type="checkbox" id="addressDefault"> Set as default
+                        </label>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4 pt-3 border-top">
+                    <button type="button" class="btn-outline-brand flex-fill" data-bs-dismiss="offcanvas">Cancel</button>
+                    <button type="submit" class="btn-brand flex-fill" id="saveAddressButton">Save Address</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- D2C REUSABLE CONFIRMATION MODAL -->
+    <div class="modal fade naadan-modal" id="naadanConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="naadan-modal-banner">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="naadan-modal-medallion"><i class="bi bi-trash3"></i></div>
+                </div>
+                <div class="modal-body">
+                    <span class="naadan-modal-eyebrow" id="confirmModalEyebrow">Confirm Action</span>
+                    <h5 class="naadan-modal-title" id="confirmModalTitle">Are you sure?</h5>
+                    <p class="naadan-modal-copy" id="confirmModalMessage">Please confirm this action to continue.</p>
+                    <div class="naadan-modal-actions">
+                        <button type="button" class="btn-outline-brand" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn-modal-danger" id="confirmModalActionBtn">Yes, Confirm</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include("partials/accountBlockedModal") %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="/js/home.js"></script>
+    <script src="/js/accountStatus.js"></script>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const drawer = new bootstrap.Offcanvas(document.getElementById("addressDrawer"));
+        const form = document.getElementById("addressForm");
+        const saveButton = document.getElementById("saveAddressButton");
+        const addressId = document.getElementById("addressId");
+        const fullName = document.getElementById("addressFullName");
+        const phone = document.getElementById("addressPhone");
+        const addressLine = document.getElementById("addressLine");
+        const landmark = document.getElementById("addressLandmark");
+        const pincode = document.getElementById("addressPincode");
+        const city = document.getElementById("addressCity");
+        const state = document.getElementById("addressState");
+        const type = document.getElementById("addressType");
+        const makeDefault = document.getElementById("addressDefault");
+        const pinMessage = document.getElementById("pincodeMessage");
+        const placeOrderButton = document.getElementById("placeOrderButton");
+        const checkoutItemsList = document.getElementById("checkoutItemsList");
+        const noticeStack = document.getElementById("noticeStack");
+
+        // Custom Drawer Dropdowns (State & Address Type)
+        const INDIAN_STATES = [
+            "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Delhi",
+            "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand",
+            "Karnataka", "Kerala", "Ladakh", "Madhya Pradesh", "Maharashtra", "Manipur",
+            "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab",
+            "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh",
+            "Uttarakhand", "West Bengal", "Other"
+        ];
+
+        const stateDropdown = document.getElementById("stateDropdown");
+        const addressStateTrigger = document.getElementById("addressStateTrigger");
+        const addressStateText = document.getElementById("addressStateText");
+        const stateSearchInput = document.getElementById("stateSearchInput");
+        const stateOptionsList = document.getElementById("stateOptionsList");
+
+        const addressTypeDropdown = document.getElementById("addressTypeDropdown");
+        const addressTypeTrigger = document.getElementById("addressTypeTrigger");
+        const addressTypeText = document.getElementById("addressTypeText");
+
+        const closeDrawerDropdowns = (except = null) => {
+            [stateDropdown, addressTypeDropdown].forEach((wrap) => {
+                if (wrap && wrap !== except) {
+                    wrap.classList.remove("open");
+                    wrap.querySelector(".drawer-select-trigger")?.setAttribute("aria-expanded", "false");
+                }
+            });
+        };
+
+        const setAddressState = (value = "") => {
+            const matchedState = value
+                ? INDIAN_STATES.find((s) => s.toLowerCase() === value.trim().toLowerCase()) || value.trim()
+                : "";
+            state.value = matchedState;
+            addressStateText.textContent = matchedState || "Select State";
+            addressStateTrigger.classList.toggle("has-value", Boolean(matchedState));
+            renderStateOptions(stateSearchInput.value);
+        };
+
+        const renderStateOptions = (query = "") => {
+            stateOptionsList.innerHTML = "";
+            const q = query.toLowerCase().trim();
+            const filtered = q
+                ? INDIAN_STATES.filter((s) => s.toLowerCase().includes(q))
+                : INDIAN_STATES;
+
+            if (!filtered.length) {
+                const empty = document.createElement("div");
+                empty.className = "drawer-select-empty";
+                empty.textContent = "No matching state found";
+                stateOptionsList.appendChild(empty);
+                return;
+            }
+
+            filtered.forEach((stateName) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `drawer-select-option ${state.value === stateName ? "selected" : ""}`;
+                btn.textContent = stateName;
+                btn.addEventListener("click", () => {
+                    setAddressState(stateName);
+                    document.getElementById("addressStateError").textContent = "";
+                    closeDrawerDropdowns();
+                    if (/^\d{6}$/.test(pincode.value.trim())) verifyPin();
+                });
+                stateOptionsList.appendChild(btn);
+            });
+        };
+
+        const setAddressType = (value = "Home") => {
+            const safeType = ["Home", "Work", "Other"].includes(value) ? value : "Home";
+            type.value = safeType;
+            addressTypeText.textContent = safeType;
+            addressTypeTrigger.classList.add("has-value");
+            addressTypeDropdown.querySelectorAll(".drawer-select-option").forEach((opt) => {
+                opt.classList.toggle("selected", opt.dataset.value === safeType);
+            });
+        };
+
+        addressStateTrigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = stateDropdown.classList.toggle("open");
+            addressStateTrigger.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen) {
+                closeDrawerDropdowns(stateDropdown);
+                stateSearchInput.value = "";
+                renderStateOptions();
+                requestAnimationFrame(() => stateSearchInput.focus());
+            }
+        });
+
+        stateSearchInput.addEventListener("click", (e) => e.stopPropagation());
+        stateSearchInput.addEventListener("input", () => renderStateOptions(stateSearchInput.value));
+
+        addressTypeTrigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = addressTypeDropdown.classList.toggle("open");
+            addressTypeTrigger.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen) closeDrawerDropdowns(addressTypeDropdown);
+        });
+
+        addressTypeDropdown.querySelectorAll(".drawer-select-option").forEach((opt) => {
+            opt.addEventListener("click", () => {
+                setAddressType(opt.dataset.value);
+                closeDrawerDropdowns();
+            });
+        });
+
+        document.addEventListener("click", () => closeDrawerDropdowns());
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && (stateDropdown.classList.contains("open") || addressTypeDropdown.classList.contains("open"))) {
+                e.stopPropagation();
+                closeDrawerDropdowns();
+            }
+        });
+
+        renderStateOptions();
+
+        // Reusable D2C Confirmation Modal
+        const confirmModalEl = document.getElementById("naadanConfirmModal");
+        const confirmModal = new bootstrap.Modal(confirmModalEl);
+        const confirmModalEyebrow = document.getElementById("confirmModalEyebrow");
+        const confirmModalTitle = document.getElementById("confirmModalTitle");
+        const confirmModalMessage = document.getElementById("confirmModalMessage");
+        const confirmModalActionBtn = document.getElementById("confirmModalActionBtn");
+        let onConfirmCallback = null;
+
+        const openConfirmModal = ({ eyebrow, title, message, confirmText, onConfirm }) => {
+            confirmModalEyebrow.textContent = eyebrow || "Confirm Action";
+            confirmModalTitle.textContent = title || "Are you sure?";
+            confirmModalMessage.textContent = message || "Please confirm to continue.";
+            confirmModalActionBtn.textContent = confirmText || "Confirm";
+            confirmModalActionBtn.disabled = false;
+            onConfirmCallback = onConfirm;
+            confirmModal.show();
+        };
+
+        confirmModalActionBtn.addEventListener("click", async () => {
+            if (!onConfirmCallback) return;
+            const callback = onConfirmCallback;
+            confirmModalActionBtn.disabled = true;
+            confirmModalActionBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Please wait...';
+            try {
+                await callback();
+            } finally {
+                confirmModal.hide();
+                onConfirmCallback = null;
+            }
+        });
+
+        // Celebratory Spice & Curry Burst on Order Success
+        const triggerOrderBurst = (sourceButton) => {
+            if (!sourceButton || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            const rect = sourceButton.getBoundingClientRect();
+            const startX = rect.left + rect.width / 2;
+            const startY = rect.top + rect.height / 2;
+            const icons = ["🍛", "🌶️", "🌿", "✨", "🥥", "✨"];
+            icons.forEach((symbol, i) => {
+                const p = document.createElement("span");
+                p.className = "food-particle";
+                p.textContent = symbol;
+                p.style.left = `${startX}px`;
+                p.style.top = `${startY}px`;
+                const angle = (-Math.PI * 0.9) + (i / (icons.length - 1)) * (Math.PI * 0.8);
+                const dist = 65 + Math.random() * 45;
+                p.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+                p.style.setProperty("--ty", `${Math.sin(angle) * dist - 25}px`);
+                p.style.setProperty("--rot", `${(Math.random() - 0.5) * 70}deg`);
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 920);
+            });
+        };
+
+        let addresses = <%- JSON.stringify(savedAddresses).replace(/</g, "\\u003c") %>;
+        let selectedAddressId = "";
+        let pinVerified = false;
+        let originalPin = "";
+        let pinRequest = 0;
+
+        // D2C Emerald-Glass Top-Center Notification
+        const showNotice = (message, isError = false, title = "") => {
+            if (!noticeStack) return;
+
+            const duration = isError ? 4200 : 3200;
+            const notice = document.createElement("div");
+            notice.className = `naadan-notice ${isError ? "notice-error" : ""}`;
+            notice.style.setProperty("--duration", `${duration}ms`);
+            notice.setAttribute("role", isError ? "alert" : "status");
+
+            const iconWrap = document.createElement("div");
+            iconWrap.className = "naadan-notice-icon";
+            iconWrap.innerHTML = isError
+                ? '<i class="bi bi-exclamation-circle-fill"></i>'
+                : '<i class="bi bi-check2-circle"></i>';
+
+            const body = document.createElement("div");
+            body.className = "naadan-notice-body";
+
+            const heading = document.createElement("span");
+            heading.className = "naadan-notice-title";
+            heading.textContent = title || (isError ? "Notice" : "Naadan Box");
+
+            const text = document.createElement("span");
+            text.className = "naadan-notice-text";
+            text.textContent = message;
+
+            body.append(heading, text);
+
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "naadan-notice-close";
+            closeBtn.setAttribute("aria-label", "Dismiss notification");
+            closeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+
+            const progress = document.createElement("div");
+            progress.className = "naadan-notice-progress";
+
+            const dismiss = () => {
+                notice.classList.remove("show");
+                setTimeout(() => notice.remove(), 280);
+            };
+
+            closeBtn.addEventListener("click", dismiss);
+            notice.append(iconWrap, body, closeBtn, progress);
+            noticeStack.appendChild(notice);
+
+            requestAnimationFrame(() => notice.classList.add("show"));
+            setTimeout(dismiss, duration);
+        };
+
+        const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+
+        const resetForm = () => {
+            form.reset();
+            addressId.value = "";
+            originalPin = "";
+            pinVerified = false;
+            pinMessage.textContent = "";
+            pinMessage.className = "";
+            stateSearchInput.value = "";
+            setAddressState("");
+            setAddressType("Home");
+            closeDrawerDropdowns();
+            ["addressFullNameError", "addressPhoneError", "addressLineError", "addressStateError", "addressLandmarkError"]
+                .forEach((id) => document.getElementById(id).textContent = "");
+        };
+
+        const openAddForm = () => {
+            resetForm();
+            document.getElementById("addressDrawerTitle").textContent = "Add Delivery Address";
+            saveButton.textContent = "Save Address";
+            drawer.show();
+        };
+
+        const openEditForm = (address) => {
+            resetForm();
+            document.getElementById("addressDrawerTitle").textContent = "Edit Delivery Address";
+            addressId.value = address._id;
+            fullName.value = address.fullName || "";
+            phone.value = address.phone || "";
+            addressLine.value = address.addressLine || "";
+            landmark.value = address.landmark || "";
+            pincode.value = address.pincode || "";
+            city.value = address.city || "";
+            setAddressState(address.state || "");
+            setAddressType(address.addressType || "Home");
+            makeDefault.checked = Boolean(address.isDefault);
+            originalPin = address.pincode || "";
+            pinVerified = Boolean(originalPin);
+            pinMessage.textContent = pinVerified ? "Saved PIN code." : "";
+            pinMessage.className = pinVerified ? "success" : "";
+            saveButton.textContent = "Update Address";
+            drawer.show();
+        };
+
+        const renderAddresses = (preferredId = null) => {
+            const list = document.getElementById("addressList");
+            if (!addresses.length) {
+                selectedAddressId = "";
+                placeOrderButton.disabled = true;
+                list.innerHTML = `<div class="address-empty-box"><i class="bi bi-house-heart"></i><h6>No saved delivery address</h6><p>Add a delivery address to continue with checkout.</p><button type="button" class="btn-brand" id="btnAddFirstAddress"><i class="bi bi-plus-lg me-1"></i> Add Address</button></div>`;
+                document.getElementById("btnAddFirstAddress").addEventListener("click", openAddForm);
+                return;
+            }
+
+            let activeAddr = preferredId ? addresses.find((a) => a._id === preferredId) : null;
+            if (!activeAddr && selectedAddressId) activeAddr = addresses.find((a) => a._id === selectedAddressId);
+            if (!activeAddr) activeAddr = addresses.find((a) => a.isDefault) || addresses[0];
+            selectedAddressId = activeAddr._id;
+
+            list.innerHTML = addresses.map((address) => {
+                const isSelected = address._id === selectedAddressId;
+                return `
+                <div class="address-row-card ${isSelected ? "selected" : ""}" data-select-id="${escapeHTML(address._id)}">
+                    <input type="radio" name="selectedAddress" class="address-radio" value="${escapeHTML(address._id)}" ${isSelected ? "checked" : ""}>
+                    <div class="address-content">
+                        <div class="address-top-line">
+                            <h3 class="address-name">${escapeHTML(address.fullName)} · ${escapeHTML(address.phone)}</h3>
+                            <span class="address-type-pill">${escapeHTML(address.addressType)}</span>
+                            ${address.isDefault ? '<span class="default-badge">Default</span>' : ""}
+                        </div>
+                        <p class="address-text">${escapeHTML(address.addressLine)}, ${escapeHTML(address.city)}, ${escapeHTML(address.state)} - ${escapeHTML(address.pincode)}${address.landmark ? ` (${escapeHTML(address.landmark)})` : ""}</p>
+                    </div>
+                    <div class="address-card-actions">
+                        <button type="button" class="address-icon-btn edit-address" data-id="${escapeHTML(address._id)}" title="Edit address"><i class="bi bi-pencil"></i></button>
+                        <button type="button" class="address-icon-btn danger delete-address" data-id="${escapeHTML(address._id)}" title="Delete address"><i class="bi bi-trash3"></i></button>
+                    </div>
+                </div>`;
+            }).join("");
+
+            list.querySelectorAll(".address-row-card").forEach((card) => {
+                card.addEventListener("click", () => {
+                    selectedAddressId = card.dataset.selectId;
+                    renderAddresses(selectedAddressId);
+                });
+            });
+            list.querySelectorAll(".edit-address").forEach((button) => button.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const selected = addresses.find((item) => item._id === button.dataset.id);
+                if (selected) openEditForm(selected);
+            }));
+            list.querySelectorAll(".delete-address").forEach((button) => button.addEventListener("click", (e) => {
+                e.stopPropagation();
+                confirmDeleteAddress(button.dataset.id);
+            }));
+
+            placeOrderButton.disabled = !selectedAddressId || <%= items.length === 0 ? "true" : "false" %>;
+        };
+
+        renderAddresses();
+
+        const loadAddresses = async (preferredId = null) => {
+            const response = await fetch("/profile/addresses", { credentials: "same-origin", headers: { "Accept": "application/json" } });
+            const result = await response.json();
+            if (!response.ok || !result.success || !Array.isArray(result.addresses)) throw new Error(result.message || "Unable to load addresses.");
+            addresses = result.addresses;
+            renderAddresses(preferredId);
+        };
+
+        const verifyPin = async () => {
+            const value = pincode.value.trim();
+            const request = ++pinRequest;
+            pinVerified = false;
+            city.value = "";
+            pinMessage.className = "error";
+            if (!/^\d{6}$/.test(value)) {
+                pinMessage.textContent = "Enter a valid 6-digit PIN code.";
+                return false;
+            }
+            pinMessage.textContent = "Verifying PIN code...";
+            try {
+                const response = await fetch(`/profile/address/pincode/${encodeURIComponent(value)}`, { credentials: "same-origin", headers: { "Accept": "application/json" } });
+                const result = await response.json();
+                if (request !== pinRequest) return false;
+                if (!response.ok || !result.success || typeof result.city !== "string" || typeof result.state !== "string") throw new Error(result.message || "Unable to verify PIN code.");
+                if (state.value && state.value.toLowerCase() !== result.state.toLowerCase()) {
+                    setAddressState("");
+                    throw new Error(`This PIN code belongs to ${result.state}.`);
+                }
+                city.value = result.city;
+                setAddressState(result.state);
+                pinVerified = true;
+                originalPin = value;
+                pinMessage.textContent = `PIN verified — ${result.city}, ${result.state}`;
+                pinMessage.className = "success";
+                return true;
+            } catch (error) {
+                if (request === pinRequest) {
+                    pinMessage.textContent = error.message;
+                    pinMessage.className = "error";
+                }
+                return false;
+            }
+        };
+
+        const confirmDeleteAddress = (id) => {
+            openConfirmModal({
+                eyebrow: "Delivery Address",
+                title: "Delete Address?",
+                message: "Are you sure you want to remove this saved delivery address?",
+                confirmText: "Yes, Delete",
+                onConfirm: async () => {
+                    try {
+                        const response = await fetch(`/profile/address/${encodeURIComponent(id)}`, {
+                            method: "DELETE", credentials: "same-origin", headers: { "Accept": "application/json" }
+                        });
+                        const result = await response.json();
+                        if (!response.ok || !result.success) throw new Error(result.message || "Unable to delete address.");
+                        showNotice("Address deleted successfully.", false, "Address Removed");
+                        await loadAddresses();
+                    } catch (error) {
+                        showNotice(error.message || "Unable to delete address.", true, "Delete Failed");
+                    }
+                }
+            });
+        };
+
+        document.getElementById("btnAddAddress").addEventListener("click", openAddForm);
+
+        pincode.addEventListener("input", () => {
+            pincode.value = pincode.value.replace(/\D/g, "").slice(0, 6);
+            const value = pincode.value.trim();
+            if (value !== originalPin) pinVerified = false;
+            if (!/^\d{6}$/.test(value)) {
+                pinRequest++;
+                pinVerified = false;
+                city.value = "";
+                pinMessage.textContent = value ? "Enter a valid 6-digit PIN code." : "";
+                pinMessage.className = "error";
+                return;
+            }
+            verifyPin();
+        });
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const data = {
+                fullName: fullName.value.trim(),
+                phone: phone.value.trim(),
+                addressLine: addressLine.value.trim(),
+                state: state.value,
+                pincode: pincode.value.trim(),
+                landmark: landmark.value.trim(),
+                addressType: type.value,
+                isDefault: makeDefault.checked
+            };
+            const errors = {
+                addressFullNameError: !data.fullName || data.fullName.length < 3 || !/^[A-Za-z][A-Za-z .'-]*$/.test(data.fullName) ? "Enter a valid full name." : "",
+                addressPhoneError: /^\d{10}$/.test(data.phone) ? "" : "Enter a valid 10-digit phone number.",
+                addressLineError: data.addressLine.length >= 5 ? "" : "Address must contain at least 5 characters.",
+                addressStateError: data.state ? "" : "Please select a state.",
+                addressLandmarkError: data.landmark && !/[A-Za-z]/.test(data.landmark)
+                    ? "Enter a valid landmark containing at least one letter."
+                    : ""
+            };
+            Object.entries(errors).forEach(([id, message]) => document.getElementById(id).textContent = message);
+            if (Object.values(errors).some(Boolean)) return;
+            if (!/^\d{6}$/.test(data.pincode)) {
+                pinMessage.textContent = "Enter a valid 6-digit PIN code.";
+                pinMessage.className = "error";
+                return;
+            }
+            if (!pinVerified || data.pincode !== originalPin) {
+                if (!await verifyPin()) return;
+                data.state = state.value;
+            }
+            saveButton.disabled = true;
+            saveButton.textContent = "Saving...";
+            try {
+                const id = addressId.value;
+                const response = await fetch(id ? `/profile/address/${encodeURIComponent(id)}` : "/profile/address", {
+                    method: id ? "PUT" : "POST", credentials: "same-origin",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || "Unable to save address.");
+                drawer.hide();
+                showNotice(id ? "Address updated successfully." : "Address added successfully.", false, "Address Saved");
+                await loadAddresses(result.address?._id || id || null);
+            } catch (error) {
+                showNotice(error.message || "Unable to save address.", true, "Save Failed");
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = addressId.value ? "Update Address" : "Save Address";
+            }
+        });
+
+        // Interactive Item Stepper & UI-Confirmed Remove
+        if (checkoutItemsList) {
+            checkoutItemsList.addEventListener("click", async (event) => {
+                const decBtn = event.target.closest(".btn-qty-decrease");
+                const incBtn = event.target.closest(".btn-qty-increase");
+                const remBtn = event.target.closest(".item-remove-btn");
+
+                if (!decBtn && !incBtn && !remBtn) return;
+
+                const row = event.target.closest(".order-item-row");
+                if (!row || row.classList.contains("updating")) return;
+
+                const cartId = row.dataset.cartId;
+                const currentQty = Number(row.dataset.quantity || 1);
+                const maxQty = Number(row.dataset.maxQty || <%= MAX_CART_QUANTITY %>);
+                const productName = row.dataset.productName || "this product";
+
+                if (remBtn) {
+                    openConfirmModal({
+                        eyebrow: "Order Review",
+                        title: "Remove Item?",
+                        message: `Are you sure you want to remove ${productName} from your checkout?`,
+                        confirmText: "Yes, Remove",
+                        onConfirm: async () => {
+                            row.classList.add("updating");
+                            try {
+                                const response = await fetch(`/api/cart/${encodeURIComponent(cartId)}`, {
+                                    method: "DELETE", credentials: "same-origin", headers: { "Accept": "application/json" }
+                                });
+                                const result = await response.json();
+                                if (!response.ok || !result.success) throw new Error(result.message || "Unable to remove product.");
+                                showNotice("Item removed. Updating summary...", false, "Cart Updated");
+                                setTimeout(() => window.location.reload(), 350);
+                            } catch (error) {
+                                showNotice(error.message || "Unable to remove product.", true, "Remove Failed");
+                                row.classList.remove("updating");
+                            }
+                        }
+                    });
+                    return;
+                }
+
+                const newQty = incBtn ? currentQty + 1 : currentQty - 1;
+                if (newQty < 1 || newQty > maxQty) return;
+
+                row.classList.add("updating");
+                try {
+                    const response = await fetch(`/api/cart/${encodeURIComponent(cartId)}`, {
+                        method: "PATCH", credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                        body: JSON.stringify({ quantity: newQty })
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || "Unable to update quantity.");
+                    window.location.reload();
+                } catch (error) {
+                    showNotice(error.message || "Unable to update quantity.", true, "Update Failed");
+                    row.classList.remove("updating");
+                }
+            });
+        }
+
+        // Create or reuse a separate idempotency key for each payment method.
+        const getOrCreateIdempotencyKey = (storageKey) => {
+            let idempotencyKey = sessionStorage.getItem(storageKey);
+
+            if (!idempotencyKey) {
+                idempotencyKey = crypto.randomUUID();
+                sessionStorage.setItem(storageKey, idempotencyKey);
+            }
+
+            return idempotencyKey;
+        };
+
+        const restorePlaceOrderButton = (originalContent) => {
+            placeOrderButton.disabled = false;
+            placeOrderButton.innerHTML = originalContent;
+        };
+
+        // Cash on Delivery Flow
+        const placeCodOrder = async (originalContent) => {
+            try {
+                const idempotencyKey = getOrCreateIdempotencyKey("naadanBoxOrderIdempotencyKey");
+
+                const response = await fetch("/checkout/place-order", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "Idempotency-Key": idempotencyKey
+                    },
+                    body: JSON.stringify({
+                        addressId: selectedAddressId,
+                        paymentMethod: "COD"
+                    })
+                });
+
+                if (response.redirected) {
+                    window.location.href = response.url;
+                    return;
+                }
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Unable to place order.");
+                }
+
+                if (typeof result.redirectUrl !== "string" || !result.redirectUrl) {
+                    throw new Error("Order placed, but unable to open the confirmation page. Please check your orders.");
+                }
+
+                sessionStorage.removeItem("naadanBoxOrderIdempotencyKey");
+
+                triggerOrderBurst(placeOrderButton);
+                showNotice("Your order has been placed successfully.", false, "Order Confirmed");
+
+                setTimeout(() => {
+                    window.location.href = result.redirectUrl;
+                }, 650);
+
+            } catch (error) {
+                showNotice(error.message || "Unable to place order.", true, "Order Failed");
+                restorePlaceOrderButton(originalContent);
+            }
+        };
+
+        // Online Payment Flow (Razorpay)
+        const placeRazorpayOrder = async (originalContent) => {
+            try {
+                if (typeof window.Razorpay !== "function") {
+                    throw new Error("Online payment is currently unavailable. Please try Cash on Delivery.");
+                }
+
+                const idempotencyKey = getOrCreateIdempotencyKey("naadanBoxRazorpayOrderIdempotencyKey");
+
+                const response = await fetch("/orders/razorpay/create", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "Idempotency-Key": idempotencyKey
+                    },
+                    body: JSON.stringify({
+                        addressId: selectedAddressId,
+                        paymentMethod: "Razorpay"
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Unable to prepare online payment.");
+                }
+
+                if (
+                    typeof result.keyId !== "string" ||
+                    !result.keyId ||
+                    typeof result.razorpayOrderId !== "string" ||
+                    !result.razorpayOrderId ||
+                    !Number.isSafeInteger(result.amount) ||
+                    result.amount <= 0 ||
+                    result.currency !== "INR" ||
+                    typeof result.orderId !== "string" ||
+                    !result.orderId
+                ) {
+                    throw new Error("Invalid payment information received. Please try again.");
+                }
+
+                const checkoutOptions = {
+                    key: result.keyId,
+                    amount: result.amount,
+                    currency: result.currency,
+                    name: "Naadan Box",
+                    description: `Payment for order ${result.orderId}`,
+                    order_id: result.razorpayOrderId,
+
+                    handler: async (paymentResponse) => {
+                        try {
+                            const verifyResponse = await fetch("/orders/razorpay/verify", {
+                                method: "POST",
+                                credentials: "same-origin",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    "Accept": "application/json"
+                                },
+                                body: JSON.stringify(paymentResponse)
+                            });
+
+                            const verifyResult = await verifyResponse.json();
+
+                            if (!verifyResponse.ok || !verifyResult.success) {
+                                throw new Error(
+                                    verifyResult.message ||
+                                    "Payment received, but confirmation is still pending. Please check My Orders."
+                                );
+                            }
+
+                            if (
+                                verifyResult.paymentStatus !== "Paid" ||
+                                typeof verifyResult.redirectUrl !== "string" ||
+                                !verifyResult.redirectUrl
+                            ) {
+                                throw new Error("Payment confirmation is pending. Please check My Orders.");
+                            }
+
+                            sessionStorage.removeItem("naadanBoxRazorpayOrderIdempotencyKey");
+
+                            triggerOrderBurst(placeOrderButton);
+                            showNotice("Your payment was successful.", false, "Payment Confirmed");
+
+                            setTimeout(() => {
+                                window.location.href = verifyResult.redirectUrl;
+                            }, 650);
+
+                        } catch (error) {
+                            showNotice(
+                                error.message || "Unable to confirm payment. Please check My Orders.",
+                                true,
+                                "Payment Confirmation"
+                            );
+                            restorePlaceOrderButton(originalContent);
+                        }
+                    },
+
+                    modal: {
+                        ondismiss: () => {
+                            showNotice(
+                                "Payment was not completed. You can retry using the same pending payment session.",
+                                true,
+                                "Payment Cancelled"
+                            );
+                            restorePlaceOrderButton(originalContent);
+                        }
+                    },
+
+                    theme: {
+                        color: "#1B4D2E"
+                    }
+                };
+
+                const razorpayCheckout = new window.Razorpay(checkoutOptions);
+
+                razorpayCheckout.on("payment.failed", (paymentFailure) => {
+                    const failureMessage =
+                        paymentFailure?.error?.description ||
+                        "Payment could not be completed. You can try again.";
+
+                    showNotice(failureMessage, true, "Payment Failed");
+                    restorePlaceOrderButton(originalContent);
+                });
+
+                razorpayCheckout.open();
+
+            } catch (error) {
+                showNotice(error.message || "Unable to start online payment.", true, "Payment Failed");
+                restorePlaceOrderButton(originalContent);
+            }
+        };
+
+        // Place Order
+        placeOrderButton?.addEventListener("click", async () => {
+            if (!selectedAddressId) {
+                showNotice("Please select a delivery address.", true, "Address Required");
+                return;
+            }
+
+            const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value;
+
+            if (!["COD", "Razorpay"].includes(paymentMethod)) {
+                showNotice("Please select a valid payment method.", true, "Payment Required");
+                return;
+            }
+
+            const originalContent = placeOrderButton.innerHTML;
+            placeOrderButton.disabled = true;
+            placeOrderButton.innerHTML = paymentMethod === "Razorpay"
+                ? '<span class="spinner-border spinner-border-sm me-2"></span>Preparing Payment...'
+                : '<span class="spinner-border spinner-border-sm me-2"></span>Placing Order...';
+
+            if (paymentMethod === "COD") {
+                await placeCodOrder(originalContent);
+                return;
+            }
+
+            await placeRazorpayOrder(originalContent);
+        });
+    });
+    </script>
+
+</body>
+</html>

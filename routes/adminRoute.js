@@ -14,10 +14,29 @@ const {
     loadCategories,
     loadAddCategory,
     loadCategoryDetails,
-    loadEditCategory
+    loadEditCategory,
+    loadProducts,
+    loadAddProduct,
+    loadProductDetails,
+    loadEditProduct,
+    loadProductVariants,
+    loadInventory,
+    loadInventoryDashboard,
+    loadOrders, 
+    loadOrderDetails ,
+    updateOrderStatus,
+    confirmCodPayment,
+    cancelAdminOrder ,
+    loadOffers ,
+    loadAddOffer,
+    loadEditOffer
 } = require("../controllers/adminController");
 
 
+const {
+    loadReturnRequests,
+    reviewReturnRequest
+} = require("../controllers/adminReturnController");
 
 
 
@@ -51,6 +70,48 @@ router.get("/session-status", (req, res) => {
 // # ADMIN DASHBOARD
 router.get("/dashboard", isAdminAuthenticated, loadAdminDashboard);
 
+router.get("/orders", isAdminAuthenticated , loadOrders);
+
+router.get("/orders/:orderId",isAdminAuthenticated , loadOrderDetails);
+
+router.post(
+    "/orders/:orderId/cancel",
+    isAdminAuthenticated,
+    cancelAdminOrder
+);
+
+router.post(
+    "/orders/:orderId/items/:itemId/cancel",
+    isAdminAuthenticated,
+    cancelAdminOrder
+);
+
+
+router.patch ("/orders/:orderId/status", isAdminAuthenticated , updateOrderStatus);
+
+router.patch("/orders/:orderId/payment/confirm", isAdminAuthenticated, confirmCodPayment);
+
+
+
+// # ADMIN RETURN MANAGEMENT
+
+// View return requests
+router.get(
+    "/return-requests",
+    isAdminAuthenticated,
+    loadReturnRequests
+);
+
+// Approve or reject a return request
+router.post(
+    "/return-requests/:orderId/review",
+    isAdminAuthenticated,
+    reviewReturnRequest
+);
+
+
+
+
 
 
 // # EXPORT CUSTOMERS
@@ -79,11 +140,67 @@ router.get(  "/categories/:categoryId/edit",isAdminAuthenticated,   loadEditCate
 router.get( "/categories/:categoryId",isAdminAuthenticated,loadCategoryDetails
 );
 
+
+
+router.get("/offers", isAdminAuthenticated , loadOffers);
+
+router.get("/offers/add", isAdminAuthenticated, loadAddOffer);
+
+
+router.get("/offers/:offerId/edit" , isAdminAuthenticated , loadEditOffer);
+
+// INVENTORY DASHBOARD
+router.get(
+    "/inventory",
+    isAdminAuthenticated,
+    loadInventoryDashboard
+);
+
+
+
+
+// # ADMIN PRODUCTS
+
+
+
+router.get("/products", isAdminAuthenticated, loadProducts);
+
+router.get("/products/add", isAdminAuthenticated, loadAddProduct);
+
+router.get(
+    "/products/:productId/edit",
+    isAdminAuthenticated,
+    loadEditProduct
+);
+
+
+router.get(
+    "/products/:productId/variants",
+    isAdminAuthenticated,
+    loadProductVariants
+);
+
+
+router.get(
+    "/products/:productId/variants/:variantId/inventory",
+    isAdminAuthenticated,
+    loadInventory
+);
+
+
+router.get(
+    "/products/:productId",
+    isAdminAuthenticated,
+    loadProductDetails
+);
+
+
+
 // # ADMIN LOGIN
 router.post("/login", adminLogin);
 
 // # ADMIN LOGOUT
-router.get("/logout", adminLogout);
+router.post("/logout", isAdminAuthenticated, adminLogout);
 
 // # EXPORT ROUTER
 module.exports = router;

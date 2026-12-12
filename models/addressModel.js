@@ -2,11 +2,10 @@ const mongoose = require("mongoose");
 
 const addressSchema = new mongoose.Schema({
     userId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index: true
-    },
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true
+},
     fullName: {
         type: String,
         required: true,
@@ -33,7 +32,7 @@ const addressSchema = new mongoose.Schema({
         trim: true,
         minlength: 2,
         maxlength: 50,
-        match: /^[A-Za-z]+(?: [A-Za-z]+)*$/
+        
     },
     state: {
         type: String,
@@ -41,7 +40,7 @@ const addressSchema = new mongoose.Schema({
         trim: true,
         minlength: 2,
         maxlength: 50,
-        match: /^[A-Za-z]+(?: [A-Za-z]+)*$/
+        match: /^[A-Za-z]+(?:[A-Za-z .'-]*[A-Za-z])?$/
     },
     pincode: {
         type: String,
@@ -65,6 +64,25 @@ const addressSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+
+
+
 addressSchema.index({ userId: 1, createdAt: -1 });
+
+
+
+
+// A customer can have only one default address.
+addressSchema.index(
+    { userId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            isDefault: true
+        }
+    }
+);
+
+
 
 module.exports = mongoose.model("Address", addressSchema);

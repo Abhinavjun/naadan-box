@@ -18,10 +18,115 @@ const {
     getOtpAttemptsRemaining
 } = require("../services/otpservice");
 
+const {
+    getPublicProductByIdService
+} = require("../services/productService");
+
+const categoryService = require("../services/categoryService");
+
+
+const Category = require("../models/categoryModel");
+
 // Load home
-const loadHome = (req, res) => {
-    return res.render("user/home");
+const loadHome = async (req, res, next) => {
+    try {
+        const categories =
+            await categoryService.getActiveCategoriesService();
+
+        return res.render("user/home", {
+            categories
+        });
+
+    } catch (error) {
+        return next(error);
+    }
 };
+
+// Load product listing page
+const loadProductListing = async (req, res, next) => {
+    try {
+        let categoryId = "";
+        let categoryName = "All Products";
+
+        // Check whether the user selected Veg or Non-Veg
+        if (req.path === "/veg" || req.path === "/non-veg") {
+
+            const categorySlug = req.path === "/veg"
+                ? "veg"
+                : "non-veg";
+
+            const category = await Category.findOne({
+                slug: categorySlug,
+                isActive: true
+            }).select("_id name").lean();
+
+            if (!category) {
+                return res.status(404).render("user/404");
+            }
+
+            categoryId = category._id.toString();
+            categoryName = category.name;
+        }
+        
+        
+        const categories = await Category.find({
+    isActive: true
+})
+.select("_id name slug")
+.sort({ name: 1 })
+.lean();
+        
+        
+        
+
+        return res.render("user/products", {
+            pageTitle: categoryName,
+            categoryId,
+            categoryName,
+            categories
+        });
+
+    } catch (error) {
+        return next(error);
+    }
+};
+
+
+
+
+
+
+// Load product details page
+
+const loadProductDetails = async (req, res, next) => {
+    try {
+        const { productId } = req.params;
+
+        const product = await getPublicProductByIdService(productId);
+
+      const actionError = req.session.pendingActionError || null;
+delete req.session.pendingActionError;
+
+return res.render("user/productDetails", {
+    pageTitle: product.name,
+    product,
+    actionError
+});
+
+    } catch (error) {
+
+        if (
+            error.message === "Product not found or unavailable." ||
+            error.message === "Invalid product ID."
+        ) {
+            return res.redirect("/products");
+        }
+
+        return next(error);
+    }
+};
+
+
 
 // Load signup
 const loadSignup = (req, res) => {
@@ -35,13 +140,23 @@ const loadSignup = (req, res) => {
 
 // Load login page
 const loadLogin = (req, res) => {
+
     let error = null;
 
     if (req.query.blocked === "true") {
         error = "Your account has been blocked by the administrator. Please contact support.";
     }
 
-    return res.render("user/login", { error });
+    // Get the one-time notification from the session.
+    const loginNotice = req.session.loginNotice || null;
+
+    // Remove it so it appears only once.
+    delete req.session.loginNotice;
+
+    return res.render("user/login", {
+        error,
+        loginNotice
+    });
 };
 
 // Login
@@ -50,6 +165,8 @@ const login = async (req, res) => {
 
     try {
         const user = await loginUserService(email, password);
+        
+        const pendingAction = req.session.pendingAction;
 
         req.session.regenerate(error => {
             if (error) {
@@ -67,6 +184,12 @@ const login = async (req, res) => {
                 name: user.name,
                 email: user.email
             };
+            
+            if (pendingAction) {
+    req.session.pendingAction = pendingAction;
+}
+            
+            
 
             return req.session.save(saveError => {
                 if (saveError) {
@@ -78,8 +201,16 @@ const login = async (req, res) => {
                 }
 
                 console.log("User logged in:", user.email);
-                return res.redirect("/");
-            });
+                
+                
+return res.redirect(
+    pendingAction
+        ? "/auth/complete-pending-action"
+        : "/"
+);     
+
+
+});
         });
 
     } catch (error) {
@@ -128,32 +259,33 @@ const login = async (req, res) => {
 };
 
 // Logout
-const logout = async (req, res) => {
+const logout = (req, res) => {
     if (!req.session) {
-        return res.status(401).json({
-            success: false,
-            message: "SESSION_ALREADY_EXPIRED"
-        });
-    }
-
-    try {
-        await logoutUserService(req.session);
-
         res.clearCookie("naadan_user_sid");
 
         return res.status(200).json({
             success: true,
             message: "You have been logged out successfully."
         });
-
-    } catch (error) {
-        console.error("Logout error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to log out. Please try again."
-        });
     }
+
+    req.session.destroy(error => {
+        res.clearCookie("naadan_user_sid");
+
+        if (error) {
+            console.error("Logout error:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to log out. Please try again."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "You have been logged out successfully."
+        });
+    });
 };
 
 // Load signup OTP page
@@ -204,6 +336,9 @@ const loadVerifyOtp = async (req, res) => {
 const verifyOtp = async (req, res) => {
     const { otp } = req.body;
     const email = req.session.email;
+    
+    
+    const pendingAction = req.session.pendingAction;
 
     if (!email) {
         return res.redirect("/signup");
@@ -236,6 +371,11 @@ const verifyOtp = async (req, res) => {
                 name: user.name,
                 email: user.email
             };
+            
+            
+            if(pendingAction) {
+                req.session.pendingAction = pendingAction;
+            }
 
             // Save session
             return req.session.save(saveError => {
@@ -251,8 +391,13 @@ const verifyOtp = async (req, res) => {
 
                 console.log("User signed up and logged in:", user.email);
 
-                return res.redirect("/");
-            });
+return res.redirect(
+    pendingAction
+        ? "/auth/complete-pending-action"
+        : "/"
+);
+
+});
         });
 
     } catch (error) {
@@ -1008,7 +1153,9 @@ module.exports = {
     resendForgotPasswordOtp,
     loadResetPassword,
     resetPassword,
-    checkAccountStatus
+    checkAccountStatus,
+    loadProductListing,
+    loadProductDetails
     
 };
 

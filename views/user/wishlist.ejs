@@ -1,0 +1,1272 @@
+<%
+    const items = Array.isArray(wishlistItems) ? wishlistItems : [];
+
+    // Supports Cloudinary image objects and legacy local image paths.
+    const getImageUrl = (image) => {
+
+        if (!image) {
+            return "";
+        }
+
+        // Handle Cloudinary image objects.
+        if (typeof image === "object" && !Array.isArray(image)) {
+
+            if (
+                typeof image.url === "string" &&
+                image.url.trim().startsWith("https://res.cloudinary.com/")
+            ) {
+                return image.url.trim();
+            }
+
+            return "";
+        }
+
+        // Handle legacy string image paths.
+        if (typeof image === "string") {
+
+            const imagePath = image.trim();
+
+            if (!imagePath) {
+                return "";
+            }
+
+            if (/^https?:\/\//i.test(imagePath)) {
+                return imagePath;
+            }
+
+            const normalizedPath = imagePath.replace(/\\/g, "/");
+            const uploadsIndex = normalizedPath.toLowerCase().indexOf("/uploads/");
+
+            if (uploadsIndex !== -1) {
+                return normalizedPath.substring(uploadsIndex);
+            }
+
+            if (normalizedPath.toLowerCase().startsWith("uploads/")) {
+                return `/${normalizedPath}`;
+            }
+
+            return `/uploads/products/${encodeURIComponent(normalizedPath.split("/").pop())}`;
+        }
+
+        return "";
+    };
+%>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Wishlist | Naadan Box</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
+        :root {
+            --brand-primary-green: #1B4D2E;
+            --brand-hover-green: #133821;
+            --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
+            --background-cream: #FBF7EE;
+            --card-background: #F8F3E6;
+            --primary-text-dark: #222222;
+            --muted-text: #6C757D;
+            --border-divider-neutral: #E0DACF;
+            --danger-validation-red: #DC3545;
+            --warm-white: #FFFEFA;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--brand-primary-green);
+            color: var(--primary-text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* --- SHARED HEADER CSS --- */
+        header {
+            background-color: var(--background-cream);
+            border-bottom: 1px solid var(--border-divider-neutral);
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+        .navbar-brand { font-weight: 800; color: var(--brand-primary-green) !important; letter-spacing: 0.5px; }
+        .nav-link { color: var(--primary-text-dark) !important; font-weight: 500; font-size: 0.95rem; transition: color 0.2s ease; }
+        .nav-link:hover, .nav-link.active { color: var(--brand-primary-green) !important; font-weight: 700; }
+        .nav-icon-link { color: var(--primary-text-dark); font-size: 1.1rem; text-decoration: none; position: relative; transition: color 0.2s ease; }
+        .nav-icon-link:hover { color: var(--brand-primary-green); }
+        .cart-badge {
+            position: absolute; top: -6px; right: -8px; background-color: var(--brand-gold); color: #ffffff;
+            font-size: 0.65rem; font-weight: 700; border-radius: 50%; width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* --- FULL-PAGE FOREST GREEN D2C STAGE --- */
+        .page-wrapper {
+            position: relative;
+            min-height: calc(100vh - 68px);
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
+            padding-top: 28px;
+            padding-bottom: 84px;
+        }
+        .content-layer { position: relative; z-index: 1; max-width: 1080px; }
+
+        /* --- BREADCRUMB & STAGE HEADER --- */
+        .wishlist-breadcrumb {
+            display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px;
+            font-size: 10px; font-weight: 800; color: rgba(251, 247, 238, 0.65);
+            text-transform: uppercase; letter-spacing: 1.6px;
+        }
+        .wishlist-breadcrumb a { color: var(--brand-gold-soft); text-decoration: none; transition: opacity 0.2s; }
+        .wishlist-breadcrumb a:hover { opacity: 0.8; }
+        .wishlist-breadcrumb i { font-size: 8px; color: rgba(251, 247, 238, 0.45); }
+
+        .wishlist-header-block {
+            display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;
+            padding-bottom: 24px; margin-bottom: 32px;
+            border-bottom: 1px solid rgba(251, 247, 238, 0.14);
+        }
+        .hero-offer-pill {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: rgba(229, 193, 88, 0.14);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            padding: 5px 14px; border-radius: 99px;
+            font-size: 10px; font-weight: 800;
+            letter-spacing: 1.8px; text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .wishlist-heading {
+            margin: 0 0 6px; color: #ffffff;
+            font-size: clamp(2rem, 3.8vw, 3.1rem);
+            font-weight: 900; letter-spacing: -1.2px;
+            text-transform: uppercase; line-height: 1;
+        }
+        .wishlist-subtitle {
+            color: rgba(251, 247, 238, 0.78); font-size: 0.95rem; margin: 0; line-height: 1.5;
+        }
+        .wishlist-count-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(19, 56, 33, 0.78);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            padding: 9px 18px; border-radius: 99px;
+            font-size: 11px; font-weight: 800;
+            letter-spacing: 1.4px; text-transform: uppercase;
+        }
+
+        /* --- TACTILE WARM WHITE WISHLIST CARDS --- */
+        .wishlist-editorial-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .wishlist-row {
+            display: flex; align-items: center; gap: 24px;
+            padding: 20px 24px;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.45);
+            border-radius: 18px;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, opacity 0.28s ease;
+        }
+        .wishlist-row:hover {
+            transform: translateY(-4px);
+            border-color: var(--brand-gold-soft);
+        }
+        .wishlist-row.removing {
+            opacity: 0;
+            transform: translateX(-18px) scale(0.98);
+        }
+
+        .wishlist-thumb-link { display: block; flex-shrink: 0; text-decoration: none; }
+        .wishlist-thumb {
+            width: 110px; height: 110px;
+            border-radius: 12px; overflow: hidden;
+            background: var(--card-background);
+            border: 1px solid var(--border-divider-neutral);
+            position: relative; display: flex; align-items: center; justify-content: center;
+        }
+        .wishlist-thumb img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .wishlist-row:hover .wishlist-thumb img { transform: scale(1.06); }
+        .product-image-fallback {
+            color: #C0B9A8; font-size: 2rem;
+            display: flex; align-items: center; justify-content: center;
+            width: 100%; height: 100%;
+        }
+
+        .wishlist-details { flex: 1; min-width: 0; }
+        .wishlist-meta {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
+        }
+        .diet-indicator {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 10px; font-weight: 800; color: var(--brand-gold);
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .diet-dot { width: 7px; height: 7px; border-radius: 50%; }
+        .diet-veg .diet-dot { background: #198754; box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.2); }
+        .diet-non-veg .diet-dot { background: var(--danger-validation-red); box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2); }
+
+        .product-title {
+            color: var(--brand-primary-green); font-size: 20px; font-weight: 900;
+            margin: 0 0 8px; line-height: 1.25; letter-spacing: -0.3px;
+        }
+        .product-title a { color: inherit; text-decoration: none; transition: color 0.2s ease; }
+        .wishlist-row:hover .product-title a { color: var(--brand-gold); }
+
+        .wishlist-price-row { display: flex; align-items: baseline; gap: 8px; }
+        .price-label {
+            color: var(--muted-text); font-size: 9.5px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .product-price {
+            color: var(--brand-primary-green); font-size: 20px; font-weight: 900; letter-spacing: -0.4px;
+        }
+
+        .wishlist-actions { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+
+        .add-cart-btn {
+            background: var(--brand-primary-green); color: #fff;
+            border: none; border-radius: 10px;
+            padding: 12px 24px; font-size: 11.5px; font-weight: 900;
+            text-transform: uppercase; letter-spacing: 1.1px;
+            box-shadow: 0 8px 20px rgba(27, 77, 46, 0.18);
+            transition: all 0.22s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            white-space: nowrap;
+        }
+        .add-cart-btn:hover:not(:disabled) {
+            background: var(--brand-hover-green); transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(27, 77, 46, 0.26);
+        }
+        .add-cart-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .remove-wishlist-btn {
+            height: 44px; width: 44px;
+            background: var(--background-cream); color: var(--muted-text);
+            border: 1.5px solid var(--border-divider-neutral); border-radius: 10px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 16px; transition: all 0.2s ease; cursor: pointer;
+        }
+        .remove-wishlist-btn:hover:not(:disabled) {
+            background: #FFF0F0; color: var(--danger-validation-red);
+            border-color: rgba(220, 53, 69, 0.45);
+        }
+        .remove-wishlist-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* --- EMPTY WISHLIST STATE (D2C CARD) --- */
+        .empty-wishlist {
+            text-align: center; padding: 68px 28px;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.5);
+            border-radius: 22px; max-width: 620px; margin: 24px auto 0;
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.28);
+        }
+        .empty-wishlist-icon {
+            width: 78px; height: 78px; margin: 0 auto 20px;
+            border-radius: 18px; background: var(--brand-primary-green);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--brand-gold-soft); font-size: 32px;
+            box-shadow: 0 12px 26px rgba(27, 77, 46, 0.22);
+        }
+        .empty-wishlist h4 {
+            color: var(--brand-primary-green); font-size: 26px; font-weight: 900;
+            text-transform: uppercase; letter-spacing: -0.5px; margin-bottom: 10px;
+        }
+        .empty-wishlist p { color: var(--muted-text); font-size: 14px; max-width: 380px; margin: 0 auto 26px; line-height: 1.65; }
+        .continue-shopping {
+            display: inline-flex; align-items: center; gap: 9px;
+            background: var(--brand-primary-green); color: #fff; text-decoration: none;
+            padding: 14px 32px; border-radius: 10px; font-size: 12px; font-weight: 900;
+            text-transform: uppercase; letter-spacing: 1.2px;
+            box-shadow: 0 10px 24px rgba(27, 77, 46, 0.2);
+            transition: all 0.22s ease;
+        }
+        .continue-shopping:hover { background: var(--brand-hover-green); color: #fff; transform: translateY(-2px); }
+
+        /* --- MATCHING D2C MODALS (FOREST GREEN GRID HEADER + WARM WHITE BODY) --- */
+        .naadan-modal .modal-content {
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            border-radius: 20px; overflow: hidden;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
+        }
+        .naadan-modal-banner {
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+            padding: 18px 20px 24px;
+            text-align: center;
+            position: relative;
+        }
+        .naadan-modal-banner .btn-close {
+            position: absolute; top: 14px; right: 14px;
+            filter: invert(1) grayscale(100%) brightness(200%);
+            opacity: 0.75;
+        }
+        .naadan-modal-medallion {
+            width: 56px; height: 56px; margin: 4px auto 0; border-radius: 14px;
+            background: rgba(229, 193, 88, 0.16);
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--brand-gold-soft); font-size: 24px;
+        }
+        .naadan-modal-medallion.danger {
+            background: rgba(255, 135, 135, 0.16);
+            border-color: rgba(255, 135, 135, 0.55);
+            color: #ff8787;
+        }
+        .naadan-modal .modal-body { padding: 24px 28px 28px; color: #444; font-size: 14px; line-height: 1.6; }
+        .naadan-modal .modal-footer {
+            border-top: 1px solid var(--border-divider-neutral);
+            padding: 16px 28px; gap: 10px;
+        }
+
+        .variant-product-eyebrow {
+            display: block; color: var(--brand-gold); font-size: 9.5px; font-weight: 900;
+            letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px;
+        }
+        .variant-product-name {
+            color: var(--brand-primary-green); font-size: 21px; font-weight: 900;
+            text-transform: uppercase; letter-spacing: -0.4px; margin-bottom: 4px;
+        }
+        .variant-help-text { color: var(--muted-text); font-size: 12.5px; }
+        .variant-section-label {
+            display: block; color: var(--muted-text); font-size: 10px; font-weight: 800;
+            letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 10px;
+        }
+
+        .variant-pill-group { display: flex; flex-wrap: wrap; gap: 10px; }
+        .variant-pill {
+            padding: 10px 18px; border-radius: 99px;
+            border: 1.5px solid var(--border-divider-neutral);
+            background: var(--background-cream); color: var(--primary-text-dark);
+            font-size: 13px; font-weight: 800; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .variant-pill:hover:not(:disabled) { border-color: var(--brand-primary-green); }
+        .variant-pill.active {
+            border-color: var(--brand-primary-green);
+            background: var(--brand-primary-green);
+            color: #ffffff;
+        }
+        .variant-pill:disabled { opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
+
+        .variant-stock-note {
+            font-size: 12px; font-weight: 800; color: #198754;
+            min-height: 18px; margin-top: 12px;
+        }
+        .variant-stock-note.out-of-stock { color: var(--danger-validation-red); }
+
+        .variant-summary-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 20px; padding-top: 18px;
+            border-top: 1px dashed var(--border-divider-neutral);
+        }
+        .variant-quantity-control {
+            display: inline-flex; align-items: center;
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 8px; overflow: hidden; background: var(--background-cream);
+        }
+        .variant-quantity-control button {
+            width: 36px; height: 36px; border: 0;
+            background: transparent; color: var(--brand-primary-green);
+            font-size: 16px; transition: color 0.2s;
+        }
+        .variant-quantity-control button:hover:not(:disabled) { color: var(--brand-gold); }
+        .variant-quantity-control button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .variant-quantity-value { min-width: 38px; text-align: center; font-size: 14px; font-weight: 900; }
+        .variant-total-label {
+            color: var(--muted-text); font-size: 10px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .variant-total-price {
+            color: var(--brand-primary-green); font-size: 24px; font-weight: 900; line-height: 1.1;
+        }
+        .variant-add-confirm {
+            background: var(--brand-primary-green); color: #fff;
+            border: none; border-radius: 10px;
+            padding: 10px 24px; font-size: 11.5px; font-weight: 900;
+            letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s;
+        }
+        .variant-add-confirm:hover:not(:disabled) { background: var(--brand-hover-green); }
+        .variant-add-confirm:disabled { opacity: 0.55; cursor: not-allowed; }
+        .variant-modal-error { color: var(--danger-validation-red); font-size: 12px; font-weight: 700; }
+
+        .btn-modal-cancel {
+            background: transparent; border: 1.5px solid var(--border-divider-neutral);
+            color: var(--primary-text-dark); border-radius: 10px;
+            padding: 10px 20px; font-size: 11.5px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.7px;
+        }
+        .btn-modal-cancel:hover { border-color: var(--brand-primary-green); color: var(--brand-primary-green); }
+        .btn-modal-danger {
+            background: var(--danger-validation-red); border: none; color: #fff;
+            border-radius: 10px; padding: 10px 22px; font-size: 11.5px; font-weight: 900;
+            text-transform: uppercase; letter-spacing: 0.8px;
+        }
+        .btn-modal-danger:hover:not(:disabled) { background: #bb2d3b; }
+        .btn-modal-danger:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        /* --- MATCHING D2C EMERALD-GLASS TOAST NOTIFICATIONS --- */
+        .naadan-notice-stack {
+            position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+            z-index: 1090; display: flex; flex-direction: column; align-items: center;
+            gap: 10px; width: min(92vw, 430px); pointer-events: none;
+        }
+        .naadan-notice {
+            position: relative; overflow: hidden;
+            pointer-events: auto; width: 100%;
+            background: rgba(19, 56, 33, 0.96);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            color: #ffffff;
+            border: 1.5px solid rgba(229, 193, 88, 0.55); border-radius: 14px;
+            padding: 14px 16px 16px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+            display: flex; align-items: center; gap: 13px;
+            opacity: 0; transform: translateY(-16px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice.notice-error {
+            background: rgba(112, 22, 34, 0.96);
+            border-color: rgba(255, 135, 135, 0.6);
+        }
+        .naadan-notice-icon {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: rgba(229, 193, 88, 0.16); color: var(--brand-gold-soft);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px; flex-shrink: 0;
+        }
+        .naadan-notice.notice-error .naadan-notice-icon {
+            background: rgba(255, 135, 135, 0.16); color: #ff8787;
+        }
+        .naadan-notice-body { flex: 1; min-width: 0; }
+        .naadan-notice-title {
+            display: block; font-size: 9.5px; font-weight: 900;
+            letter-spacing: 1.8px; text-transform: uppercase;
+            color: var(--brand-gold-soft); margin-bottom: 2px;
+        }
+        .naadan-notice.notice-error .naadan-notice-title { color: #ff9fa8; }
+        .naadan-notice-text {
+            display: block; font-size: 13px; font-weight: 600;
+            color: #ffffff; line-height: 1.4;
+        }
+        .naadan-notice-close {
+            border: none; background: transparent; color: rgba(251, 247, 238, 0.65);
+            font-size: 14px; padding: 4px; line-height: 1; cursor: pointer;
+            transition: color 0.2s ease;
+        }
+        .naadan-notice-close:hover { color: #ffffff; }
+        .naadan-notice-progress {
+            position: absolute; bottom: 0; left: 0; height: 3px; width: 100%;
+            background: var(--brand-gold-soft);
+            transform-origin: left;
+            animation: noticeShrink var(--duration, 3200ms) linear forwards;
+        }
+        .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
+        @keyframes noticeShrink {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+
+        /* --- SHARED FOOTER --- */
+        footer {
+            background-color: var(--card-background);
+            border-top: 1px solid var(--border-divider-neutral);
+            font-size: 0.85rem;
+        }
+        footer a { color: var(--primary-text-dark); text-decoration: none; transition: color 0.2s ease; }
+        footer a:hover { color: var(--brand-primary-green); }
+        .footer-heading { font-weight: 700; font-size: 0.85rem; color: var(--primary-text-dark); margin-bottom: 0.75rem; }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 767px) {
+            .page-wrapper { padding-top: 18px; }
+            .wishlist-row { flex-wrap: wrap; gap: 14px; padding: 16px; }
+            .wishlist-thumb { width: 84px; height: 84px; }
+            .product-title { font-size: 17px; }
+            .product-price { font-size: 17px; }
+            .wishlist-actions { width: 100%; justify-content: space-between; }
+            .add-cart-btn { flex: 1; }
+            .naadan-notice-stack { top: 72px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%- include("partials/userHeader") %>
+
+    <!-- D2C Emerald-Glass Notification Stack -->
+    <div class="naadan-notice-stack" id="naadanNoticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="page-wrapper">
+        <main class="container content-layer">
+
+            <!-- Breadcrumb -->
+            <div class="wishlist-breadcrumb">
+                <a href="/">Home</a>
+                <i class="bi bi-chevron-right"></i>
+                <a href="/products">Store</a>
+                <i class="bi bi-chevron-right"></i>
+                <span>My Wishlist</span>
+            </div>
+
+            <!-- D2C Stage Header -->
+            <div class="wishlist-header-block">
+                <div>
+                    <span class="hero-offer-pill">
+                        <i class="bi bi-heart-fill"></i> Your Curated Selection
+                    </span>
+                    <h1 class="wishlist-heading">My Wishlist</h1>
+                    <p class="wishlist-subtitle">Keep the authentic Kerala flavours you love close to your kitchen.</p>
+                </div>
+                <span class="wishlist-count-pill">
+                    <i class="bi bi-bookmark-heart-fill"></i>
+                    <span id="wishlistCount"><%= items.length %> <%= items.length === 1 ? 'Item' : 'Items' %></span>
+                </span>
+            </div>
+
+            <!-- Wishlist Content -->
+            <div id="wishlistContentWrapper">
+                <% if (!items.length) { %>
+
+                    <div class="empty-wishlist">
+                        <div class="empty-wishlist-icon">
+                            <i class="bi bi-heart"></i>
+                        </div>
+                        <h4>Your wishlist is empty</h4>
+                        <p>Explore our collection and save your favourite Kerala curry kits for later.</p>
+                        <a href="/products" class="continue-shopping">
+                            Explore Collection <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+
+                <% } else { %>
+
+                    <div class="wishlist-editorial-list" id="wishlistGrid">
+
+                        <% items.forEach((item) => { %>
+                            <% const product = item.productId; %>
+
+                            <% if (product) {
+                                const catName = product.categoryId?.name || "Naadan Box";
+                                const catLower = catName.toLowerCase();
+                                const isNonVeg = catLower.includes("non") || catLower.includes("meat") ||
+                                                 catLower.includes("chicken") || catLower.includes("beef") ||
+                                                 catLower.includes("fish") || catLower.includes("pork");
+                                const imageUrl = product.images && product.images.length ? getImageUrl(product.images[0]) : "";
+                            %>
+
+                                <div class="wishlist-row wishlist-col" id="wishlist-<%= product._id %>">
+
+                                    <a href="/product/<%= encodeURIComponent(product._id) %>" class="wishlist-thumb-link">
+                                        <div class="wishlist-thumb">
+                                            <% if (imageUrl) { %>
+                                                <img
+                                                    src="<%= imageUrl %>"
+                                                    alt="<%= product.name %>"
+                                                    loading="lazy"
+                                                    onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');"
+                                                >
+                                                <div class="product-image-fallback d-none">
+                                                    <i class="bi bi-image"></i>
+                                                </div>
+                                            <% } else { %>
+                                                <div class="product-image-fallback">
+                                                    <i class="bi bi-image"></i>
+                                                </div>
+                                            <% } %>
+                                        </div>
+                                    </a>
+
+                                    <div class="wishlist-details">
+                                        <div class="wishlist-meta">
+                                            <span class="diet-indicator <%= isNonVeg ? 'diet-non-veg' : 'diet-veg' %>">
+                                                <span class="diet-dot"></span>
+                                                <%= isNonVeg ? 'Non-Veg' : 'Veg' %>
+                                            </span>
+                                        </div>
+
+                                        <h3 class="product-title" title="<%= product.name %>">
+                                            <a href="/product/<%= encodeURIComponent(product._id) %>">
+                                                <%= product.name %>
+                                            </a>
+                                        </h3>
+
+                                        <div class="wishlist-price-row">
+                                            <% if (product.minPrice != null) { %>
+                                                <% if (Number(product.minPrice) !== Number(product.maxPrice)) { %>
+                                                    <span class="price-label">Starts at</span>
+                                                <% } %>
+                                                <span class="product-price">
+                                                    ₹<%= Number(product.minPrice).toFixed(2) %>
+                                                </span>
+                                            <% } else { %>
+                                                <span class="product-price" style="color:var(--muted-text);font-size:15px;">
+                                                    Price unavailable
+                                                </span>
+                                            <% } %>
+                                        </div>
+                                    </div>
+
+                                    <div class="wishlist-actions">
+                                        <button
+                                            type="button"
+                                            class="add-cart-btn"
+                                            data-product-id="<%= product._id %>"
+                                            data-product-name="<%= product.name %>"
+                                            title="Choose a portion size and add to cart"
+                                        >
+                                            <i class="bi bi-bag-plus"></i> Add to Cart
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            class="remove-wishlist-btn"
+                                            data-product-id="<%= product._id %>"
+                                            data-product-name="<%= product.name %>"
+                                            aria-label="Remove <%= product.name %> from wishlist"
+                                            title="Remove from wishlist"
+                                        >
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+
+                                </div>
+
+                            <% } %>
+                        <% }) %>
+
+                    </div>
+
+                <% } %>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- D2C Remove Confirmation Modal -->
+    <div class="modal fade naadan-modal" id="removeWishlistModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="naadan-modal-banner">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="naadan-modal-medallion danger"><i class="bi bi-trash3"></i></div>
+                </div>
+                <div class="modal-body text-center">
+                    <span class="variant-product-eyebrow">My Wishlist</span>
+                    <div class="variant-product-name">Remove Item?</div>
+                    <p class="variant-help-text mb-4">
+                        Are you sure you want to remove <strong id="removeWishlistName" style="color: var(--primary-text-dark);">this product</strong> from your saved wishlist?
+                    </p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Keep Saved</button>
+                        <button type="button" class="btn-modal-danger" id="confirmWishlistRemove">Yes, Remove</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- D2C Variant Selection Modal -->
+    <div class="modal fade naadan-modal" id="wishlistVariantModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="naadan-modal-banner">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="naadan-modal-medallion"><i class="bi bi-bag-plus"></i></div>
+                </div>
+                <div class="modal-body">
+                    <span class="variant-product-eyebrow">The Naadan Box Collection</span>
+                    <div class="variant-product-name" id="variantProductName">Product</div>
+                    <p class="variant-help-text mb-4">Choose your preferred package size and quantity.</p>
+
+                    <div id="variantLoading" class="text-center py-4 d-none">
+                        <div class="spinner-border spinner-border-sm" style="color:var(--brand-primary-green)" role="status"></div>
+                        <div class="variant-help-text mt-2">Loading available sizes...</div>
+                    </div>
+
+                    <div id="variantSelectionContent" class="d-none">
+                        <span class="variant-section-label">Package Size</span>
+                        <div class="variant-pill-group" id="wishlistVariantPills" role="radiogroup" aria-label="Package size"></div>
+                        <div class="variant-stock-note" id="variantStockNote" aria-live="polite"></div>
+
+                        <div class="variant-summary-bar">
+                            <div>
+                                <span class="variant-section-label mb-2">Quantity</span>
+                                <div class="variant-quantity-control">
+                                    <button type="button" id="variantQuantityDecrease" aria-label="Decrease quantity"><i class="bi bi-dash"></i></button>
+                                    <span class="variant-quantity-value" id="variantQuantityValue">1</span>
+                                    <button type="button" id="variantQuantityIncrease" aria-label="Increase quantity"><i class="bi bi-plus"></i></button>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="variant-total-label d-block">Total</span>
+                                <span class="variant-total-price" id="variantTotalPrice">₹0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="variantModalError" class="variant-modal-error d-none mt-3" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="variant-add-confirm" id="confirmWishlistAddCart" disabled>
+                        <i class="bi bi-bag-plus me-1"></i> Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include("partials/userFooter") %>
+    <%- include("partials/accountBlockedModal") %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/accountStatus.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const wishlistGrid = document.getElementById("wishlistGrid");
+            const wishlistContentWrapper = document.getElementById("wishlistContentWrapper");
+            const wishlistCount = document.getElementById("wishlistCount");
+            const noticeStack = document.getElementById("naadanNoticeStack");
+
+            const removeModalEl = document.getElementById("removeWishlistModal");
+            const removeModal = removeModalEl ? new bootstrap.Modal(removeModalEl) : null;
+            const removeWishlistName = document.getElementById("removeWishlistName");
+            const confirmWishlistRemove = document.getElementById("confirmWishlistRemove");
+
+            const variantModalEl = document.getElementById("wishlistVariantModal");
+            const variantModal = variantModalEl ? new bootstrap.Modal(variantModalEl) : null;
+            const variantProductName = document.getElementById("variantProductName");
+            const variantLoading = document.getElementById("variantLoading");
+            const variantSelectionContent = document.getElementById("variantSelectionContent");
+            const variantPillsContainer = document.getElementById("wishlistVariantPills");
+            const variantStockNote = document.getElementById("variantStockNote");
+            const variantQuantityValue = document.getElementById("variantQuantityValue");
+            const variantQuantityDecrease = document.getElementById("variantQuantityDecrease");
+            const variantQuantityIncrease = document.getElementById("variantQuantityIncrease");
+            const variantTotalPrice = document.getElementById("variantTotalPrice");
+            const variantModalError = document.getElementById("variantModalError");
+            const confirmWishlistAddCart = document.getElementById("confirmWishlistAddCart");
+
+            let pendingCartProductId = null;
+            let pendingCartProductName = "Product";
+            let loadedVariants = [];
+            let selectedVariantId = null;
+            let selectedQuantity = 1;
+            let isAddingToCart = false;
+
+            let pendingProductId = null;
+            let pendingRemoveBtn = null;
+            let isRemoving = false;
+
+            // --- D2C EMERALD-GLASS NOTIFICATION ---
+            const showNotice = (message, type = "success", title = "") => {
+                if (!noticeStack) return;
+
+                const isError = type === "error";
+                const duration = isError ? 4500 : 3200;
+
+                const notice = document.createElement("div");
+                notice.className = `naadan-notice ${isError ? "notice-error" : ""}`;
+                notice.style.setProperty("--duration", `${duration}ms`);
+                notice.setAttribute("role", isError ? "alert" : "status");
+
+                const iconWrap = document.createElement("div");
+                iconWrap.className = "naadan-notice-icon";
+                iconWrap.innerHTML = isError
+                    ? '<i class="bi bi-exclamation-circle-fill"></i>'
+                    : '<i class="bi bi-check2-circle"></i>';
+
+                const body = document.createElement("div");
+                body.className = "naadan-notice-body";
+
+                const heading = document.createElement("span");
+                heading.className = "naadan-notice-title";
+                heading.textContent = title || (isError ? "Action Failed" : "Naadan Box");
+
+                const text = document.createElement("span");
+                text.className = "naadan-notice-text";
+                text.textContent = message;
+
+                body.append(heading, text);
+
+                const closeBtn = document.createElement("button");
+                closeBtn.type = "button";
+                closeBtn.className = "naadan-notice-close";
+                closeBtn.setAttribute("aria-label", "Dismiss notification");
+                closeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+
+                const progress = document.createElement("div");
+                progress.className = "naadan-notice-progress";
+
+                const dismiss = () => {
+                    notice.classList.remove("show");
+                    setTimeout(() => notice.remove(), 280);
+                };
+
+                closeBtn.addEventListener("click", dismiss);
+
+                notice.append(iconWrap, body, closeBtn, progress);
+                noticeStack.appendChild(notice);
+
+                requestAnimationFrame(() => notice.classList.add("show"));
+                setTimeout(dismiss, duration);
+            };
+
+            window.showNaadanNotice = showNotice;
+
+            const renderEmptyWishlist = () => {
+                wishlistContentWrapper.innerHTML = `
+                    <div class="empty-wishlist">
+                        <div class="empty-wishlist-icon">
+                            <i class="bi bi-heart"></i>
+                        </div>
+                        <h4>Your wishlist is empty</h4>
+                        <p>Explore our collection and save your favourite Kerala curry kits for later.</p>
+                        <a href="/products" class="continue-shopping">
+                            Explore Collection <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                `;
+            };
+
+            const updateSavedCount = () => {
+                const remaining = document.querySelectorAll(".wishlist-col").length;
+                if (wishlistCount) {
+                    wishlistCount.textContent = `${remaining} ${remaining === 1 ? "Item" : "Items"}`;
+                }
+                if (remaining === 0) {
+                    renderEmptyWishlist();
+                }
+            };
+
+            if (!wishlistGrid) return;
+
+            const showVariantError = (message) => {
+                if (!variantModalError) return;
+                variantModalError.textContent = message;
+                variantModalError.classList.remove("d-none");
+            };
+
+            const clearVariantModal = () => {
+                loadedVariants = [];
+                selectedVariantId = null;
+                selectedQuantity = 1;
+                if (variantPillsContainer) variantPillsContainer.innerHTML = "";
+                if (variantStockNote) {
+                    variantStockNote.textContent = "";
+                    variantStockNote.classList.remove("out-of-stock");
+                }
+                if (variantModalError) {
+                    variantModalError.textContent = "";
+                    variantModalError.classList.add("d-none");
+                }
+                variantSelectionContent?.classList.add("d-none");
+                variantLoading?.classList.add("d-none");
+                if (confirmWishlistAddCart) confirmWishlistAddCart.disabled = true;
+                updateVariantQuantityUI();
+            };
+
+            const getSelectedVariant = () => loadedVariants.find(
+                (variant) => variant._id === selectedVariantId
+            );
+
+            const updateVariantQuantityUI = () => {
+                const variant = getSelectedVariant();
+                const stock = variant && Number.isSafeInteger(Number(variant.availableStock))
+                    ? Math.max(0, Number(variant.availableStock)) : 0;
+                const maxQuantity = Math.min(10, stock);
+
+                selectedQuantity = maxQuantity > 0
+                    ? Math.min(Math.max(1, selectedQuantity), maxQuantity)
+                    : 0;
+
+                if (variantQuantityValue) variantQuantityValue.textContent = String(selectedQuantity || 0);
+                if (variantQuantityDecrease) variantQuantityDecrease.disabled = selectedQuantity <= 1;
+                if (variantQuantityIncrease) variantQuantityIncrease.disabled = selectedQuantity >= maxQuantity;
+
+                if (variantStockNote) {
+                    if (!variant) {
+                        variantStockNote.textContent = "";
+                        variantStockNote.classList.remove("out-of-stock");
+                    } else if (stock > 0) {
+                        variantStockNote.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> In Stock (${stock} available)`;
+                        variantStockNote.classList.remove("out-of-stock");
+                    } else {
+                        variantStockNote.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> Currently out of stock';
+                        variantStockNote.classList.add("out-of-stock");
+                    }
+                }
+
+                const price = variant && Number.isFinite(Number(variant.price)) ? Number(variant.price) : 0;
+                if (variantTotalPrice) {
+                    variantTotalPrice.textContent = `₹${(price * (selectedQuantity || 0)).toFixed(2)}`;
+                }
+
+                if (confirmWishlistAddCart) {
+                    confirmWishlistAddCart.disabled = !variant || stock <= 0 || selectedQuantity <= 0 || isAddingToCart;
+                }
+            };
+
+            const selectVariantPill = (variantId) => {
+                selectedVariantId = variantId;
+                selectedQuantity = 1;
+                if (variantModalError) variantModalError.classList.add("d-none");
+
+                variantPillsContainer?.querySelectorAll(".variant-pill").forEach((pill) => {
+                    const isSelected = pill.dataset.variantId === variantId;
+                    pill.classList.toggle("active", isSelected);
+                    pill.setAttribute("aria-checked", String(isSelected));
+                });
+
+                updateVariantQuantityUI();
+            };
+
+            const openVariantModal = async (productId, productName) => {
+                if (!productId || !variantModal) {
+                    showNotice("Unable to identify this product. Please refresh and try again.", "error");
+                    return;
+                }
+
+                pendingCartProductId = productId;
+                pendingCartProductName = productName || "Product";
+                if (variantProductName) variantProductName.textContent = pendingCartProductName;
+                clearVariantModal();
+                variantLoading?.classList.remove("d-none");
+                variantModal.show();
+
+                try {
+                    const response = await fetch(`/api/products/${encodeURIComponent(productId)}/variants`, {
+                        method: "GET",
+                        credentials: "same-origin",
+                        headers: { "Accept": "application/json" }
+                    });
+
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                        return;
+                    }
+
+                    const contentType = response.headers.get("content-type") || "";
+                    if (!contentType.includes("application/json")) {
+                        throw new Error("Unexpected server response while loading variants.");
+                    }
+
+                    const result = await response.json();
+                    if (!response.ok || !result.success || !Array.isArray(result.data)) {
+                        throw new Error(result.message || "Unable to load product variants.");
+                    }
+
+                    loadedVariants = result.data.filter((variant) =>
+                        variant && typeof variant._id === "string" &&
+                        typeof variant.variantName === "string" &&
+                        Number.isFinite(Number(variant.price)) &&
+                        Number.isFinite(Number(variant.availableStock))
+                    );
+
+                    variantLoading?.classList.add("d-none");
+                    variantSelectionContent?.classList.remove("d-none");
+
+                    if (!loadedVariants.length) {
+                        showVariantError("No active variants are available for this product.");
+                        return;
+                    }
+
+                    variantPillsContainer.innerHTML = "";
+                    loadedVariants.forEach((variant) => {
+                        const stock = Math.max(0, Number(variant.availableStock));
+                        const pill = document.createElement("button");
+                        pill.type = "button";
+                        pill.className = "variant-pill";
+                        pill.dataset.variantId = variant._id;
+                        pill.setAttribute("role", "radio");
+                        pill.setAttribute("aria-checked", "false");
+                        pill.disabled = stock <= 0;
+                        pill.textContent = stock > 0
+                            ? `${variant.variantName} · ₹${Number(variant.price).toFixed(2)}`
+                            : `${variant.variantName} · Sold Out`;
+
+                        pill.addEventListener("click", () => selectVariantPill(variant._id));
+                        variantPillsContainer.appendChild(pill);
+                    });
+
+                    const firstAvailable = loadedVariants.find(
+                        (variant) => Number(variant.availableStock) > 0
+                    );
+
+                    if (firstAvailable) {
+                        selectVariantPill(firstAvailable._id);
+                    } else {
+                        showVariantError("All variants are currently out of stock.");
+                        updateVariantQuantityUI();
+                    }
+
+                } catch (error) {
+                    variantLoading?.classList.add("d-none");
+                    showVariantError(error.message || "Unable to load variants. Please try again.");
+                }
+            };
+
+            variantModalEl?.addEventListener("hidden.bs.modal", () => {
+                if (!isAddingToCart) {
+                    pendingCartProductId = null;
+                    clearVariantModal();
+                }
+            });
+
+            variantQuantityDecrease?.addEventListener("click", () => {
+                if (selectedQuantity > 1) {
+                    selectedQuantity -= 1;
+                    updateVariantQuantityUI();
+                }
+            });
+
+            variantQuantityIncrease?.addEventListener("click", () => {
+                const variant = getSelectedVariant();
+                const stock = variant ? Number(variant.availableStock) : 0;
+                if (selectedQuantity < Math.min(10, stock)) {
+                    selectedQuantity += 1;
+                    updateVariantQuantityUI();
+                }
+            });
+
+            confirmWishlistAddCart?.addEventListener("click", async () => {
+                const variant = getSelectedVariant();
+
+                if (
+                    !pendingCartProductId ||
+                    !variant ||
+                    isAddingToCart ||
+                    selectedQuantity < 1
+                ) {
+                    return;
+                }
+
+                // Preserve the values before closing the modal.
+                const productId = pendingCartProductId;
+                const productName = pendingCartProductName;
+                const quantity = selectedQuantity;
+
+                isAddingToCart = true;
+                confirmWishlistAddCart.disabled = true;
+                confirmWishlistAddCart.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Moving...';
+
+                try {
+                    const response = await fetch("/api/wishlist/move-to-cart", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({
+                            productId,
+                            variantId: variant._id,
+                            quantity
+                        })
+                    });
+
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                        return;
+                    }
+
+                    const contentType = response.headers.get("content-type") || "";
+
+                    if (!contentType.includes("application/json")) {
+                        throw new Error(
+                            "Unexpected server response. Please sign in again and retry."
+                        );
+                    }
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        const errorMessage =
+                            typeof result.message === "string"
+                                ? result.message
+                                : result.errors && typeof result.errors === "object"
+                                    ? Object.values(result.errors).flat().join(" ")
+                                    : typeof result.errors === "string"
+                                        ? result.errors
+                                        : "Unable to move this product to your cart.";
+
+                        throw new Error(errorMessage);
+                    }
+
+                    // The server has moved the item successfully. Remove it from the UI.
+                    variantModal?.hide();
+
+                    const rowEl = document.getElementById(`wishlist-${productId}`);
+
+                    if (rowEl) {
+                        rowEl.classList.add("removing");
+
+                        setTimeout(() => {
+                            rowEl.remove();
+                            updateSavedCount();
+
+                            showNotice(
+                                `${productName} (${variant.variantName}) moved to your cart.`,
+                                "success",
+                                "Cart Updated"
+                            );
+                        }, 280);
+                    } else {
+                        updateSavedCount();
+                        showNotice(
+                            `${productName} (${variant.variantName}) moved to your cart.`,
+                            "success",
+                            "Cart Updated"
+                        );
+                    }
+
+                } catch (error) {
+                    showVariantError(
+                        error.message || "Unable to move product to cart. Please try again."
+                    );
+
+                } finally {
+                    isAddingToCart = false;
+
+                    confirmWishlistAddCart.innerHTML =
+                        '<i class="bi bi-bag-plus me-1"></i> Add to Cart';
+
+                    updateVariantQuantityUI();
+                }
+            });
+
+            removeModalEl?.addEventListener("hidden.bs.modal", () => {
+                if (!isRemoving) {
+                    pendingProductId = null;
+                    pendingRemoveBtn = null;
+                }
+            });
+
+            wishlistGrid.addEventListener("click", (event) => {
+                const addCartBtn = event.target.closest(".add-cart-btn");
+                if (addCartBtn) {
+                    if (addCartBtn.disabled) return;
+                    openVariantModal(
+                        addCartBtn.dataset.productId,
+                        addCartBtn.dataset.productName
+                    );
+                    return;
+                }
+
+                const removeBtn = event.target.closest(".remove-wishlist-btn");
+                if (!removeBtn || isRemoving) return;
+
+                const productId = removeBtn.dataset.productId;
+                if (!productId) {
+                    showNotice("Unable to identify this product. Please refresh and try again.", "error");
+                    return;
+                }
+
+                pendingProductId = productId;
+                pendingRemoveBtn = removeBtn;
+                const productName = removeBtn.dataset.productName || "this product";
+
+                if (removeWishlistName) removeWishlistName.textContent = productName;
+                removeModal?.show();
+            });
+
+            confirmWishlistRemove?.addEventListener("click", async () => {
+                if (!pendingProductId || isRemoving) return;
+
+                const productId = pendingProductId;
+                const removeBtn = pendingRemoveBtn;
+                const productName = removeBtn?.dataset.productName || "Product";
+
+                isRemoving = true;
+                confirmWishlistRemove.disabled = true;
+                confirmWishlistRemove.textContent = "Removing...";
+                if (removeBtn) removeBtn.disabled = true;
+
+                try {
+                    const response = await fetch(`/api/wishlist/${encodeURIComponent(productId)}`, {
+                        method: "DELETE",
+                        credentials: "same-origin",
+                        headers: { "Accept": "application/json" }
+                    });
+
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                        return;
+                    }
+
+                    const contentType = response.headers.get("content-type") || "";
+                    if (!contentType.includes("application/json")) {
+                        throw new Error("Unexpected server response. Please sign in again and retry.");
+                    }
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        const errorMessage = typeof result.message === "string"
+                            ? result.message
+                            : (typeof result.errors === "string"
+                                ? result.errors
+                                : "Unable to remove item from your wishlist.");
+                        throw new Error(errorMessage);
+                    }
+
+                    removeModal?.hide();
+
+                    const rowEl = document.getElementById(`wishlist-${productId}`);
+                    if (rowEl) {
+                        rowEl.classList.add("removing");
+                        setTimeout(() => {
+                            rowEl.remove();
+                            updateSavedCount();
+                            showNotice(`${productName} removed from your wishlist.`, "success", "Wishlist Updated");
+                        }, 280);
+                    } else {
+                        updateSavedCount();
+                        showNotice("Item removed from your wishlist.", "success", "Wishlist Updated");
+                    }
+
+                } catch (error) {
+                    removeModal?.hide();
+                    showNotice(error.message || "Network error. Please try again.", "error");
+                    if (removeBtn) removeBtn.disabled = false;
+                } finally {
+                    isRemoving = false;
+                    confirmWishlistRemove.disabled = false;
+                    confirmWishlistRemove.textContent = "Yes, Remove";
+                    pendingProductId = null;
+                    pendingRemoveBtn = null;
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>

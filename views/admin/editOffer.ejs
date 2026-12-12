@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Offer - Naadan Box</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           NAADAN BOX ADMIN PALETTE (Matches Offers & Categories)
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+            --success: #34744A;
+        }
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, input, a { font: inherit; }
+        button { cursor: pointer; }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Botanical Background Decorations */
+        .offer-leaf {
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 100% 0 100% 0;
+            background: rgba(213, 216, 199, .3);
+        }
+
+        .offer-leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            transform: rotate(-34deg);
+        }
+
+        .offer-leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            background: rgba(218, 218, 203, .25);
+            transform: rotate(43deg);
+        }
+
+        .offer-leaf-small {
+            width: 90px;
+            height: 38px;
+            right: 100px;
+            bottom: 25px;
+            background: rgba(218, 218, 203, .18);
+            transform: rotate(28deg);
+        }
+
+        .page-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 26px 38px 52px;
+        }
+
+        /* =====================================================
+           TOP NAVIGATION & HERO (Matches Offers & Categories)
+        ===================================================== */
+        .top-nav-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: color .2s ease, transform .2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--green);
+            transform: translateX(-2px);
+        }
+
+        .breadcrumb-trail {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #9A9F99;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .breadcrumb-trail a {
+            color: var(--green);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .breadcrumb-trail a:hover { color: var(--gold); }
+
+        .offer-hero {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+
+        .offer-eyebrow {
+            margin-bottom: 7px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .offer-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .offer-subtitle {
+            max-width: 520px;
+            margin: 7px auto 0;
+            color: var(--muted);
+            font-size: 11.5px;
+            line-height: 1.6;
+        }
+
+        .hero-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 13px;
+        }
+
+        .hero-decoration::before {
+            content: "";
+            width: 34px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 10px;
+        }
+
+        .hero-decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        .hero-decoration::after {
+            content: "";
+            width: 34px;
+            height: 1px;
+            background: #D9CDA9;
+            border-radius: 10px;
+        }
+
+        /* =====================================================
+           WORKSPACE GRID (FORM + STICKY LIVE PREVIEW)
+        ===================================================== */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.32fr) minmax(300px, .68fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            position: relative;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 7px 25px rgba(27, 82, 51, .045);
+        }
+
+        .panel::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 24px;
+            width: 42px;
+            height: 3px;
+            background: var(--gold);
+            border-radius: 0 0 5px 5px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 16px 22px;
+            border-bottom: 1px solid #EEE9DF;
+            border-radius: 14px 14px 0 0;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .header-icon {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 15px;
+        }
+
+        .panel-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .panel-subtitle {
+            margin-top: 2px;
+            color: var(--muted);
+            font-size: 9.5px;
+        }
+
+        .offer-id-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: var(--cream);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: .3px;
+        }
+
+        .offer-id-chip strong { color: var(--green); }
+
+        /* =====================================================
+           FORM SECTIONS & INPUTS
+        ===================================================== */
+        .offer-form { padding: 22px; }
+
+        .form-section {
+            margin-bottom: 20px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #F0ECE4;
+        }
+
+        .form-section:last-of-type {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 14px;
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .7px;
+            text-transform: uppercase;
+        }
+
+        .section-heading i {
+            color: var(--gold);
+            font-size: 13px;
+        }
+
+        .field-group { margin-bottom: 14px; }
+        .field-group:last-child { margin-bottom: 0; }
+
+        .field-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .field-label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text);
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+
+        .field-label-row .field-label { margin-bottom: 0; }
+
+        .char-counter {
+            color: var(--muted);
+            font-size: 9.5px;
+            font-weight: 600;
+        }
+
+        .required { color: var(--danger); }
+
+        .field-control {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 13px;
+            border: 1px solid #DCD6CA;
+            border-radius: 9px;
+            outline: none;
+            background: #FFFEFB;
+            color: var(--text);
+            font-size: 11.5px;
+            color-scheme: light;
+            transition: border-color .2s, box-shadow .2s, background .2s;
+        }
+
+        .field-control:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .09);
+        }
+
+        .field-control.input-error {
+            border-color: #D98B8B;
+            box-shadow: 0 0 0 3px rgba(201, 84, 84, .06);
+        }
+
+        .field-control:disabled {
+            background: #F1EFE9;
+            color: #929A92;
+            cursor: not-allowed;
+        }
+
+        .field-hint {
+            margin-top: 5px;
+            color: #8E968E;
+            font-size: 9.5px;
+            line-height: 1.45;
+        }
+
+        .field-error {
+            min-height: 15px;
+            margin-top: 4px;
+            color: var(--danger);
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 14px;
+        }
+
+        /* =====================================================
+           CUSTOM UI DROPDOWN (ZERO NATIVE <select>)
+        ===================================================== */
+        .custom-select-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-select-trigger {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 13px;
+            border: 1px solid #DCD6CA;
+            border-radius: 9px;
+            background: #FFFEFB;
+            color: var(--muted);
+            font-size: 11.5px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: left;
+            transition: border-color .2s, box-shadow .2s, background .2s;
+        }
+
+        .custom-select-trigger.has-value {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        .custom-select-trigger:hover:not(:disabled),
+        .custom-select-wrap.open .custom-select-trigger:not(:disabled),
+        .custom-select-trigger:focus:not(:disabled) {
+            border-color: #CDBB7C;
+            background: #fff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .09);
+        }
+
+        .custom-select-trigger.input-error {
+            border-color: #D98B8B;
+            box-shadow: 0 0 0 3px rgba(201, 84, 84, .06);
+        }
+
+        .custom-select-trigger:disabled {
+            background: #F1EFE9;
+            color: #929A92;
+            cursor: not-allowed;
+        }
+
+        .custom-select-trigger i.bi-chevron-down {
+            color: var(--gold);
+            font-size: 11px;
+            flex-shrink: 0;
+            transition: transform .2s ease;
+        }
+
+        .custom-select-wrap.open .custom-select-trigger i.bi-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        .custom-select-menu {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            padding: 6px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 16px 38px rgba(27, 82, 51, .15);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 50;
+        }
+
+        .custom-select-wrap.open .custom-select-menu {
+            display: flex;
+            animation: dropdownPop .15s ease-out;
+        }
+
+        @keyframes dropdownPop {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .custom-select-search {
+            width: 100%;
+            height: 34px;
+            padding: 0 10px;
+            margin-bottom: 4px;
+            border: 1px solid #E2DCD0;
+            border-radius: 7px;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            outline: none;
+        }
+
+        .custom-select-search:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+        }
+
+        .custom-select-options {
+            max-height: 210px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .custom-select-options::-webkit-scrollbar { width: 5px; }
+        .custom-select-options::-webkit-scrollbar-thumb { background: #D8D1C1; border-radius: 8px; }
+
+        .custom-select-option {
+            width: 100%;
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text);
+            font-size: 11.5px;
+            font-weight: 500;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background .15s, color .15s;
+        }
+
+        .custom-select-option:hover {
+            background: var(--cream);
+            color: var(--green);
+        }
+
+        .custom-select-option.selected {
+            background: var(--green-soft);
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .custom-select-option.selected::after {
+            content: "\F26A";
+            font-family: "bootstrap-icons";
+            color: var(--green);
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .custom-select-empty {
+            padding: 10px 11px;
+            color: var(--muted);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        /* =====================================================
+           DISCOUNT & STATUS BOXES
+        ===================================================== */
+        .target-panel {
+            padding: 14px;
+            border: 1px solid #E8E1D4;
+            border-radius: 10px;
+            background: #FCFAF5;
+        }
+
+        .status-control {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #FFFEFB;
+        }
+
+        .status-title { font-size: 11.5px; font-weight: 700; }
+        .status-description { margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+        .form-check-input { width: 36px; height: 19px; margin: 0; cursor: pointer; }
+        .form-check-input:checked { background-color: var(--green); border-color: var(--green); }
+
+        .form-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #EEE9DF;
+        }
+
+        .footer-note {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .footer-note i { color: var(--green); font-size: 12px; }
+
+        .form-actions { display: flex; gap: 8px; }
+
+        .form-button {
+            min-height: 38px;
+            padding: 0 18px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            transition: .2s;
+        }
+
+        .cancel-button {
+            border: 1px solid #DCD6CA;
+            background: #FFFDF8;
+            color: #59655D;
+        }
+
+        .cancel-button:hover { background: var(--cream-dark); }
+
+        .submit-button {
+            border: 1px solid var(--green);
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(27, 82, 51, .14);
+        }
+
+        .submit-button:hover:not(:disabled) {
+            background: var(--green-dark);
+            transform: translateY(-1px);
+        }
+
+        .submit-button:disabled { opacity: .65; cursor: not-allowed; }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 7px;
+            vertical-align: -2px;
+            border: 2px solid rgba(255, 255, 255, .35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* =====================================================
+           STICKY LIVE PREVIEW PANEL
+        ===================================================== */
+        .preview-card {
+            position: sticky;
+            top: 20px;
+            overflow: hidden;
+        }
+
+        .preview-header { padding: 16px 20px; }
+
+        .preview-header .header-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            background: var(--gold-soft);
+            color: #806A27;
+            font-size: 14px;
+        }
+
+        .preview-header .panel-title { font-size: 14px; }
+
+        .live {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--success);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #4B8A58;
+            animation: pulseDot 1.8s ease-in-out infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .45; transform: scale(.85); }
+        }
+
+        .preview-body { padding: 18px 20px 20px; }
+
+        .offer-card {
+            overflow: hidden;
+            border: 1px solid #E3DDD1;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 7px 22px rgba(27, 82, 51, .045);
+        }
+
+        .offer-banner {
+            position: relative;
+            display: flex;
+            min-height: 158px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #1B5233, #286B43);
+            color: #fff;
+            text-align: center;
+        }
+
+        .preview-discount {
+            color: #F6D77E;
+            font-size: 34px;
+            font-weight: 900;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        .preview-special {
+            margin-top: 6px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1.6px;
+        }
+
+        .preview-brand {
+            margin-top: 12px;
+            color: rgba(255, 255, 255, .75);
+            font-size: 8px;
+            letter-spacing: 1px;
+        }
+
+        .offer-details { padding: 16px 18px; }
+
+        .preview-name {
+            margin: 0 0 8px;
+            color: var(--green);
+            font-size: 16px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .preview-name.placeholder {
+            color: #AEB4AD;
+            font-weight: 600;
+        }
+
+        .preview-target {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 5px 10px;
+            border: 1px solid var(--border);
+            border-radius: 99px;
+            background: #FCFAF5;
+            color: #657168;
+            font-size: 9.5px;
+            font-weight: 600;
+        }
+
+        .preview-meta-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding-top: 10px;
+            border-top: 1px solid #EEE9DF;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.45;
+        }
+
+        .preview-meta-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .preview-meta-row i {
+            color: var(--gold);
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .preview-status {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+            margin-top: 12px;
+            padding: 5px 10px;
+            border: 1px solid #D5E7D8;
+            border-radius: 99px;
+            background: #E2F2E5;
+            color: var(--success);
+            font-size: 9px;
+            font-weight: 700;
+        }
+
+        .preview-status.inactive {
+            border-color: #E8D8B4;
+            background: #FBF5E6;
+            color: #94742A;
+        }
+
+        .quick-tips {
+            margin-top: 14px;
+            padding: 13px 14px;
+            border: 1px solid #E8DFC3;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #FFFDF7, #F9F3DC);
+        }
+
+        .quick-tips-title {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 5px;
+            color: #806A27;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .quick-tips-text {
+            margin: 0;
+            color: #7D7458;
+            font-size: 10px;
+            line-height: 1.55;
+        }
+
+        /* =====================================================
+           UI MODALS (SUCCESS & DISCARD CONFIRMATION)
+        ===================================================== */
+        .ui-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 4500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(27, 82, 51, .28);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .ui-modal.show { display: flex; }
+
+        .ui-modal-box {
+            width: 100%;
+            max-width: 390px;
+            padding: 28px 24px 22px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-top: 4px solid var(--gold);
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 25px 65px rgba(27, 82, 51, .2);
+            animation: modalShow .18s ease-out;
+        }
+
+        @keyframes modalShow {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .ui-modal-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: var(--green-soft);
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .ui-modal-icon.warn-icon {
+            background: var(--gold-soft);
+            color: #856300;
+        }
+
+        .ui-modal-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .ui-modal-message {
+            margin: 8px auto 20px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .ui-modal-message strong { color: var(--green); }
+
+        .ui-modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .ui-modal-btn {
+            flex: 1;
+            min-height: 38px;
+            padding: 0 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: .2s ease;
+        }
+
+        .ui-modal-secondary {
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text);
+        }
+
+        .ui-modal-secondary:hover {
+            background: var(--cream-dark);
+            color: var(--green);
+        }
+
+        .ui-modal-primary {
+            border: 1px solid var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+
+        .ui-modal-primary:hover {
+            background: var(--green-dark);
+            color: #fff;
+        }
+
+        /* =====================================================
+           TOP-CENTERED UI TOAST
+        ===================================================== */
+        .toast-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 260px;
+            max-width: min(92vw, 410px);
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            border: 1px solid rgba(201, 155, 37, .45);
+            box-shadow: 0 12px 32px rgba(27, 82, 51, .22);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .toast-message.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast-message i {
+            font-size: 15px;
+            color: var(--gold-soft);
+            flex-shrink: 0;
+        }
+
+        .toast-message.error {
+            background: var(--white);
+            color: var(--danger);
+            border: 1px solid #E5CACA;
+            box-shadow: 0 12px 32px rgba(201, 84, 84, .14);
+        }
+
+        .toast-message.error i { color: var(--danger); }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 1200px) {
+            .page-content { padding-left: 24px; padding-right: 24px; }
+            .workspace { grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); }
+        }
+
+        @media (max-width: 1000px) {
+            .workspace { grid-template-columns: 1fr; }
+            .preview-card { position: static; order: 2; }
+            .offer-form-panel { order: 1; }
+        }
+
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .page-content { padding: 20px 18px 36px; }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .page-content { padding: 16px 12px 28px; }
+            .offer-hero { text-align: left; }
+            .offer-subtitle { margin-left: 0; }
+            .hero-decoration { justify-content: flex-start; }
+            .offer-form { padding: 18px 16px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-footer { flex-direction: column; align-items: stretch; gap: 12px; }
+            .form-actions { width: 100%; }
+            .form-button { flex: 1; }
+            .ui-modal-actions { flex-direction: column-reverse; }
+        }
+    </style>
+</head>
+<body>
+    <%- include("partials/sidebar", { activePage: "offers" }) %>
+
+    <main class="admin-main">
+        <%- include("partials/header", {
+            pageTitle: "Edit Offer",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <div class="offer-leaf offer-leaf-right"></div>
+        <div class="offer-leaf offer-leaf-left"></div>
+        <div class="offer-leaf offer-leaf-small"></div>
+
+        <section class="page-content">
+            <!-- TOP NAVIGATION -->
+            <div class="top-nav-row">
+                <a href="/admin/offers" class="back-link">
+                    <i class="bi bi-arrow-left"></i>
+                    Back to Offers
+                </a>
+
+                <div class="breadcrumb-trail">
+                    <a href="/admin/offers">Offers</a>
+                    <i class="bi bi-chevron-right"></i>
+                    <span>Edit Offer</span>
+                </div>
+            </div>
+
+            <!-- HERO (Matches Offers & Categories Pages) -->
+            <div class="offer-hero">
+                <div class="offer-eyebrow">Naadan Box Promotions</div>
+                <h1 class="offer-heading">Edit Offer</h1>
+                <p class="offer-subtitle">
+                    Update discount terms, purchase requirements, schedule, or activation status.
+                </p>
+                <div class="hero-decoration"><span></span></div>
+            </div>
+
+            <!-- FORM + LIVE PREVIEW WORKSPACE -->
+            <div class="workspace">
+                <div class="panel offer-form-panel">
+                    <div class="panel-header">
+                        <div class="header-left">
+                            <div class="header-icon"><i class="bi bi-pencil-square"></i></div>
+                            <div>
+                                <h2 class="panel-title">Offer Information</h2>
+                                <div class="panel-subtitle">Review and update the offer configuration</div>
+                            </div>
+                        </div>
+                        <% if (offer && offer._id) { %>
+                            <span class="offer-id-chip">
+                                ID: <strong>#<%= String(offer._id).slice(-8) %></strong>
+                            </span>
+                        <% } %>
+                    </div>
+
+                    <form id="offerForm" class="offer-form" novalidate>
+                        <!-- BASIC INFORMATION -->
+                        <section class="form-section">
+                            <div class="section-heading"><i class="bi bi-card-text"></i> Basic Information</div>
+
+                            <div class="field-group">
+                                <div class="field-label-row">
+                                    <label class="field-label" for="offerName">Offer Name <span class="required">*</span></label>
+                                    <span class="char-counter" id="offerNameCounter">0 / 100</span>
+                                </div>
+                                <input
+                                    type="text"
+                                    id="offerName"
+                                    name="name"
+                                    class="field-control"
+                                    placeholder="e.g. Onam Special Discount"
+                                    minlength="2"
+                                    maxlength="100"
+                                    autocomplete="off"
+                                >
+                                <div class="field-error" id="nameError" aria-live="polite"></div>
+                            </div>
+
+                            <div class="form-grid">
+                                <!-- Custom UI Offer Type Dropdown -->
+                                <div class="field-group">
+                                    <label class="field-label" id="offerTypeLabel">Offer Type <span class="required">*</span></label>
+                                    <div class="custom-select-wrap" id="offerTypeDropdown">
+                                        <input type="hidden" id="offerType" name="offerType" value="">
+                                        <button
+                                            type="button"
+                                            class="custom-select-trigger"
+                                            id="offerTypeTrigger"
+                                            aria-labelledby="offerTypeLabel"
+                                            aria-haspopup="listbox"
+                                            aria-expanded="false"
+                                        >
+                                            <span id="offerTypeText">Select offer type</span>
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                        <div class="custom-select-menu" role="listbox">
+                                            <div class="custom-select-options">
+                                                <button type="button" class="custom-select-option" data-value="PRODUCT">Product Offer</button>
+                                                <button type="button" class="custom-select-option" data-value="CATEGORY">Category Offer</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="field-error" id="offerTypeError" aria-live="polite"></div>
+                                </div>
+
+                                <!-- Custom UI Searchable Target Dropdown -->
+                                <div class="field-group">
+                                    <label class="field-label" id="targetLabel">Target <span class="required">*</span></label>
+                                    <div class="custom-select-wrap" id="targetDropdown">
+                                        <input type="hidden" id="targetId" value="">
+                                        <button
+                                            type="button"
+                                            class="custom-select-trigger"
+                                            id="targetTrigger"
+                                            aria-labelledby="targetLabel"
+                                            aria-haspopup="listbox"
+                                            aria-expanded="false"
+                                            disabled
+                                        >
+                                            <span id="targetText">Select offer type first</span>
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                        <div class="custom-select-menu" role="listbox">
+                                            <input
+                                                type="text"
+                                                class="custom-select-search"
+                                                id="targetSearchInput"
+                                                placeholder="Search target..."
+                                                autocomplete="off"
+                                            >
+                                            <div class="custom-select-options" id="targetOptionsList"></div>
+                                        </div>
+                                    </div>
+                                    <div class="field-hint" id="targetHint"></div>
+                                    <div class="field-error" id="targetError" aria-live="polite"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- DISCOUNT CONFIGURATION -->
+                        <section class="form-section">
+                            <div class="section-heading"><i class="bi bi-percent"></i> Discount Configuration</div>
+                            <div class="target-panel">
+                                <div class="form-grid">
+                                    <!-- Custom UI Discount Type Dropdown -->
+                                    <div class="field-group">
+                                        <label class="field-label" id="discountTypeLabel">Discount Type <span class="required">*</span></label>
+                                        <div class="custom-select-wrap" id="discountTypeDropdown">
+                                            <input type="hidden" id="discountType" name="discountType" value="">
+                                            <button
+                                                type="button"
+                                                class="custom-select-trigger"
+                                                id="discountTypeTrigger"
+                                                aria-labelledby="discountTypeLabel"
+                                                aria-haspopup="listbox"
+                                                aria-expanded="false"
+                                            >
+                                                <span id="discountTypeText">Select discount type</span>
+                                                <i class="bi bi-chevron-down"></i>
+                                            </button>
+                                            <div class="custom-select-menu" role="listbox">
+                                                <div class="custom-select-options">
+                                                    <button type="button" class="custom-select-option" data-value="PERCENTAGE">Percentage (%)</button>
+                                                    <button type="button" class="custom-select-option" data-value="FIXED">Fixed Amount (₹)</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="field-error" id="discountTypeError" aria-live="polite"></div>
+                                    </div>
+
+                                    <div class="field-group">
+                                        <label class="field-label" for="discountValue">Discount Value <span class="required">*</span></label>
+                                        <input
+                                            type="number"
+                                            id="discountValue"
+                                            name="discountValue"
+                                            class="field-control"
+                                            placeholder="Select discount type first"
+                                            min="0.01"
+                                            step="0.01"
+                                            disabled
+                                        >
+                                        <div class="field-hint" id="discountHint"></div>
+                                        <div class="field-error" id="discountValueError" aria-live="polite"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- PURCHASE REQUIREMENTS -->
+                        <section class="form-section">
+                            <div class="section-heading"><i class="bi bi-cart-check"></i> Purchase Requirements</div>
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label class="field-label" for="minimumPurchaseAmount">Minimum Purchase Amount (₹)</label>
+                                    <input
+                                        type="number"
+                                        id="minimumPurchaseAmount"
+                                        name="minimumPurchaseAmount"
+                                        class="field-control"
+                                        min="0"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                    >
+                                    <div class="field-hint">Enter 0 for no minimum spend requirement.</div>
+                                    <div class="field-error" id="minimumPurchaseAmountError" aria-live="polite"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="minimumQuantity">Minimum Quantity</label>
+                                    <input
+                                        type="number"
+                                        id="minimumQuantity"
+                                        name="minimumQuantity"
+                                        class="field-control"
+                                        min="1"
+                                        step="1"
+                                        placeholder="1"
+                                    >
+                                    <div class="field-hint">Minimum eligible units required for this offer.</div>
+                                    <div class="field-error" id="minimumQuantityError" aria-live="polite"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- OFFER VALIDITY -->
+                        <section class="form-section">
+                            <div class="section-heading"><i class="bi bi-calendar-range"></i> Offer Validity</div>
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label class="field-label" for="startDate">Start Date <span class="required">*</span></label>
+                                    <input type="date" id="startDate" name="startDate" class="field-control">
+                                    <div class="field-error" id="startDateError" aria-live="polite"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="endDate">End Date <span class="required">*</span></label>
+                                    <input type="date" id="endDate" name="endDate" class="field-control">
+                                    <div class="field-error" id="endDateError" aria-live="polite"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- OFFER STATUS -->
+                        <section class="form-section">
+                            <div class="section-heading"><i class="bi bi-toggles"></i> Offer Status</div>
+                            <div class="status-control">
+                                <div>
+                                    <div class="status-title">Activate this offer</div>
+                                    <div class="status-description">Inactive offers will not be applied to customer prices.</div>
+                                </div>
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" id="isActive" name="isActive" checked>
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="form-footer">
+                            <div class="footer-note">
+                                <i class="bi bi-shield-check"></i>
+                                <span>Offer prices are calculated securely on the server.</span>
+                            </div>
+                            <div class="form-actions">
+                                <button type="button" class="form-button cancel-button" id="cancelButton">Cancel</button>
+                                <button type="submit" class="form-button submit-button" id="submitButton">
+                                    <span id="submitText">Save Changes <i class="bi bi-check2 ms-1"></i></span>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- LIVE PREVIEW -->
+                <aside class="panel preview-card">
+                    <div class="panel-header preview-header">
+                        <div class="header-left">
+                            <div class="header-icon"><i class="bi bi-eye"></i></div>
+                            <div>
+                                <h2 class="panel-title">Offer Preview</h2>
+                                <div class="panel-subtitle">Customer-facing appearance</div>
+                            </div>
+                        </div>
+                        <div class="live"><span class="live-dot"></span> Live</div>
+                    </div>
+
+                    <div class="preview-body">
+                        <div class="offer-card">
+                            <div class="offer-banner">
+                                <div class="preview-discount" id="previewDiscount">YOUR OFFER</div>
+                                <div class="preview-special">SPECIAL OFFER</div>
+                                <div class="preview-brand">NAADAN BOX</div>
+                            </div>
+                            <div class="offer-details">
+                                <h3 class="preview-name placeholder" id="previewOfferName">Your Offer Name</h3>
+                                <div class="preview-target"><i class="bi bi-bullseye"></i><span id="previewTarget">Choose a target</span></div>
+
+                                <div class="preview-meta-list">
+                                    <div class="preview-meta-row">
+                                        <i class="bi bi-bag-check"></i>
+                                        <span id="previewEligibility">No minimum spend · Min. 1 unit</span>
+                                    </div>
+                                    <div class="preview-meta-row">
+                                        <i class="bi bi-calendar-event"></i>
+                                        <span id="previewValidity">Select the offer start and end dates.</span>
+                                    </div>
+                                </div>
+
+                                <div class="preview-status" id="previewStatus"><i class="bi bi-check-circle-fill"></i><span>Active offer</span></div>
+                            </div>
+                        </div>
+
+                        <div class="quick-tips">
+                            <div class="quick-tips-title"><i class="bi bi-lightbulb"></i> Best-Discount Rule</div>
+                            <p class="quick-tips-text">When both product and category offers apply, the store automatically gives customers the highest single discount without stacking.</p>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <!-- UI MODAL: OFFER UPDATED (ZERO RELOAD) -->
+    <div class="ui-modal" id="offerUpdatedModal" aria-hidden="true">
+        <div class="ui-modal-box" role="dialog" aria-modal="true" aria-labelledby="updatedModalTitle">
+            <div class="ui-modal-icon">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+            <h2 class="ui-modal-title" id="updatedModalTitle">Offer Updated!</h2>
+            <p class="ui-modal-message" id="updatedModalMessage">
+                Your changes have been saved to Naadan Box.
+            </p>
+            <div class="ui-modal-actions">
+                <button type="button" class="ui-modal-btn ui-modal-secondary" id="continueEditingBtn">
+                    Continue Editing
+                </button>
+                <a href="/admin/offers" class="ui-modal-btn ui-modal-primary">
+                    Back to Offers
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI MODAL: DISCARD UNSAVED CHANGES -->
+    <div class="ui-modal" id="discardChangesModal" aria-hidden="true">
+        <div class="ui-modal-box" role="dialog" aria-modal="true" aria-labelledby="discardModalTitle">
+            <div class="ui-modal-icon warn-icon">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h2 class="ui-modal-title" id="discardModalTitle">Discard Unsaved Changes?</h2>
+            <p class="ui-modal-message">
+                You have unsaved edits on this offer. Are you sure you want to leave without saving?
+            </p>
+            <div class="ui-modal-actions">
+                <button type="button" class="ui-modal-btn ui-modal-secondary" id="stayOnFormBtn">
+                    Keep Editing
+                </button>
+                <a href="/admin/offers" class="ui-modal-btn ui-modal-primary">
+                    Discard & Leave
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP-CENTERED UI TOAST -->
+    <div class="toast-message" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        /* =====================================================
+           ELEMENTS AND SERVER DATA
+        ===================================================== */
+        const offerForm = document.getElementById("offerForm");
+        const minimumPurchaseAmount = document.getElementById("minimumPurchaseAmount");
+        const minimumQuantity = document.getElementById("minimumQuantity");
+        const offerName = document.getElementById("offerName");
+        const offerNameCounter = document.getElementById("offerNameCounter");
+        const offerType = document.getElementById("offerType");
+        const targetId = document.getElementById("targetId");
+        const discountType = document.getElementById("discountType");
+        const discountValue = document.getElementById("discountValue");
+        const startDate = document.getElementById("startDate");
+        const endDate = document.getElementById("endDate");
+        const isActive = document.getElementById("isActive");
+        const submitButton = document.getElementById("submitButton");
+        const submitText = document.getElementById("submitText");
+        const toast = document.getElementById("toast");
+
+        // Custom Dropdown Elements
+        const offerTypeDropdown = document.getElementById("offerTypeDropdown");
+        const offerTypeTrigger = document.getElementById("offerTypeTrigger");
+        const offerTypeText = document.getElementById("offerTypeText");
+
+        const targetDropdown = document.getElementById("targetDropdown");
+        const targetTrigger = document.getElementById("targetTrigger");
+        const targetText = document.getElementById("targetText");
+        const targetSearchInput = document.getElementById("targetSearchInput");
+        const targetOptionsList = document.getElementById("targetOptionsList");
+        const targetHint = document.getElementById("targetHint");
+
+        const discountTypeDropdown = document.getElementById("discountTypeDropdown");
+        const discountTypeTrigger = document.getElementById("discountTypeTrigger");
+        const discountTypeText = document.getElementById("discountTypeText");
+
+        // UI Modals
+        const offerUpdatedModal = document.getElementById("offerUpdatedModal");
+        const updatedModalMessage = document.getElementById("updatedModalMessage");
+        const continueEditingBtn = document.getElementById("continueEditingBtn");
+
+        const discardChangesModal = document.getElementById("discardChangesModal");
+        const stayOnFormBtn = document.getElementById("stayOnFormBtn");
+
+        const categories = <%- JSON.stringify(categories || []).replace(/</g, "\\u003c") %>;
+        const products = <%- JSON.stringify(products || []).replace(/</g, "\\u003c") %>;
+        const existingOffer = <%- JSON.stringify(offer || {}).replace(/</g, "\\u003c") %>;
+
+        const errors = {
+            name: document.getElementById("nameError"),
+            offerType: document.getElementById("offerTypeError"),
+            target: document.getElementById("targetError"),
+            discountType: document.getElementById("discountTypeError"),
+            discountValue: document.getElementById("discountValueError"),
+            startDate: document.getElementById("startDateError"),
+            endDate: document.getElementById("endDateError"),
+            minimumPurchaseAmount: document.getElementById("minimumPurchaseAmountError"),
+            minimumQuantity: document.getElementById("minimumQuantityError")
+        };
+
+        const focusTargetIds = {
+            name: "offerName",
+            offerType: "offerTypeTrigger",
+            target: "targetTrigger",
+            discountType: "discountTypeTrigger",
+            discountValue: "discountValue",
+            startDate: "startDate",
+            endDate: "endDate",
+            minimumPurchaseAmount: "minimumPurchaseAmount",
+            minimumQuantity: "minimumQuantity"
+        };
+
+        let toastTimeout = null;
+        let currentTargetItems = [];
+        let initialSnapshot = "";
+
+        /* =====================================================
+           COMMON HELPERS
+        ===================================================== */
+        const normalizeOfferName = value => value.replace(/\s+/g, " ").trim();
+
+        const showToast = (message, isError = false) => {
+            clearTimeout(toastTimeout);
+            toast.innerHTML = `<i class="bi ${isError ? "bi-exclamation-circle-fill" : "bi-check-circle-fill"}"></i><span></span>`;
+            toast.querySelector("span").textContent = message;
+            toast.classList.toggle("error", isError);
+            toast.classList.add("show");
+            toastTimeout = setTimeout(() => toast.classList.remove("show"), 3200);
+        };
+
+        const clearError = fieldName => {
+            errors[fieldName].textContent = "";
+            document.getElementById(focusTargetIds[fieldName])?.classList.remove("input-error");
+        };
+
+        const setError = (fieldName, message) => {
+            errors[fieldName].textContent = message;
+            document.getElementById(focusTargetIds[fieldName])?.classList.add("input-error");
+        };
+
+        const clearAllErrors = () => Object.keys(errors).forEach(clearError);
+
+        const formatDate = value => {
+            if (!value) return "";
+            const [year, month, day] = value.split("-");
+            return `${day}/${month}/${year}`;
+        };
+
+        const formatDateForInput = value => {
+            if (!value) return "";
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return "";
+
+            const parts = new Intl.DateTimeFormat("en-CA", {
+                timeZone: "Asia/Kolkata",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+            }).formatToParts(date);
+
+            const dateParts = {};
+            parts.forEach(part => {
+                if (part.type !== "literal") dateParts[part.type] = part.value;
+            });
+
+            return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+        };
+
+        const getCurrentSnapshot = () => JSON.stringify({
+            name: normalizeOfferName(offerName.value),
+            offerType: offerType.value,
+            targetId: targetId.value,
+            discountType: discountType.value,
+            discountValue: discountValue.value.trim(),
+            minimumPurchaseAmount: minimumPurchaseAmount.value.trim(),
+            minimumQuantity: minimumQuantity.value.trim(),
+            startDate: startDate.value,
+            endDate: endDate.value,
+            isActive: isActive.checked
+        });
+
+        const hasUnsavedChanges = () => getCurrentSnapshot() !== initialSnapshot;
+
+        const populateOfferForm = () => {
+            if (!existingOffer || !existingOffer._id) {
+                showToast("Offer details could not be loaded.", true);
+                return;
+            }
+
+            offerName.value = existingOffer.name || "";
+
+            offerType.value = existingOffer.offerType || "";
+            const selectedOfferType = offerTypeDropdown.querySelector(
+                `.custom-select-option[data-value="${existingOffer.offerType}"]`
+            );
+            if (selectedOfferType) {
+                offerTypeText.textContent = selectedOfferType.textContent;
+                offerTypeTrigger.classList.add("has-value");
+                selectedOfferType.classList.add("selected");
+            }
+
+            discountType.value = existingOffer.discountType || "";
+            const selectedDiscountType = discountTypeDropdown.querySelector(
+                `.custom-select-option[data-value="${existingOffer.discountType}"]`
+            );
+            if (selectedDiscountType) {
+                discountTypeText.textContent = selectedDiscountType.textContent;
+                discountTypeTrigger.classList.add("has-value");
+                selectedDiscountType.classList.add("selected");
+            }
+
+            discountValue.value = existingOffer.discountType === "FIXED"
+                ? (Number(existingOffer.discountValue) / 100).toFixed(2)
+                : existingOffer.discountValue;
+
+            minimumPurchaseAmount.value = (
+                Number(existingOffer.minimumPurchaseAmount || 0) / 100
+            ).toFixed(2);
+            minimumQuantity.value = existingOffer.minimumQuantity || 1;
+
+            startDate.value = formatDateForInput(existingOffer.startDate);
+            endDate.value = formatDateForInput(existingOffer.endDate);
+            isActive.checked = Boolean(existingOffer.isActive);
+
+            updateTargetOptions();
+
+            const existingTarget = offerType.value === "PRODUCT"
+                ? existingOffer.productId
+                : existingOffer.categoryId;
+
+            if (existingTarget && existingTarget._id) {
+                targetId.value = existingTarget._id;
+                targetText.textContent = existingTarget.name || "Current target";
+                targetTrigger.classList.add("has-value");
+                renderTargetOptions();
+                updateTargetPreview(existingTarget.name || "Current target");
+            }
+
+            updateDiscountInput(false);
+            updateNamePreview();
+            updateEligibilityPreview();
+            updateValidityPreview();
+            updateStatusPreview();
+
+            initialSnapshot = getCurrentSnapshot();
+        };
+
+        const closeAllDropdowns = (except = null) => {
+            [offerTypeDropdown, targetDropdown, discountTypeDropdown].forEach(wrap => {
+                if (wrap && wrap !== except) {
+                    wrap.classList.remove("open");
+                    wrap.querySelector(".custom-select-trigger")?.setAttribute("aria-expanded", "false");
+                }
+            });
+        };
+
+        /* =====================================================
+           CUSTOM UI DROPDOWNS & TARGET PICKER
+        ===================================================== */
+        const renderTargetOptions = (filterQuery = "") => {
+            targetOptionsList.innerHTML = "";
+            const q = filterQuery.toLowerCase().trim();
+            const filtered = q
+                ? currentTargetItems.filter(item => String(item.name || "").toLowerCase().includes(q))
+                : currentTargetItems;
+
+            if (!filtered.length) {
+                const empty = document.createElement("div");
+                empty.className = "custom-select-empty";
+                empty.textContent = currentTargetItems.length
+                    ? "No matching items found"
+                    : (offerType.value === "PRODUCT"
+                        ? "No eligible active products available"
+                        : "No active categories available");
+                targetOptionsList.appendChild(empty);
+                return;
+            }
+
+            filtered.forEach(item => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `custom-select-option ${String(targetId.value) === String(item._id) ? "selected" : ""}`;
+                btn.dataset.value = item._id;
+                btn.textContent = item.name;
+
+                btn.addEventListener("click", () => {
+                    targetId.value = item._id;
+                    targetText.textContent = item.name;
+                    targetTrigger.classList.add("has-value");
+                    clearError("target");
+                    closeAllDropdowns();
+                    renderTargetOptions(targetSearchInput.value);
+                    updateTargetPreview(item.name);
+                });
+
+                targetOptionsList.appendChild(btn);
+            });
+        };
+
+        const updateTargetOptions = () => {
+            const type = offerType.value;
+            targetId.value = "";
+            targetSearchInput.value = "";
+            targetTrigger.classList.remove("has-value");
+            targetTrigger.disabled = !type;
+
+            if (!type) {
+                currentTargetItems = [];
+                targetText.textContent = "Select offer type first";
+                targetHint.textContent = "";
+                targetOptionsList.innerHTML = "";
+                updateTargetPreview("");
+                return;
+            }
+
+            currentTargetItems = type === "PRODUCT" ? [...products] : [...categories];
+            const existingTarget = type === "PRODUCT" ? existingOffer.productId : existingOffer.categoryId;
+            if (existingTarget && existingTarget._id && !currentTargetItems.some(item => String(item._id) === String(existingTarget._id))) {
+                currentTargetItems.unshift(existingTarget);
+            }
+            targetText.textContent = type === "PRODUCT" ? "Select a product" : "Select a category";
+            targetHint.textContent = `${currentTargetItems.length} ${type === "PRODUCT" ? "product(s)" : "categor(ies)"} available.`;
+            renderTargetOptions();
+            updateTargetPreview("");
+        };
+
+        const updateTargetPreview = (selectedName = "") => {
+            if (!targetId.value || !selectedName) {
+                document.getElementById("previewTarget").textContent = "Choose a target";
+                return;
+            }
+            const label = offerType.value === "PRODUCT" ? "Product" : "Category";
+            document.getElementById("previewTarget").textContent = `${label}: ${selectedName}`;
+        };
+
+        // Offer Type Dropdown Toggle & Selection
+        offerTypeTrigger.addEventListener("click", e => {
+            e.stopPropagation();
+            const isOpen = offerTypeDropdown.classList.toggle("open");
+            offerTypeTrigger.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen) closeAllDropdowns(offerTypeDropdown);
+        });
+
+        offerTypeDropdown.querySelectorAll(".custom-select-option").forEach(option => {
+            option.addEventListener("click", () => {
+                const previousType = offerType.value;
+                offerType.value = option.dataset.value;
+                offerTypeText.textContent = option.textContent;
+                offerTypeTrigger.classList.add("has-value");
+                offerTypeDropdown.querySelectorAll(".custom-select-option").forEach(o => o.classList.remove("selected"));
+                option.classList.add("selected");
+                closeAllDropdowns();
+                clearError("offerType");
+                clearError("target");
+                if (previousType !== offerType.value) {
+                    updateTargetOptions();
+                }
+            });
+        });
+
+        // Target Dropdown Toggle & Search
+        targetTrigger.addEventListener("click", e => {
+            e.stopPropagation();
+            if (targetTrigger.disabled) return;
+            const isOpen = targetDropdown.classList.toggle("open");
+            targetTrigger.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen) {
+                closeAllDropdowns(targetDropdown);
+                requestAnimationFrame(() => targetSearchInput.focus());
+            }
+        });
+
+        targetSearchInput.addEventListener("click", e => e.stopPropagation());
+        targetSearchInput.addEventListener("input", () => {
+            renderTargetOptions(targetSearchInput.value);
+        });
+
+        // Discount Type Dropdown Toggle & Selection
+        discountTypeTrigger.addEventListener("click", e => {
+            e.stopPropagation();
+            const isOpen = discountTypeDropdown.classList.toggle("open");
+            discountTypeTrigger.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen) closeAllDropdowns(discountTypeDropdown);
+        });
+
+        discountTypeDropdown.querySelectorAll(".custom-select-option").forEach(option => {
+            option.addEventListener("click", () => {
+                const previousDiscountType = discountType.value;
+                discountType.value = option.dataset.value;
+                discountTypeText.textContent = option.textContent;
+                discountTypeTrigger.classList.add("has-value");
+                discountTypeDropdown.querySelectorAll(".custom-select-option").forEach(o => o.classList.remove("selected"));
+                option.classList.add("selected");
+                closeAllDropdowns();
+                clearError("discountType");
+                clearError("discountValue");
+                if (previousDiscountType !== discountType.value) {
+                    updateDiscountInput(true);
+                }
+            });
+        });
+
+        // Close dropdowns & modals on outside click / Escape
+        document.addEventListener("click", () => closeAllDropdowns());
+        document.addEventListener("keydown", e => {
+            if (e.key !== "Escape") return;
+            closeAllDropdowns();
+            if (discardChangesModal.classList.contains("show")) {
+                discardChangesModal.classList.remove("show");
+                discardChangesModal.setAttribute("aria-hidden", "true");
+            }
+            if (offerUpdatedModal.classList.contains("show")) {
+                offerUpdatedModal.classList.remove("show");
+                offerUpdatedModal.setAttribute("aria-hidden", "true");
+            }
+        });
+
+        /* =====================================================
+           DISCOUNT INPUT AND LIVE PREVIEW
+        ===================================================== */
+        const updateDiscountInput = (clearValue = true) => {
+            if (clearValue) discountValue.value = "";
+            discountValue.disabled = !discountType.value;
+
+            if (discountType.value === "PERCENTAGE") {
+                discountValue.max = "100";
+                discountValue.placeholder = "e.g. 15";
+                document.getElementById("discountHint").textContent = "Percentage between 0.01% and 100%.";
+            } else if (discountType.value === "FIXED") {
+                discountValue.removeAttribute("max");
+                discountValue.placeholder = "e.g. 50";
+                document.getElementById("discountHint").textContent = "Fixed discount amount in rupees.";
+            } else {
+                discountValue.removeAttribute("max");
+                discountValue.placeholder = "Select discount type first";
+                document.getElementById("discountHint").textContent = "";
+            }
+
+            updateDiscountPreview();
+        };
+
+        const updateDiscountPreview = () => {
+            const value = Number(discountValue.value);
+
+            if (!discountType.value || !discountValue.value || !Number.isFinite(value) || value <= 0) {
+                document.getElementById("previewDiscount").textContent = "YOUR OFFER";
+                return;
+            }
+
+            document.getElementById("previewDiscount").textContent =
+                discountType.value === "PERCENTAGE"
+                    ? `${Number(value.toFixed(2))}% OFF`
+                    : `₹${value.toFixed(2)} OFF`;
+        };
+
+        const updateNamePreview = () => {
+            if (offerNameCounter) {
+                offerNameCounter.textContent = `${offerName.value.length} / 100`;
+            }
+            const value = normalizeOfferName(offerName.value);
+            const preview = document.getElementById("previewOfferName");
+            preview.textContent = value || "Your Offer Name";
+            preview.classList.toggle("placeholder", !value);
+        };
+
+        const updateEligibilityPreview = () => {
+            const amount = Number(minimumPurchaseAmount.value);
+            const qty = Number(minimumQuantity.value);
+
+            const amountText = Number.isFinite(amount) && amount > 0
+                ? `Min. spend ₹${amount.toFixed(2)}`
+                : "No minimum spend";
+
+            const validQty = Number.isSafeInteger(qty) && qty >= 1 ? qty : 1;
+            const qtyText = `Min. ${validQty} ${validQty === 1 ? "unit" : "units"}`;
+
+            document.getElementById("previewEligibility").textContent = `${amountText} · ${qtyText}`;
+        };
+
+        const updateValidityPreview = () => {
+            const start = startDate.value ? formatDate(startDate.value) : "Not selected";
+            const end = endDate.value ? formatDate(endDate.value) : "Not selected";
+
+            document.getElementById("previewValidity").textContent =
+                !startDate.value && !endDate.value
+                    ? "Select the offer start and end dates."
+                    : `Valid from ${start} to ${end}`;
+        };
+
+        const updateStatusPreview = () => {
+            const preview = document.getElementById("previewStatus");
+            preview.classList.toggle("inactive", !isActive.checked);
+            preview.innerHTML = isActive.checked
+                ? '<i class="bi bi-check-circle-fill"></i><span>Active offer</span>'
+                : '<i class="bi bi-pause-circle-fill"></i><span>Inactive offer</span>';
+        };
+
+        /* =====================================================
+           FRONTEND VALIDATION
+        ===================================================== */
+        const validateOfferName = () => {
+            clearError("name");
+            const value = normalizeOfferName(offerName.value);
+
+            if (!value) {
+                setError("name", "Offer name is required.");
+                return false;
+            }
+            if (value.length < 2) {
+                setError("name", "Offer name must be at least 2 characters.");
+                return false;
+            }
+            if (value.length > 100) {
+                setError("name", "Offer name cannot exceed 100 characters.");
+                return false;
+            }
+
+            offerName.value = value;
+            updateNamePreview();
+            return true;
+        };
+
+        const validateOfferType = () => {
+            clearError("offerType");
+            if (!["PRODUCT", "CATEGORY"].includes(offerType.value)) {
+                setError("offerType", "Please select an offer type.");
+                return false;
+            }
+            return true;
+        };
+
+        const validateTarget = () => {
+            clearError("target");
+            if (!targetId.value) {
+                setError("target", "Please select a product or category.");
+                return false;
+            }
+            return true;
+        };
+
+        const validateDiscount = () => {
+            clearError("discountType");
+            clearError("discountValue");
+
+            if (!["PERCENTAGE", "FIXED"].includes(discountType.value)) {
+                setError("discountType", "Please select a discount type.");
+                return false;
+            }
+
+            const value = Number(discountValue.value);
+
+            if (!discountValue.value.trim() || !Number.isFinite(value) || value <= 0) {
+                setError("discountValue", "Enter a valid discount greater than 0.");
+                return false;
+            }
+
+            if (discountType.value === "PERCENTAGE" && value > 100) {
+                setError("discountValue", "Percentage discount cannot exceed 100%.");
+                return false;
+            }
+
+            const decimals = discountValue.value.split(".")[1];
+            if (decimals && decimals.length > 2) {
+                setError("discountValue", "Discount value can have a maximum of 2 decimal places.");
+                return false;
+            }
+
+            return true;
+        };
+
+        const validatePurchaseRequirements = () => {
+            clearError("minimumPurchaseAmount");
+            clearError("minimumQuantity");
+
+            const amountValue = minimumPurchaseAmount.value.trim();
+            const quantityValue = minimumQuantity.value.trim();
+            let valid = true;
+
+            if (!/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(amountValue)) {
+                setError("minimumPurchaseAmount", "Enter a valid amount with up to 2 decimal places.");
+                valid = false;
+            }
+
+            if (!/^[1-9]\d*$/.test(quantityValue) || !Number.isSafeInteger(Number(quantityValue))) {
+                setError("minimumQuantity", "Minimum quantity must be a positive whole number.");
+                valid = false;
+            }
+
+            return valid;
+        };
+
+        const validateDates = () => {
+            clearError("startDate");
+            clearError("endDate");
+            let valid = true;
+
+            if (!startDate.value) {
+                setError("startDate", "Start date is required.");
+                valid = false;
+            }
+
+            if (!endDate.value) {
+                setError("endDate", "End date is required.");
+                valid = false;
+            }
+
+            if (startDate.value && endDate.value && endDate.value <= startDate.value) {
+                setError("endDate", "End date must be later than the start date.");
+                valid = false;
+            }
+
+            return valid;
+        };
+
+        const validateForm = () => {
+            const results = [
+                validateOfferName(),
+                validateOfferType(),
+                validateTarget(),
+                validateDiscount(),
+                validatePurchaseRequirements(),
+                validateDates()
+            ];
+            return results.every(Boolean);
+        };
+
+        /* =====================================================
+           SERVER FIELD ERRORS
+        ===================================================== */
+        const displayServerErrors = serverErrors => {
+            if (!serverErrors || typeof serverErrors !== "object") return false;
+
+            const mapping = {
+                name: "name",
+                offerType: "offerType",
+                productId: "target",
+                categoryId: "target",
+                discountType: "discountType",
+                discountValue: "discountValue",
+                startDate: "startDate",
+                endDate: "endDate",
+                minimumPurchaseAmount: "minimumPurchaseAmount",
+                minimumQuantity: "minimumQuantity"
+            };
+
+            let displayed = false;
+
+            Object.entries(serverErrors).forEach(([key, message]) => {
+                const fieldName = mapping[key];
+                if (fieldName && typeof message === "string") {
+                    setError(fieldName, message);
+                    displayed = true;
+                }
+            });
+
+            return displayed;
+        };
+
+        /* =====================================================
+           EVENT LISTENERS
+        ===================================================== */
+        offerName.addEventListener("input", () => {
+            clearError("name");
+            updateNamePreview();
+        });
+        offerName.addEventListener("blur", validateOfferName);
+
+        discountValue.addEventListener("input", () => {
+            clearError("discountValue");
+            updateDiscountPreview();
+        });
+
+        startDate.addEventListener("change", () => {
+            clearError("startDate");
+            clearError("endDate");
+            updateValidityPreview();
+        });
+
+        endDate.addEventListener("change", () => {
+            clearError("endDate");
+            updateValidityPreview();
+        });
+
+        minimumPurchaseAmount.addEventListener("input", () => {
+            clearError("minimumPurchaseAmount");
+            updateEligibilityPreview();
+        });
+
+        minimumQuantity.addEventListener("input", () => {
+            clearError("minimumQuantity");
+            updateEligibilityPreview();
+        });
+
+        isActive.addEventListener("change", updateStatusPreview);
+
+        // Cancel Button (UI Modal if unsaved edits exist)
+        document.getElementById("cancelButton").addEventListener("click", () => {
+            if (hasUnsavedChanges()) {
+                discardChangesModal.classList.add("show");
+                discardChangesModal.setAttribute("aria-hidden", "false");
+                requestAnimationFrame(() => stayOnFormBtn.focus());
+            } else {
+                window.location.href = "/admin/offers";
+            }
+        });
+
+        stayOnFormBtn.addEventListener("click", () => {
+            discardChangesModal.classList.remove("show");
+            discardChangesModal.setAttribute("aria-hidden", "true");
+        });
+
+        discardChangesModal.addEventListener("click", e => {
+            if (e.target === discardChangesModal) {
+                discardChangesModal.classList.remove("show");
+                discardChangesModal.setAttribute("aria-hidden", "true");
+            }
+        });
+
+        continueEditingBtn.addEventListener("click", () => {
+            offerUpdatedModal.classList.remove("show");
+            offerUpdatedModal.setAttribute("aria-hidden", "true");
+            offerName.focus();
+        });
+
+        offerUpdatedModal.addEventListener("click", e => {
+            if (e.target === offerUpdatedModal) {
+                offerUpdatedModal.classList.remove("show");
+                offerUpdatedModal.setAttribute("aria-hidden", "true");
+            }
+        });
+
+        /* =====================================================
+           SUBMIT UPDATED OFFER (ZERO PAGE RELOAD)
+        ===================================================== */
+        offerForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            clearAllErrors();
+
+            if (!validateForm()) {
+                const firstInvalidField = offerForm.querySelector(".input-error");
+                if (firstInvalidField) firstInvalidField.focus();
+                return;
+            }
+
+            if (!hasUnsavedChanges()) {
+                showToast("No changes detected to update.");
+                return;
+            }
+
+            if (!existingOffer || !existingOffer._id) {
+                showToast("Unable to identify this offer. Please refresh and try again.", true);
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitText.innerHTML = '<span class="spinner"></span>Saving...';
+
+            const updatedOfferName = normalizeOfferName(offerName.value);
+
+            const payload = {
+                name: updatedOfferName,
+                offerType: offerType.value,
+                discountType: discountType.value,
+                // Send the entered value in rupees. The backend converts FIXED discounts to paise.
+discountValue: Number(discountValue.value),
+              
+                minimumPurchaseAmount: Number(minimumPurchaseAmount.value),
+                minimumQuantity: Number(minimumQuantity.value),
+                startDate: startDate.value,
+                endDate: endDate.value,
+                isActive: isActive.checked
+            };
+
+            if (offerType.value === "PRODUCT") {
+                payload.productId = targetId.value;
+            } else {
+                payload.categoryId = targetId.value;
+            }
+
+            try {
+                const response = await fetch(`/api/admin/offers/${encodeURIComponent(existingOffer._id)}`, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const contentType = response.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) {
+                    throw new Error("Unexpected server response. Please try again.");
+                }
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    if (displayServerErrors(result.errors)) {
+                        showToast(result.message || "Please correct the highlighted fields.", true);
+                        return;
+                    }
+                    throw new Error(result.message || "Unable to update offer.");
+                }
+
+                // Update baseline snapshot so subsequent Cancel won't trigger discard warning
+                initialSnapshot = getCurrentSnapshot();
+
+                showToast(result.message || "Offer updated successfully.");
+                updatedModalMessage.innerHTML =
+                    `<strong>${updatedOfferName.replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c]))}</strong> has been updated. Would you like to continue editing or return to the offers list?`;
+                offerUpdatedModal.classList.add("show");
+                offerUpdatedModal.setAttribute("aria-hidden", "false");
+                requestAnimationFrame(() => continueEditingBtn.focus());
+
+            } catch (error) {
+                console.error("Update offer error:", error);
+                showToast(error.message || "Unable to update offer.", true);
+            } finally {
+                submitButton.disabled = false;
+                submitText.innerHTML = 'Save Changes <i class="bi bi-check2 ms-1"></i>';
+            }
+        });
+
+        /* =====================================================
+           INITIAL STATE
+        ===================================================== */
+        populateOfferForm();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,1049 @@
+<%
+    const formatPrice = (amount) => Number(amount || 0).toFixed(2);
+
+    const formatDate = (date) => {
+        if (!date) return "Not available";
+
+        const parsedDate = new Date(date);
+
+        if (Number.isNaN(parsedDate.getTime())) return "Not available";
+
+        return parsedDate.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        });
+    };
+
+    const formatDeliveryDate = (date) => {
+        if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            return "Not available";
+        }
+
+        const [year, month, day] = date.split("-").map(Number);
+
+        return new Date(year, month - 1, day).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        });
+    };
+
+    const address = order?.address || {};
+    const items = Array.isArray(orderItems) ? orderItems : [];
+
+    const earliestDelivery = formatDeliveryDate(order?.expectedDelivery?.earliestDelivery);
+    const latestDelivery = formatDeliveryDate(order?.expectedDelivery?.latestDelivery);
+
+    const deliveryRange = earliestDelivery !== "Not available" && latestDelivery !== "Not available"
+        ? `${earliestDelivery} – ${latestDelivery}`
+        : "To be confirmed";
+
+    const paymentStatus = order?.paymentStatus || "Pending";
+    const isFreeShipping = Number(order?.shippingCharge || 0) === 0;
+    const totalQty = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+%>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= pageTitle || "Order Confirmed | Naadan Box" %></title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
+        :root {
+            --brand-primary-green: #1B4D2E;
+            --brand-hover-green: #133821;
+            --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
+            --background-cream: #FBF7EE;
+            --card-background: #F8F3E6;
+            --primary-text-dark: #222222;
+            --muted-text: #6C757D;
+            --border-divider-neutral: #E0DACF;
+            --warm-white: #FFFEFA;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--brand-primary-green);
+            color: var(--primary-text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* --- SHARED HEADER CSS --- */
+        header {
+            background-color: var(--background-cream);
+            border-bottom: 1px solid var(--border-divider-neutral);
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+        .navbar-brand { font-weight: 800; color: var(--brand-primary-green) !important; letter-spacing: 0.5px; }
+        .nav-link { color: var(--primary-text-dark) !important; font-weight: 500; font-size: 0.95rem; transition: color 0.2s ease; }
+        .nav-link:hover, .nav-link.active { color: var(--brand-primary-green) !important; font-weight: 700; }
+        .nav-icon-link { color: var(--primary-text-dark); font-size: 1.1rem; text-decoration: none; position: relative; transition: color 0.2s ease; }
+        .nav-icon-link:hover { color: var(--brand-primary-green); }
+        .cart-badge {
+            position: absolute; top: -6px; right: -8px; background-color: var(--brand-gold); color: #ffffff;
+            font-size: 0.65rem; font-weight: 700; border-radius: 50%; width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* --- BRAND CONFETTI CANVAS --- */
+        #celebrationCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1080;
+        }
+
+        /* --- SINGLE-SCREEN NON-SCROLLABLE FOREST GREEN STAGE (DESKTOP) --- */
+        .page-wrapper {
+            position: relative;
+            height: calc(100vh - 68px);
+            overflow: hidden;
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* --- FLOATING AMBIENT KERALA FOOD & SPICES --- */
+        .floating-food-bg {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .float-food-item {
+            position: absolute;
+            font-size: 28px;
+            opacity: 0.16;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.28));
+            user-select: none;
+            animation: driftFood 14s ease-in-out infinite;
+        }
+        .food-1 { top: 10%; left: 4%; font-size: 32px; animation-duration: 13s; }
+        .food-2 { top: 22%; right: 4%; font-size: 34px; animation-duration: 16s; animation-delay: -3s; }
+        .food-3 { bottom: 16%; left: 5%; font-size: 28px; animation-duration: 15s; animation-delay: -6s; }
+        .food-4 { bottom: 12%; right: 5%; font-size: 30px; animation-duration: 14s; animation-delay: -2s; }
+
+        @keyframes driftFood {
+            0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            33% { transform: translate(10px, -18px) rotate(10deg) scale(1.07); }
+            66% { transform: translate(-8px, -8px) rotate(-8deg) scale(0.95); }
+        }
+
+        /* --- D2C PERFORATED DISPATCH TICKET --- */
+        .dispatch-ticket {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1040px;
+            display: grid;
+            grid-template-columns: 1.44fr 1fr;
+            border-radius: 22px;
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            box-shadow: 0 30px 75px rgba(0, 0, 0, 0.38);
+            opacity: 0;
+            transform: translateY(28px) scale(0.97);
+            animation: ticketGlideIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes ticketGlideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Perforated Tear-Off Notches (Match Forest Green Stage) */
+        .ticket-notch-top,
+        .ticket-notch-bottom {
+            position: absolute;
+            left: 59%;
+            transform: translateX(-50%);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--brand-primary-green);
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            z-index: 6;
+            pointer-events: none;
+        }
+        .ticket-notch-top { top: -15px; }
+        .ticket-notch-bottom { bottom: -15px; }
+
+        /* --- LEFT SECTION: WARM WHITE DISPATCH PASS --- */
+        .ticket-main {
+            background: var(--warm-white);
+            border-radius: 20px 0 0 20px;
+            padding: 26px 32px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        /* Perforated Dashed Seam */
+        .ticket-main::after {
+            content: "";
+            position: absolute;
+            top: 22px;
+            bottom: 22px;
+            right: 0;
+            border-right: 2px dashed #D6CCB8;
+            z-index: 4;
+        }
+
+        /* Top Celebration Row */
+        .ticket-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+            border-bottom: 1px dashed var(--border-divider-neutral);
+        }
+        .hero-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Self-Drawing Checkmark & Rotating Gold Ring */
+        .medallion-wrap {
+            position: relative;
+            width: 62px;
+            height: 62px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .rotating-gold-ring {
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 1.5px dashed var(--brand-gold);
+            animation: spinGoldRing 18s linear infinite;
+            opacity: 0.8;
+        }
+        @keyframes spinGoldRing {
+            to { transform: rotate(360deg); }
+        }
+        .checkmark-svg { width: 56px; height: 56px; display: block; }
+        .checkmark-circle {
+            stroke: var(--brand-primary-green);
+            stroke-width: 2.4;
+            fill: rgba(27, 77, 46, 0.08);
+            stroke-dasharray: 240;
+            stroke-dashoffset: 240;
+            animation: drawStroke 0.7s cubic-bezier(0.65, 0, 0.45, 1) 0.15s forwards;
+        }
+        .checkmark-tick {
+            stroke: var(--brand-primary-green);
+            stroke-width: 3.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+            stroke-dasharray: 60;
+            stroke-dashoffset: 60;
+            animation: drawStroke 0.45s cubic-bezier(0.65, 0, 0.45, 1) 0.6s forwards;
+        }
+        @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+
+        .ticket-eyebrow {
+            display: block;
+            color: var(--brand-gold);
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .ticket-title {
+            color: var(--brand-primary-green);
+            font-size: 25px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.7px;
+            margin: 0 0 2px;
+            line-height: 1.08;
+        }
+        .ticket-sub {
+            color: var(--muted-text);
+            font-size: 12.5px;
+            margin: 0;
+        }
+
+        /* --- CIRCULAR INK STAMP SEAL --- */
+        .order-stamp-seal {
+            flex-shrink: 0;
+            position: relative;
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            border: 2.5px solid var(--brand-primary-green);
+            outline: 1.5px dashed var(--brand-gold);
+            outline-offset: 3px;
+            background: rgba(27, 77, 46, 0.06);
+            color: var(--brand-primary-green);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6px;
+            opacity: 0;
+            transform: scale(2.1) rotate(-18deg);
+            animation: stampSlam 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+        }
+        .order-stamp-seal::before {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            border: 1px solid rgba(27, 77, 46, 0.25);
+            pointer-events: none;
+        }
+        .order-stamp-seal i {
+            font-size: 15px;
+            color: var(--brand-gold);
+            margin-bottom: 3px;
+            line-height: 1;
+        }
+        .stamp-main {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            line-height: 1.15;
+            color: var(--brand-primary-green);
+        }
+        @keyframes stampSlam {
+            0% {
+                opacity: 0;
+                transform: scale(2.2) rotate(-18deg);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(0.92) rotate(-6deg);
+            }
+            82% {
+                transform: scale(1.04) rotate(-8deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(-7deg);
+            }
+        }
+
+        /* Order ID & Meta Row */
+        .reference-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 11px 15px;
+            background: var(--card-background);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+        .ref-label {
+            display: block;
+            color: var(--muted-text);
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+        }
+        .ref-id {
+            color: var(--brand-primary-green);
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+        }
+        .btn-copy-id {
+            background: var(--warm-white);
+            color: var(--brand-primary-green);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-copy-id:hover {
+            border-color: var(--brand-primary-green);
+            background: var(--brand-primary-green);
+            color: #fff;
+        }
+
+        .meta-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .meta-cell {
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: var(--background-cream);
+            border: 1px solid var(--border-divider-neutral);
+        }
+        .meta-cell small {
+            display: block;
+            color: var(--muted-text);
+            font-size: 8.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            margin-bottom: 2px;
+        }
+        .meta-cell strong {
+            color: var(--primary-text-dark);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        /* Items Ordered (Internal Scroll Only If Many Items) */
+        .section-kicker {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--brand-gold);
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .items-scroll-box {
+            max-height: 118px;
+            overflow-y: auto;
+            padding-right: 6px;
+            margin-bottom: 14px;
+            border-top: 1px solid var(--border-divider-neutral);
+            border-bottom: 1px solid var(--border-divider-neutral);
+        }
+        .items-scroll-box::-webkit-scrollbar { width: 4px; }
+        .items-scroll-box::-webkit-scrollbar-thumb { background: var(--border-divider-neutral); border-radius: 4px; }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px dashed rgba(224, 218, 207, 0.85);
+        }
+        .item-row:last-child { border-bottom: none; }
+        .item-name {
+            color: var(--brand-primary-green);
+            font-size: 13.5px;
+            font-weight: 900;
+            margin: 0;
+        }
+        .item-meta {
+            color: var(--muted-text);
+            font-size: 11.5px;
+            font-weight: 600;
+            margin: 0;
+        }
+        .item-price {
+            color: var(--brand-primary-green);
+            font-size: 13.5px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        /* Shipping Destination */
+        .address-strip {
+            background: var(--background-cream);
+            border: 1px solid var(--border-divider-neutral);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: #4A4A4A;
+            line-height: 1.5;
+        }
+        .address-strip strong {
+            color: var(--brand-primary-green);
+            font-size: 13px;
+            font-weight: 900;
+        }
+        .address-type-pill {
+            font-size: 8.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: var(--warm-white);
+            border: 1px solid var(--border-divider-neutral);
+            color: var(--primary-text-dark);
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-left: 5px;
+        }
+
+        /* --- RIGHT TEAR-OFF STUB: DARK EMERALD & GOLD SHIMMER --- */
+        .ticket-stub {
+            position: relative;
+            background: var(--brand-hover-green);
+            color: #FBF7EE;
+            border-radius: 0 20px 20px 0;
+            padding: 26px 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        /* Gold Shimmer Sweep */
+        .ticket-stub::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -140%;
+            width: 75%;
+            height: 100%;
+            background: linear-gradient(
+                115deg,
+                transparent 0%,
+                rgba(229, 193, 88, 0.06) 45%,
+                rgba(229, 193, 88, 0.16) 50%,
+                rgba(229, 193, 88, 0.06) 55%,
+                transparent 100%
+            );
+            pointer-events: none;
+            animation: goldShimmer 4.5s ease-in-out 0.9s infinite;
+        }
+        @keyframes goldShimmer {
+            0% { left: -140%; }
+            45%, 100% { left: 160%; }
+        }
+
+        .stub-eyebrow {
+            display: block;
+            color: var(--brand-gold-soft);
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        .stub-heading {
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.4px;
+            margin: 0 0 18px;
+        }
+
+        .stub-ledger {
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            border-bottom: 1px dashed rgba(251, 247, 238, 0.18);
+        }
+        .stub-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 9px;
+            font-size: 12.5px;
+            color: rgba(251, 247, 238, 0.8);
+        }
+        .stub-line:last-child { margin-bottom: 0; }
+        .stub-line strong { color: #ffffff; font-weight: 700; }
+        .stub-line strong.gold-val { color: var(--brand-gold-soft); }
+
+        .stub-delivery {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 13px;
+            margin-bottom: 16px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(251, 247, 238, 0.15);
+            border-radius: 10px;
+            font-size: 11.5px;
+            color: rgba(251, 247, 238, 0.85);
+        }
+        .stub-delivery i { color: var(--brand-gold-soft); margin-right: 6px; }
+        .stub-delivery strong { color: #ffffff; font-weight: 700; }
+
+        .stub-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 20px;
+        }
+        .stub-total span {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: rgba(251, 247, 238, 0.82);
+        }
+        .stub-total strong {
+            font-size: 27px;
+            font-weight: 900;
+            color: var(--brand-gold-soft);
+            letter-spacing: -0.6px;
+        }
+
+        .btn-stub-primary {
+            width: 100%;
+            min-height: 46px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            background: var(--background-cream);
+            color: var(--brand-primary-green);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 11.5px;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+            transition: all 0.22s ease;
+            margin-bottom: 9px;
+            position: relative;
+            z-index: 2;
+        }
+        .btn-stub-primary:hover {
+            background: #ffffff;
+            color: var(--brand-primary-green);
+            transform: translateY(-2px);
+        }
+
+        .btn-stub-outline {
+            width: 100%;
+            min-height: 42px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: var(--background-cream);
+            border: 1.5px solid rgba(251, 247, 238, 0.3);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+            position: relative;
+            z-index: 2;
+        }
+        .btn-stub-outline:hover {
+            border-color: var(--brand-gold-soft);
+            color: var(--brand-gold-soft);
+        }
+
+        /* --- MATCHING D2C EMERALD-GLASS TOAST NOTIFICATION --- */
+        .naadan-notice-stack {
+            position: fixed;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1090;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: min(92vw, 410px);
+            pointer-events: none;
+        }
+        .naadan-notice {
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto;
+            width: 100%;
+            background: rgba(19, 56, 33, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #ffffff;
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            border-radius: 14px;
+            padding: 13px 16px 15px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(-16px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice.notice-error {
+            background: rgba(112, 22, 34, 0.96);
+            border-color: rgba(255, 135, 135, 0.6);
+        }
+        .naadan-notice-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: rgba(229, 193, 88, 0.16); color: var(--brand-gold-soft);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; flex-shrink: 0;
+        }
+        .naadan-notice.notice-error .naadan-notice-icon {
+            background: rgba(255, 135, 135, 0.16); color: #ff8787;
+        }
+        .naadan-notice-text { font-size: 13px; font-weight: 600; color: #ffffff; }
+        .naadan-notice-progress {
+            position: absolute; bottom: 0; left: 0; height: 3px; width: 100%;
+            background: var(--brand-gold-soft); transform-origin: left;
+            animation: noticeShrink 2600ms linear forwards;
+        }
+        .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
+        @keyframes noticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+        /* --- RESPONSIVE FALLBACK FOR TABLET / MOBILE --- */
+        @media (max-width: 991.98px) {
+            .page-wrapper {
+                height: auto;
+                min-height: calc(100vh - 68px);
+                overflow: visible;
+                padding: 24px 16px 48px;
+            }
+            .dispatch-ticket {
+                grid-template-columns: 1fr;
+            }
+            .ticket-notch-top,
+            .ticket-notch-bottom,
+            .ticket-main::after {
+                display: none;
+            }
+            .ticket-main {
+                border-radius: 20px 20px 0 0;
+                padding: 24px 22px;
+            }
+            .ticket-stub {
+                border-radius: 0 0 20px 20px;
+                padding: 24px 22px;
+            }
+        }
+        @media (max-width: 576px) {
+            .ticket-hero { flex-direction: column; align-items: flex-start; }
+            .meta-row { grid-template-columns: 1fr; }
+            .float-food-item { display: none; }
+            .naadan-notice-stack { top: 72px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%- include("partials/userHeader") %>
+
+    <!-- Brand Confetti Canvas -->
+    <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
+
+    <!-- D2C Emerald-Glass Notification Stack -->
+    <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="page-wrapper">
+        <!-- Subtle Floating Kerala Food & Spices -->
+        <div class="floating-food-bg" aria-hidden="true">
+            <span class="float-food-item food-1">🍛</span>
+            <span class="float-food-item food-2">🌶️</span>
+            <span class="float-food-item food-3">🌿</span>
+            <span class="float-food-item food-4">🥥</span>
+        </div>
+
+        <!-- D2C PERFORATED DISPATCH TICKET -->
+        <main class="dispatch-ticket">
+            <div class="ticket-notch-top"></div>
+            <div class="ticket-notch-bottom"></div>
+
+            <!-- LEFT SECTION: WARM WHITE DISPATCH PASS -->
+            <section class="ticket-main">
+                <div>
+                    <!-- Animated Checkmark + Title + Circular Ink Stamp -->
+                    <div class="ticket-hero">
+                        <div class="hero-left">
+                            <div class="medallion-wrap">
+                                <div class="rotating-gold-ring"></div>
+                                <svg class="checkmark-svg" viewBox="0 0 84 84" aria-hidden="true">
+                                    <circle class="checkmark-circle" cx="42" cy="42" r="38"></circle>
+                                    <path class="checkmark-tick" d="M26 43 L37 54 L59 31"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <span class="ticket-eyebrow">Naadan Box Dispatch Pass</span>
+                                <h1 class="ticket-title">Order Confirmed!</h1>
+                                <p class="ticket-sub">We're preparing your authentic Kerala flavours.</p>
+                            </div>
+                        </div>
+
+                        <!-- Circular Order Placed Ink Stamp -->
+                        <div class="order-stamp-seal">
+                            <i class="bi bi-patch-check-fill"></i>
+                            <span class="stamp-main">Order<br>Placed</span>
+                        </div>
+                    </div>
+
+                    <!-- Order ID + Copy -->
+                    <div class="reference-strip">
+                        <div>
+                            <span class="ref-label">Order Reference</span>
+                            <strong class="ref-id" id="orderIdText"><%= order.orderId %></strong>
+                        </div>
+                        <button type="button" class="btn-copy-id" id="btnCopyOrderId">
+                            <i class="bi bi-clipboard me-1"></i> Copy ID
+                        </button>
+                    </div>
+
+                    <!-- Date / Payment Meta -->
+                    <div class="meta-row">
+                        <div class="meta-cell">
+                            <small>Order Date</small>
+                            <strong><%= formatDate(order.createdAt) %></strong>
+                        </div>
+                        <div class="meta-cell">
+                            <small>Payment Method</small>
+                            <strong><%= order.paymentMethod %></strong>
+                        </div>
+                        <div class="meta-cell">
+                            <small>Payment Status</small>
+                            <strong><%= paymentStatus %></strong>
+                        </div>
+                    </div>
+
+                    <!-- Items Ordered -->
+                    <div class="section-kicker">
+                        <span>Items Ordered</span>
+                        <span>Qty: <%= totalQty %></span>
+                    </div>
+
+                    <div class="items-scroll-box">
+                        <% if (items.length === 0) { %>
+                            <p class="text-muted small py-2 mb-0">No order items are available.</p>
+                        <% } else { %>
+                            <% items.forEach((item) => { %>
+                                <div class="item-row">
+                                    <div>
+                                        <h3 class="item-name"><%= item.productName %></h3>
+                                        <p class="item-meta">
+                                            <%= item.variantName %> · Qty: <%= item.quantity %> · ₹<%= formatPrice(item.price) %> each
+                                        </p>
+                                    </div>
+                                    <div class="item-price">
+                                        ₹<%= formatPrice(item.itemTotal) %>
+                                    </div>
+                                </div>
+                            <% }) %>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Shipping Address -->
+                <div>
+                    <div class="section-kicker">
+                        <span>Delivering To</span>
+                    </div>
+                    <div class="address-strip">
+                        <strong><%= address.fullName || "Not available" %></strong>
+                        <% if (address.addressType) { %>
+                            <span class="address-type-pill"><%= address.addressType %></span>
+                        <% } %>
+                        <% if (address.phone) { %> · <%= address.phone %><% } %><br>
+                        <%= address.addressLine || "" %>,
+                        <%= [address.city, address.state].filter(Boolean).join(", ") %><%= address.pincode ? ` - ${address.pincode}` : "" %>
+                        <% if (address.landmark) { %> (<%= address.landmark %>)<% } %>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT TEAR-OFF STUB: DARK EMERALD & GOLD SHIMMER -->
+            <aside class="ticket-stub">
+                <div>
+                    <span class="stub-eyebrow">Naadan Box</span>
+                    <h2 class="stub-heading">Payment Receipt</h2>
+
+                    <div class="stub-ledger">
+                        <div class="stub-line">
+                            <span>Subtotal (Qty: <%= totalQty %>)</span>
+                            <strong>₹<%= formatPrice(order.subtotal) %></strong>
+                        </div>
+                        <div class="stub-line">
+                            <span>Product Discount</span>
+                            <strong class="gold-val">− ₹<%= formatPrice(order.productDiscount) %></strong>
+                        </div>
+                        <div class="stub-line">
+                            <span>Coupon Discount</span>
+                            <strong class="gold-val">− ₹<%= formatPrice(order.couponDiscount) %></strong>
+                        </div>
+                        <div class="stub-line">
+                            <span>Total Discount</span>
+                            <strong class="gold-val">− ₹<%= formatPrice(order.totalDiscount) %></strong>
+                        </div>
+                        <div class="stub-line">
+                            <span>Shipping Charge</span>
+                            <strong class="<%= isFreeShipping ? 'gold-val' : '' %>">
+                                <%= isFreeShipping ? "FREE" : `₹${formatPrice(order.shippingCharge)}` %>
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="stub-delivery">
+                        <span><i class="bi bi-truck"></i>Estimated Delivery</span>
+                        <strong><%= deliveryRange %></strong>
+                    </div>
+
+                    <div class="stub-total">
+                        <span>Final Amount</span>
+                        <strong>₹<%= formatPrice(order.finalAmount) %></strong>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="/orders/<%= encodeURIComponent(order.orderId) %>" class="btn-stub-primary">
+                        <i class="bi bi-receipt"></i>
+                        View Order Details
+                    </a>
+                    <a href="/" class="btn-stub-outline">
+                        <i class="bi bi-house"></i>
+                        Continue Shopping
+                    </a>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <%- include("partials/accountBlockedModal") %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/home.js"></script>
+    <script src="/js/accountStatus.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            // --- D2C EMERALD-GLASS NOTIFICATION ---
+            const noticeStack = document.getElementById("noticeStack");
+            const showNotice = (message, isError = false) => {
+                if (!noticeStack) return;
+                const notice = document.createElement("div");
+                notice.className = `naadan-notice ${isError ? "notice-error" : ""}`;
+                notice.innerHTML = `
+                    <div class="naadan-notice-icon"><i class="bi ${isError ? "bi-exclamation-circle-fill" : "bi-check2-circle"}"></i></div>
+                    <span class="naadan-notice-text"></span>
+                    <div class="naadan-notice-progress"></div>
+                `;
+                notice.querySelector(".naadan-notice-text").textContent = message;
+                noticeStack.appendChild(notice);
+                requestAnimationFrame(() => notice.classList.add("show"));
+                setTimeout(() => {
+                    notice.classList.remove("show");
+                    setTimeout(() => notice.remove(), 280);
+                }, 2600);
+            };
+
+            // --- COPY ORDER ID ---
+            const copyBtn = document.getElementById("btnCopyOrderId");
+            const orderIdText = document.getElementById("orderIdText");
+            copyBtn?.addEventListener("click", async () => {
+                const text = orderIdText?.textContent?.trim();
+                if (!text) return;
+                try {
+                    await navigator.clipboard.writeText(text);
+                    showNotice("Order ID copied to clipboard.");
+                } catch {
+                    showNotice("Unable to copy Order ID.", true);
+                }
+            });
+
+            // --- CELEBRATORY GOLD & CREAM CONFETTI BURST ---
+            const canvas = document.getElementById("celebrationCanvas");
+            const ctx = canvas?.getContext("2d");
+            if (!canvas || !ctx || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+            const resize = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            resize();
+            window.addEventListener("resize", resize);
+
+            const colors = ["#E5C158", "#FBF7EE", "#B8860B", "#8CE99A", "#FFFEFA"];
+            const particles = Array.from({ length: 64 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * 160,
+                w: 5 + Math.random() * 6,
+                h: 3 + Math.random() * 4,
+                vx: (Math.random() - 0.5) * 1.8,
+                vy: 1.9 + Math.random() * 2.4,
+                angle: Math.random() * Math.PI * 2,
+                spin: (Math.random() - 0.5) * 0.14,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: 0.95
+            }));
+
+            let frame = 0;
+            const animate = () => {
+                frame++;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                let activeCount = 0;
+                particles.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+                    if (frame > 95) p.alpha -= 0.012;
+
+                    if (p.alpha > 0 && p.y < canvas.height + 20) {
+                        activeCount++;
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    }
+                });
+
+                if (activeCount > 0) {
+                    requestAnimationFrame(animate);
+                } else {
+                    canvas.remove();
+                }
+            };
+
+            requestAnimationFrame(animate);
+        });
+    </script>
+
+</body>
+</html>

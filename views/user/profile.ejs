@@ -1829,7 +1829,7 @@ body.crop-modal-open {
 
                     <button
                         type="button"
-                        class="sidebar-item active"
+class="sidebar-item <%= activeTab === 'account' ? 'active' : '' %>"
                         data-tab="account"
                     >
 
@@ -1843,7 +1843,7 @@ body.crop-modal-open {
 
                     <button
                         type="button"
-                        class="sidebar-item"
+                        class="sidebar-item <%= activeTab === 'addresses' ? 'active' : '' %>"
                         data-tab="addresses"
                     >
 
@@ -1857,7 +1857,7 @@ body.crop-modal-open {
 
                     <button
                         type="button"
-                        class="sidebar-item"
+                        class="sidebar-item <%= activeTab === 'orders' ? 'active' : '' %>"
                         data-tab="orders"
                     >
 
@@ -1940,10 +1940,9 @@ body.crop-modal-open {
                      ========================================= -->
 
                 <div
-                    class="profile-section"
+                    class="profile-section <%= activeTab === 'account' ? '' : 'd-none' %>"
                     data-section="account"
                 >
-
                     <!-- =========================================
                          ACCOUNT STATS
                          ========================================= -->

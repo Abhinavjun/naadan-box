@@ -7,15 +7,16 @@
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
     <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
         :root {
             --brand-primary-green: #1B4D2E;
             --brand-hover-green: #133821;
             --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
             --background-cream: #FBF7EE;
             --card-background: #F8F3E6;
             --primary-text-dark: #222222;
@@ -23,7 +24,11 @@
             --border-divider-neutral: #E0DACF;
             --danger-validation-red: #DC3545;
             --input-bg-subtle: #FAF5EA;
+            --warm-white: #FFFEFA;
         }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
 
         body {
             background-color: var(--background-cream);
@@ -31,36 +36,33 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             margin: 0;
             padding: 0;
+            overflow-x: hidden;
         }
 
-        /* Navigation Header */
+        /* --- SHARED NAVIGATION HEADER --- */
         header {
             background-color: var(--background-cream);
             border-bottom: 1px solid var(--border-divider-neutral);
             position: sticky;
             top: 0;
-            z-index: 1000;
+            z-index: 1040;
         }
-
         .navbar-brand {
             font-weight: 800;
             color: var(--brand-primary-green) !important;
             letter-spacing: 0.5px;
         }
-
         .nav-link {
             color: var(--primary-text-dark) !important;
             font-weight: 500;
             font-size: 0.95rem;
             transition: color 0.2s ease;
         }
-
         .nav-link:hover,
         .nav-link.active {
             color: var(--brand-primary-green) !important;
             font-weight: 700;
         }
-
         .nav-icon-link {
             color: var(--primary-text-dark);
             font-size: 1.1rem;
@@ -68,11 +70,7 @@
             position: relative;
             transition: color 0.2s ease;
         }
-
-        .nav-icon-link:hover {
-            color: var(--brand-primary-green);
-        }
-
+        .nav-icon-link:hover { color: var(--brand-primary-green); }
         .cart-badge {
             position: absolute;
             top: -6px;
@@ -89,362 +87,597 @@
             justify-content: center;
         }
 
-        .btn-nav-login {
-            background-color: var(--brand-primary-green);
-            color: #ffffff;
-            font-weight: 600;
-            padding: 0.4rem 1.2rem;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            text-decoration: none;
-            transition: background-color 0.2s ease;
-        }
-
-        .btn-nav-login:hover {
-            background-color: var(--brand-hover-green);
-            color: #ffffff;
-        }
-
-        /* Hero Section */
-        .hero-section {
+        /* --- BOLD D2C HERO STAGE (CATEGORIES ABOVE THE FOLD) --- */
+        .d2c-hero-stage {
             position: relative;
-            min-height: 420px;
+            min-height: calc(100vh - 68px);
             display: flex;
             align-items: center;
-            padding: 4rem 1rem;
-            background-color: var(--background-cream);
-            overflow: hidden;
-        }
-
-        .hero-section::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background-image: url("/images/home/hero.png");
-            background-size: cover;
-            background-position: center;
-            opacity: 0.70;
-            -webkit-mask-image: linear-gradient(
-                to bottom,
-                transparent 0%,
-                black 10%,
-                black 88%,
-                transparent 100%
-            );
-            mask-image: linear-gradient(
-                to bottom,
-                transparent 0%,
-                black 10%,
-                black 88%,
-                transparent 100%
-            );
-        }
-
-        .hero-section::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(
-                90deg,
-                rgba(251, 247, 238, 0.92) 0%,
-                rgba(251, 247, 238, 0.70) 38%,
-                rgba(251, 247, 238, 0.15) 72%,
-                rgba(251, 247, 238, 0) 100%
-            );
-        }
-
-        .hero-section .container {
-            position: relative;
-            z-index: 1;
-        }
-
-        .hero-content {
-            max-width: 570px;
-        }
-
-        .hero-title {
-            color: var(--brand-primary-green);
-            font-weight: 800;
-            font-size: clamp(2.5rem, 4.5vw, 3.8rem);
-            line-height: 1.08;
-            letter-spacing: -1px;
-        }
-
-        .hero-description {
-            max-width: 500px;
-            color: var(--muted-text);
-            font-size: 1rem;
-            line-height: 1.7;
-        }
-
-        .btn-brand-primary {
+            padding: 3rem 0;
             background-color: var(--brand-primary-green);
-            color: #ffffff;
-            font-weight: 700;
-            padding: 0.75rem 1.75rem;
-            border-radius: 8px;
-            border: none;
-            text-decoration: none;
-            display: inline-block;
-            transition: background-color 0.2s ease, transform 0.2s ease;
-        }
-
-        .btn-brand-primary:hover {
-            background-color: var(--brand-hover-green);
-            color: #ffffff;
-            transform: translateY(-1px);
-        }
-
-        /* Section Headings */
-      .section-title {
-    font-weight: 800;
-    color: var(--brand-primary-green);
-    font-size: 2rem;
-    line-height: 1.2;
-    letter-spacing: -0.5px;
-    position: relative;
-    display: inline-block;
-}
-
-.section-title::after {
-    content: '';
-    display: block;
-    width: 42px;
-    height: 3px;
-    background-color: var(--brand-gold);
-    margin: 0.45rem auto 0;
-    border-radius: 2px;
-}
-
-        /* Category Cards */
-        .category-card {
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
             overflow: hidden;
-            border-radius: 14px;
-            background-color: var(--card-background);
-            border: 1px solid var(--border-divider-neutral);
-            text-align: left;
-            height: 100%;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        .category-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 24px rgba(27, 77, 46, 0.08);
+        /* Floating 4-Point Gold Sparkles */
+        .hero-sparkle {
+            position: absolute;
+            color: var(--brand-gold-soft);
+            pointer-events: none;
+            z-index: 1;
+            animation: sparkleFloat 4.5s ease-in-out infinite;
+        }
+        .sparkle-1 { top: 14%; left: 46%; font-size: 28px; animation-delay: 0s; }
+        .sparkle-2 { bottom: 18%; left: 38%; font-size: 20px; animation-delay: 1.4s; }
+        .sparkle-3 { top: 20%; right: 6%; font-size: 24px; animation-delay: 2.2s; }
+
+        @keyframes sparkleFloat {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; }
+            50% { transform: scale(1.25) rotate(18deg); opacity: 0.45; }
         }
 
- .category-card img {
-    width: 100%;
-    height: 250px;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.3s ease;
-
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        black 12%,
-        black 82%,
-        transparent 100%
-    );
-
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        black 12%,
-        black 82%,
-        transparent 100%
-    );
-}
-
-        .category-card:hover img {
-            transform: scale(1.02);
+        .hero-stage-container {
+            position: relative;
+            z-index: 2;
         }
 
-        .category-info {
-            padding: 1.15rem 1.25rem 1.25rem;
+        /* Left Side: Bold Stacked Typography */
+        .hero-offer-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(229, 193, 88, 0.14);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
         }
 
-        .category-info h4 {
+        .hero-mega-title {
+            font-size: clamp(2.6rem, 4.8vw, 4.2rem);
+            font-weight: 900;
+            line-height: 0.98;
+            letter-spacing: -1.8px;
+            text-transform: uppercase;
+            color: #ffffff;
+            margin: 0 0 18px;
+        }
+        .hero-mega-title .gold-line {
+            color: var(--brand-gold-soft);
+            display: block;
+        }
+
+        .hero-subcopy {
+            color: rgba(251, 247, 238, 0.82);
+            font-size: 1rem;
+            line-height: 1.65;
+            max-width: 440px;
+            margin-bottom: 26px;
+        }
+
+        .hero-cta-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .btn-hero-cream {
+            position: relative;
+            overflow: hidden;
+            background: var(--background-cream);
             color: var(--brand-primary-green);
-            font-size: 1.2rem;
-            font-weight: 700;
-            margin-bottom: 0.35rem;
-        }
-
-        .category-info p {
-            color: var(--muted-text);
-            font-size: 0.88rem;
-            line-height: 1.5;
-            margin-bottom: 0.75rem;
-        }
-
-        .category-link {
-            color: var(--brand-primary-green);
-            font-size: 0.9rem;
-            font-weight: 700;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            padding: 15px 30px;
+            border-radius: 10px;
             text-decoration: none;
             display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
-            transition: color 0.2s ease, gap 0.2s ease;
+            gap: 9px;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+            transition: transform 0.22s ease, background-color 0.22s ease;
+        }
+        .btn-hero-cream:hover {
+            background: #ffffff;
+            color: var(--brand-primary-green);
+            transform: translateY(-2px);
         }
 
-        .category-link:hover {
-            color: var(--brand-hover-green);
-            gap: 0.5rem;
+        .hero-choose-hint {
+            color: rgba(251, 247, 238, 0.72);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .hero-choose-hint i {
+            color: var(--brand-gold-soft);
+            animation: nudgeRight 1.8s ease-in-out infinite;
+        }
+        @keyframes nudgeRight {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
         }
 
-        /* Features Section */
-        .feature-icon-wrapper {
+        /* Right Side: Tilted Floating Category Showcase Cards */
+        .hero-category-stage {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            align-items: center;
+            padding: 10px 6px;
+        }
+
+        .hero-cat-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.45);
+            border-radius: 20px;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.28);
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease, border-color 0.3s ease;
+        }
+        .hero-cat-card:nth-child(odd) {
+            transform: rotate(-2.5deg) translateY(8px);
+        }
+        .hero-cat-card:nth-child(even) {
+            transform: rotate(2.5deg) translateY(-10px);
+        }
+        .hero-cat-card:hover {
+            transform: rotate(0deg) translateY(-10px) scale(1.03) !important;
+            border-color: var(--brand-gold-soft);
+            box-shadow: 0 30px 65px rgba(0, 0, 0, 0.38);
+            z-index: 5;
+            color: inherit;
+        }
+
+        .hero-cat-img-wrap {
+            position: relative;
+            width: 100%;
+            height: 230px;
+            background: var(--card-background);
+            overflow: hidden;
+        }
+        .hero-cat-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.6s ease;
+        }
+        .hero-cat-card:hover .hero-cat-img-wrap img {
+            transform: scale(1.07);
+        }
+
+        .hero-cat-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(27, 77, 46, 0.9);
+            color: var(--brand-gold-soft);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 99px;
+            backdrop-filter: blur(6px);
+        }
+
+        .hero-cat-body {
+            padding: 16px 18px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .hero-cat-name {
+            color: var(--brand-primary-green);
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: -0.3px;
+            margin: 0;
+        }
+        .hero-cat-desc {
+            color: var(--muted-text);
+            font-size: 0.8rem;
+            line-height: 1.45;
+            margin: 0 0 6px;
+        }
+        .hero-cat-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border-divider-neutral);
+            color: var(--brand-primary-green);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .hero-cat-arrow {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--brand-primary-green);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: transform 0.25s ease, background-color 0.25s ease;
+        }
+        .hero-cat-card:hover .hero-cat-arrow {
+            background: var(--brand-gold);
+            transform: translateX(3px);
+        }
+
+        /* --- D2C VALUE FEATURES SECTION (CREAM GRID + TACTILE CARDS) --- */
+        .d2c-features-section {
+            position: relative;
+            padding: 4.5rem 0;
+            background-color: var(--background-cream);
+            background-image:
+                linear-gradient(rgba(27, 77, 46, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(27, 77, 46, 0.04) 1px, transparent 1px);
+            background-size: 48px 48px;
+            border-bottom: 1px solid var(--border-divider-neutral);
+        }
+
+        .d2c-section-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(27, 77, 46, 0.08);
+            border: 1px solid rgba(27, 77, 46, 0.16);
+            color: var(--brand-primary-green);
+            padding: 5px 14px;
+            border-radius: 99px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .d2c-section-heading {
+            font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+            color: var(--brand-primary-green);
+            line-height: 1.05;
+            margin: 0;
+        }
+        .d2c-section-heading span {
+            color: var(--brand-gold);
+        }
+
+        .d2c-feature-card {
+            position: relative;
+            height: 100%;
+            background: var(--warm-white);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 18px;
+            padding: 24px 22px;
+            text-align: left;
+            box-shadow: 0 12px 30px rgba(27, 77, 46, 0.05);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .d2c-feature-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--brand-primary-green);
+            box-shadow: 0 18px 38px rgba(27, 77, 46, 0.1);
+        }
+
+        .feature-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .feature-icon-badge {
             width: 48px;
             height: 48px;
-            border-radius: 50%;
-            background-color: #E8F3EC;
-            color: var(--brand-primary-green);
+            border-radius: 12px;
+            background: var(--brand-primary-green);
+            color: var(--brand-gold-soft);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 1.25rem;
-            margin-bottom: 0.75rem;
+            box-shadow: 0 8px 18px rgba(27, 77, 46, 0.18);
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+        .d2c-feature-card:hover .feature-icon-badge {
+            transform: rotate(-6deg) scale(1.06);
+            background: var(--brand-hover-green);
+        }
+        .feature-num {
+            font-size: 11px;
+            font-weight: 900;
+            color: var(--brand-gold);
+            letter-spacing: 1.5px;
         }
 
-        /* Testimonial Cards */
-        .testimonial-card {
-            background-color: var(--card-background);
-            border-radius: 12px;
-            padding: 1.75rem 1.5rem;
-            border: 1px solid var(--border-divider-neutral);
+        .d2c-feature-card h6 {
+            color: var(--brand-primary-green);
+            font-size: 1rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.2px;
+            margin-bottom: 8px;
+        }
+        .d2c-feature-card p {
+            color: var(--muted-text);
+            font-size: 0.86rem;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* --- D2C TESTIMONIALS STAGE (FOREST GREEN GRID + TILTED CARDS) --- */
+        .d2c-reviews-stage {
+            position: relative;
+            padding: 5rem 0;
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
+            overflow: hidden;
+        }
+
+        .reviews-sparkle-1 { top: 12%; left: 8%; font-size: 24px; animation-delay: 0.4s; }
+        .reviews-sparkle-2 { bottom: 14%; right: 7%; font-size: 28px; animation-delay: 1.8s; }
+
+        .d2c-reviews-heading {
+            font-size: clamp(2rem, 3.6vw, 3rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -1.2px;
+            color: #ffffff;
+            line-height: 1.02;
+            margin: 0 0 10px;
+        }
+        .d2c-reviews-heading span {
+            color: var(--brand-gold-soft);
+        }
+        .d2c-reviews-sub {
+            color: rgba(251, 247, 238, 0.78);
+            font-size: 0.95rem;
+            margin: 0;
+        }
+
+        .d2c-review-card {
+            position: relative;
             height: 100%;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.45);
+            border-radius: 20px;
+            padding: 28px 24px 24px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            text-align: left;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.24);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+        }
+        .review-col:nth-child(1) .d2c-review-card { transform: rotate(-1.5deg); }
+        .review-col:nth-child(2) .d2c-review-card { transform: translateY(-6px); }
+        .review-col:nth-child(3) .d2c-review-card { transform: rotate(1.5deg); }
+
+        .d2c-review-card:hover {
+            transform: rotate(0deg) translateY(-10px) scale(1.02) !important;
+            border-color: var(--brand-gold-soft);
+            box-shadow: 0 28px 60px rgba(0, 0, 0, 0.34);
+            z-index: 4;
         }
 
+        .review-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
         .star-rating {
             color: var(--brand-gold);
             font-size: 0.9rem;
+            letter-spacing: 2px;
+        }
+        .verified-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(27, 77, 46, 0.08);
+            color: var(--brand-primary-green);
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 4px 9px;
+            border-radius: 99px;
         }
 
-        /* Footer */
+        .review-quote-text {
+            color: #2C2C2C;
+            font-size: 0.96rem;
+            font-weight: 500;
+            line-height: 1.7;
+            margin-bottom: 22px;
+        }
+
+        .review-author-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border-divider-neutral);
+        }
+        .author-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--brand-primary-green);
+            color: var(--brand-gold-soft);
+            font-size: 13px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .author-name {
+            color: var(--brand-primary-green);
+            font-size: 0.95rem;
+            font-weight: 800;
+            margin: 0;
+        }
+        .author-role {
+            color: var(--muted-text);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* --- FOOTER --- */
         footer {
             background-color: var(--card-background);
             border-top: 1px solid var(--border-divider-neutral);
             font-size: 0.85rem;
         }
+        footer a { color: var(--primary-text-dark); text-decoration: none; transition: color 0.2s ease; }
+        footer a:hover { color: var(--brand-primary-green); }
+        .footer-heading { font-weight: 700; font-size: 0.85rem; color: var(--primary-text-dark); margin-bottom: 0.75rem; }
 
-        footer a {
+        /* --- TOP-CENTER LUXURY NOTIFICATION --- */
+        .naadan-notice-stack {
+            position: fixed;
+            top: 84px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1090;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: min(92vw, 420px);
+            pointer-events: none;
+        }
+        .naadan-notice {
+            pointer-events: auto;
+            width: 100%;
+            background: rgba(255, 254, 250, 0.96);
+            backdrop-filter: blur(14px);
             color: var(--primary-text-dark);
-            text-decoration: none;
-            transition: color 0.2s ease;
+            border: 1px solid #D8CDAE;
+            border-radius: 14px;
+            padding: 13px 16px;
+            box-shadow: 0 18px 42px rgba(27, 77, 46, 0.14);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(-14px) scale(0.98);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
-
-        footer a:hover {
-            color: var(--brand-primary-green);
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice-icon {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(27, 77, 46, 0.09); color: var(--brand-primary-green);
+            display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
         }
+        .naadan-notice-text { font-size: 13px; font-weight: 600; color: var(--primary-text-dark); }
 
-        .footer-heading {
-            font-weight: 700;
-            font-size: 0.85rem;
-            color: var(--primary-text-dark);
-            margin-bottom: 0.75rem;
-        }
-
-        /* Logout Popups */
+        /* --- 5-STAR BOUTIQUE LOGOUT POPUPS --- */
         .logout-popup-overlay {
             position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
+            inset: 0 !important;
             width: 100vw !important;
             height: 100vh !important;
-            background: rgba(0, 0, 0, .45) !important;
+            background: rgba(15, 25, 20, 0.55) !important;
+            backdrop-filter: blur(4px);
             display: none !important;
             z-index: 9999 !important;
         }
-
-        .logout-popup-overlay.show {
-            display: block !important;
-        }
-
+        .logout-popup-overlay.show { display: block !important; }
         .logout-popup-card {
             position: fixed !important;
             top: 50% !important;
             left: 50% !important;
-            width: 360px;
+            width: 380px;
             max-width: calc(100vw - 32px);
             margin: 0 !important;
-            padding: 1.5rem;
-            background: #ffffff;
+            padding: 0 1.75rem 1.75rem;
+            background: var(--warm-white);
             border: 1px solid var(--border-divider-neutral);
-            border-radius: 14px;
+            border-radius: 16px;
             text-align: center;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+            box-shadow: 0 28px 70px rgba(27, 77, 46, 0.22);
             transform: translate(-50%, -50%) !important;
+            overflow: hidden;
         }
-
+        .logout-popup-card::before {
+            content: "";
+            display: block;
+            width: 56px;
+            height: 3px;
+            background: var(--brand-gold);
+            margin: 0 auto 1.5rem;
+            border-radius: 0 0 6px 6px;
+        }
         .logout-popup-icon {
-            width: 48px;
-            height: 48px;
-            margin: 0 auto 1rem;
-            border-radius: 50%;
-            background: #E8F3EC;
-            color: var(--brand-primary-green);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.3rem;
+            width: 58px; height: 58px; margin: 0 auto 1rem; border-radius: 50%;
+            background: var(--card-background); border: 1px solid var(--border-divider-neutral);
+            color: var(--brand-primary-green); display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
         }
-
-        .logout-popup-title {
-            color: var(--primary-text-dark);
-            font-weight: 700;
-            margin-bottom: .5rem;
-        }
-
-        .logout-popup-text {
-            color: var(--muted-text);
-            font-size: .9rem;
-            margin-bottom: 1.25rem;
-        }
-
-        .logout-popup-actions {
-            display: flex;
-            justify-content: center;
-            gap: .75rem;
-        }
-
+        .logout-popup-title { color: var(--brand-primary-green); font-weight: 800; margin-bottom: 0.45rem; }
+        .logout-popup-text { color: var(--muted-text); font-size: 0.9rem; margin-bottom: 1.4rem; }
+        .logout-popup-actions { display: flex; justify-content: center; gap: 0.75rem; }
         .logout-cancel-btn {
-            background: transparent;
-            color: var(--primary-text-dark);
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 8px;
-            padding: .55rem 1.25rem;
-            font-weight: 600;
+            background: transparent; color: var(--primary-text-dark);
+            border: 1px solid var(--border-divider-neutral); border-radius: 8px;
+            padding: 0.6rem 1.35rem; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px;
         }
-
-        .logout-cancel-btn:hover {
-            border-color: var(--brand-primary-green);
-            color: var(--brand-primary-green);
-        }
-
+        .logout-cancel-btn:hover { border-color: var(--brand-primary-green); color: var(--brand-primary-green); }
         .logout-confirm-btn {
-            background: var(--brand-primary-green);
-            color: #ffffff;
-            border: none;
-            border-radius: 8px;
-            padding: .55rem 1.25rem;
-            font-weight: 600;
+            background: var(--brand-primary-green); color: #ffffff; border: none; border-radius: 8px;
+            padding: 0.6rem 1.45rem; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px;
         }
+        .logout-confirm-btn:hover { background: var(--brand-hover-green); }
+        .logout-confirm-btn:disabled, .logout-cancel-btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
-        .logout-confirm-btn:hover {
-            background: var(--brand-hover-green);
+        /* --- RESPONSIVE --- */
+        @media (max-width: 991.98px) {
+            .d2c-hero-stage { min-height: auto; padding: 3rem 0; }
+            .hero-cat-card:nth-child(odd),
+            .hero-cat-card:nth-child(even),
+            .review-col:nth-child(1) .d2c-review-card,
+            .review-col:nth-child(2) .d2c-review-card,
+            .review-col:nth-child(3) .d2c-review-card { transform: none; }
         }
-
-        .logout-confirm-btn:disabled,
-        .logout-cancel-btn:disabled {
-            opacity: .7;
-            cursor: not-allowed;
+        @media (max-width: 576px) {
+            .hero-category-stage { grid-template-columns: 1fr; }
+            .hero-cat-img-wrap { height: 200px; }
+            .hero-sparkle { display: none; }
+            .d2c-features-section, .d2c-reviews-stage { padding: 3.25rem 0; }
+            .naadan-notice-stack { top: 72px; }
         }
     </style>
 </head>
@@ -452,370 +685,315 @@
 <body>
 
     <!-- Header Navigation -->
-   <%- include("partials/userHeader") %>
-   
-   
-   
+    <%- include("partials/userHeader") %>
+
+    <!-- Top-Center Luxury Notification Stack -->
+    <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <%
+        // Supports both Cloudinary images and old local image paths.
+        const getCategoryImageUrl = (image) => {
+            if (!image) return null;
+
+            if (typeof image === "object" && !Array.isArray(image)) {
+                if (
+                    typeof image.url === "string" &&
+                    image.url.trim().startsWith("https://res.cloudinary.com/")
+                ) {
+                    return image.url.trim();
+                }
+                return null;
+            }
+
+            if (typeof image === "string") {
+                const imagePath = image.trim();
+                if (!imagePath) return null;
+
+                if (
+                    imagePath.startsWith("http://") ||
+                    imagePath.startsWith("https://") ||
+                    imagePath.startsWith("/")
+                ) {
+                    return imagePath;
+                }
+                return `/${imagePath}`;
+            }
+
+            return null;
+        };
+    %>
 
     <!-- Main Content Body -->
     <main>
 
-        <!-- Hero Section -->
-        <section class="hero-section">
-            <div class="container">
-                <div class="row align-items-center">
+        <!-- BOLD D2C HERO STAGE + INSTANT CATEGORY SELECTION -->
+        <section class="d2c-hero-stage">
+            <span class="hero-sparkle sparkle-1" aria-hidden="true">✦</span>
+            <span class="hero-sparkle sparkle-2" aria-hidden="true">✦</span>
+            <span class="hero-sparkle sparkle-3" aria-hidden="true">✦</span>
 
-                    <div class="col-12 col-lg-7">
-                        <div class="hero-content">
+            <div class="container hero-stage-container">
+                <div class="row g-5 align-items-center">
 
-                            <h1 class="hero-title mb-3">
-                                Authentic Kerala Curry Kits
-                            </h1>
+                    <!-- Left: Bold Punchy Headline -->
+                    <div class="col-12 col-lg-5">
+                        <span class="hero-offer-pill">
+                            <i class="bi bi-stars"></i> Free Shipping on Orders ₹500+
+                        </span>
 
-                            <p class="hero-description mb-4">
-                                Authentic taste. Effortless cooking.
-                            </p>
+                        <h1 class="hero-mega-title">
+                            100% Kerala.
+                            <span class="gold-line">Zero Preservatives.</span>
+                            Ready in 15 Mins.
+                        </h1>
 
-                            <a href="/products" class="btn-brand-primary">
-                                Shop Now
+                        <p class="hero-subcopy">
+                            Authentic Kerala curry kits crafted in small batches. Pick your collection right here and bring home the taste of God's Own Country.
+                        </p>
+
+                        <div class="hero-cta-row">
+                            <a href="/products" class="btn-hero-cream">
+                                Shop All Kits <i class="bi bi-arrow-right"></i>
                             </a>
-
+                            <span class="hero-choose-hint d-none d-lg-inline-flex">
+                                Or pick a category <i class="bi bi-arrow-right"></i>
+                            </span>
                         </div>
+                    </div>
+
+                    <!-- Right: Floating Tilted Category Cards -->
+                    <div class="col-12 col-lg-7">
+                        <% if (categories && categories.length > 0) { %>
+                            <div class="hero-category-stage">
+                                <% categories.forEach((category) => { %>
+                                    <a
+                                        href="<%= category.slug === 'veg'
+                                            ? '/veg'
+                                            : category.slug === 'non-veg'
+                                                ? '/non-veg'
+                                                : '/products' %>"
+                                        class="hero-cat-card"
+                                    >
+                                        <div class="hero-cat-img-wrap">
+                                            <span class="hero-cat-badge">Collection</span>
+                                            <% const categoryImageUrl = getCategoryImageUrl(category.image); %>
+                                            <% if (categoryImageUrl) { %>
+                                                <img
+                                                    src="<%= categoryImageUrl %>"
+                                                    alt="<%= category.name %>"
+                                                    loading="eager"
+                                                >
+                                            <% } else { %>
+                                                <div class="d-flex align-items-center justify-content-center h-100">
+                                                    <i class="bi bi-image text-muted fs-1"></i>
+                                                </div>
+                                            <% } %>
+                                        </div>
+
+                                        <div class="hero-cat-body">
+                                            <h2 class="hero-cat-name"><%= category.name %></h2>
+                                            <p class="hero-cat-desc">
+                                                Authentic Kerala <%= category.name %> ready-to-cook curry kits.
+                                            </p>
+                                            <div class="hero-cat-action">
+                                                <span>Explore <%= category.name %></span>
+                                                <span class="hero-cat-arrow"><i class="bi bi-arrow-right"></i></span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                <% }) %>
+                            </div>
+                        <% } else { %>
+                            <div class="text-center text-white-50 p-4 border rounded-4" style="border-color: rgba(251,247,238,0.2) !important;">
+                                Categories are currently unavailable. Please check back soon.
+                            </div>
+                        <% } %>
                     </div>
 
                 </div>
             </div>
         </section>
 
-        <!-- Shop By Category Section -->
-        <section class="py-5">
+        <!-- BOLD D2C VALUE FEATURES SECTION -->
+        <section class="d2c-features-section">
             <div class="container">
-
-                <div class="text-center mb-4">
-                    <h2 class="section-title mb-0">
-                        Shop By Category
+                <div class="text-center mb-5">
+                    <span class="d2c-section-pill">
+                        <i class="bi bi-stars"></i> The Naadan Box Standard
+                    </span>
+                    <h2 class="d2c-section-heading">
+                        Why Kitchens Choose <span>Naadan Box</span>
                     </h2>
                 </div>
 
                 <div class="row g-4">
-
-                    <div class="col-12 col-md-6">
-                        <div class="category-card">
-
-                            <img
-                                src="/images/home/veg-curry-kits.png"
-                                alt="Veg Curry Kits"
-                            >
-
-                            <div class="category-info">
-
-                                <h4>Veg Curry Kits</h4>
-
-                                <p>
-                                    Traditional Kerala favourites, ready to cook at home.
-                                </p>
-
-                                <a href="/veg" class="category-link">
-                                    Explore Veg
-                                    <i class="bi bi-arrow-right"></i>
-                                </a>
-
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <div class="d2c-feature-card">
+                            <div class="feature-card-top">
+                                <div class="feature-icon-badge"><i class="bi bi-flower1"></i></div>
+                                <span class="feature-num">01</span>
                             </div>
-
+                            <h6>100% Authentic Recipes</h6>
+                            <p>Handcrafted traditional spice mixes for true Kerala taste.</p>
                         </div>
                     </div>
 
-                    <div class="col-12 col-md-6">
-                        <div class="category-card">
-
-                            <img
-                                src="/images/home/non-veg-curry-kits.png"
-                                alt="Non-Veg Curry Kits"
-                            >
-
-                            <div class="category-info">
-
-                                <h4>Non-Veg Curry Kits</h4>
-
-                                <p>
-                                    Authentic chicken, beef and fish flavours made easy.
-                                </p>
-
-                                <a href="/non-veg" class="category-link">
-                                    Explore Non-Veg
-                                    <i class="bi bi-arrow-right"></i>
-                                </a>
-
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <div class="d2c-feature-card">
+                            <div class="feature-card-top">
+                                <div class="feature-icon-badge"><i class="bi bi-patch-check-fill"></i></div>
+                                <span class="feature-num">02</span>
                             </div>
-
+                            <h6>Premium Ingredients</h6>
+                            <p>Sourced directly from farmers across God's Own Country.</p>
                         </div>
                     </div>
 
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <div class="d2c-feature-card">
+                            <div class="feature-card-top">
+                                <div class="feature-icon-badge"><i class="bi bi-clock-fill"></i></div>
+                                <span class="feature-num">03</span>
+                            </div>
+                            <h6>Ready to Cook</h6>
+                            <p>Save time without compromising on quality or authentic flavour.</p>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <div class="d2c-feature-card">
+                            <div class="feature-card-top">
+                                <div class="feature-icon-badge"><i class="bi bi-truck"></i></div>
+                                <span class="feature-num">04</span>
+                            </div>
+                            <h6>Fast & Secure Delivery</h6>
+                            <p>Sealed with care and delivered fresh to your doorstep.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- Value Features Bar -->
-        <section
-            class="py-4 border-top border-bottom"
-            style="border-color: var(--border-divider-neutral) !important; background-color: var(--background-cream);"
-        >
-            <div class="container">
+        <!-- BOLD D2C TESTIMONIALS STAGE (MATCHES HERO FOREST GREEN GRID) -->
+        <section class="d2c-reviews-stage">
+            <span class="hero-sparkle reviews-sparkle-1" aria-hidden="true">✦</span>
+            <span class="hero-sparkle reviews-sparkle-2" aria-hidden="true">✦</span>
 
-                <div class="row text-center g-4">
-
-                    <div class="col-6 col-md-3">
-
-                        <div class="feature-icon-wrapper">
-                            <i class="bi bi-flower1"></i>
-                        </div>
-
-                        <h6 class="fw-bold mb-1">
-                            100% Authentic Recipes
-                        </h6>
-
-                        <p class="text-muted small mb-0">
-                            Handcrafted traditional spice mixes for true taste.
-                        </p>
-
-                    </div>
-
-                    <div class="col-6 col-md-3">
-
-                        <div class="feature-icon-wrapper">
-                            <i class="bi bi-leaf"></i>
-                        </div>
-
-                        <h6 class="fw-bold mb-1">
-                            Premium Ingredients
-                        </h6>
-
-                        <p class="text-muted small mb-0">
-                            Sourced directly from farmers across God's Own Country.
-                        </p>
-
-                    </div>
-
-                    <div class="col-6 col-md-3">
-
-                        <div class="feature-icon-wrapper">
-                            <i class="bi bi-clock"></i>
-                        </div>
-
-                        <h6 class="fw-bold mb-1">
-                            Ready to Cook
-                        </h6>
-
-                        <p class="text-muted small mb-0">
-                            Save time without compromising on quality or taste.
-                        </p>
-
-                    </div>
-
-                    <div class="col-6 col-md-3">
-
-                        <div class="feature-icon-wrapper">
-                            <i class="bi bi-truck"></i>
-                        </div>
-
-                        <h6 class="fw-bold mb-1">
-                            Fast & Secure Delivery
-                        </h6>
-
-                        <p class="text-muted small mb-0">
-                            Sealed with care and delivered fresh to your doorstep.
-                        </p>
-
-                    </div>
-
+            <div class="container position-relative" style="z-index: 2;">
+                <div class="text-center mb-5">
+                    <span class="hero-offer-pill">
+                        <i class="bi bi-chat-heart-fill"></i> Community Reviews
+                    </span>
+                    <h2 class="d2c-reviews-heading">
+                        What Our <span>Chefs At Home</span> Say
+                    </h2>
+                    <p class="d2c-reviews-sub">Real experiences from our growing community</p>
                 </div>
-            </div>
-        </section>
 
-        <!-- Testimonials Section -->
-        <section class="py-5">
-            <div class="container text-center">
-
-                <h2 class="section-title mb-2">
-                    What Our Chefs At Home Say
-                </h2>
-
-                <p class="text-muted small mb-4">
-                    Real experiences from our growing community
-                </p>
-
-                <div class="row g-4">
-
-                    <div class="col-12 col-md-4">
-
-                        <div class="testimonial-card text-center">
-
-                            <div class="star-rating mb-3">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                            </div>
-
-                            <p class="small text-muted mb-4">
-                                "Perfect for busy weeknights! The flavors are spot on. It literally tastes like home."
-                            </p>
-
+                <div class="row g-4 align-items-stretch">
+                    <div class="col-12 col-md-4 review-col">
+                        <div class="d2c-review-card">
                             <div>
-                                <h6 class="fw-bold mb-0">
-                                    Renuka M.
-                                </h6>
-
-                                <span class="text-muted fs-7">
-                                    Verified Customer
-                                </span>
+                                <div class="review-top-row">
+                                    <div class="star-rating">
+                                        <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                                    </div>
+                                    <span class="verified-chip"><i class="bi bi-check-circle-fill"></i> Verified</span>
+                                </div>
+                                <p class="review-quote-text">
+                                    "Perfect for busy weeknights! The flavors are spot on. It literally tastes like home."
+                                </p>
                             </div>
-
+                            <div class="review-author-row">
+                                <div class="author-avatar">RM</div>
+                                <div>
+                                    <h6 class="author-name">Renuka M.</h6>
+                                    <span class="author-role">Verified Customer</span>
+                                </div>
+                            </div>
                         </div>
-
                     </div>
 
-                    <div class="col-12 col-md-4">
-
-                        <div class="testimonial-card text-center">
-
-                            <div class="star-rating mb-3">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                            </div>
-
-                            <p class="small text-muted mb-4">
-                                "Finally, authentic Kerala curry at home without the hassle of hunting for spices!"
-                            </p>
-
+                    <div class="col-12 col-md-4 review-col">
+                        <div class="d2c-review-card">
                             <div>
-                                <h6 class="fw-bold mb-0">
-                                    Lakshmi P.
-                                </h6>
-
-                                <span class="text-muted fs-7">
-                                    Verified Customer
-                                </span>
+                                <div class="review-top-row">
+                                    <div class="star-rating">
+                                        <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                                    </div>
+                                    <span class="verified-chip"><i class="bi bi-check-circle-fill"></i> Verified</span>
+                                </div>
+                                <p class="review-quote-text">
+                                    "Finally, authentic Kerala curry at home without the hassle of hunting for spices!"
+                                </p>
                             </div>
-
+                            <div class="review-author-row">
+                                <div class="author-avatar">LP</div>
+                                <div>
+                                    <h6 class="author-name">Lakshmi P.</h6>
+                                    <span class="author-role">Verified Customer</span>
+                                </div>
+                            </div>
                         </div>
-
                     </div>
 
-                    <div class="col-12 col-md-4">
-
-                        <div class="testimonial-card text-center">
-
-                            <div class="star-rating mb-3">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                            </div>
-
-                            <p class="small text-muted mb-4">
-                                "High-quality packaging and even better taste. The instructions are so easy to follow!"
-                            </p>
-
+                    <div class="col-12 col-md-4 review-col">
+                        <div class="d2c-review-card">
                             <div>
-                                <h6 class="fw-bold mb-0">
-                                    Arjun K.
-                                </h6>
-
-                                <span class="text-muted fs-7">
-                                    Verified Customer
-                                </span>
+                                <div class="review-top-row">
+                                    <div class="star-rating">
+                                        <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                                    </div>
+                                    <span class="verified-chip"><i class="bi bi-check-circle-fill"></i> Verified</span>
+                                </div>
+                                <p class="review-quote-text">
+                                    "High-quality packaging and even better taste. The instructions are so easy to follow!"
+                                </p>
                             </div>
-
+                            <div class="review-author-row">
+                                <div class="author-avatar">AK</div>
+                                <div>
+                                    <h6 class="author-name">Arjun K.</h6>
+                                    <span class="author-role">Verified Customer</span>
+                                </div>
+                            </div>
                         </div>
-
                     </div>
-
                 </div>
             </div>
         </section>
 
     </main>
 
-<%- include("partials/userFooter") %>
+    <%- include("partials/userFooter") %>
 
     <!-- Logout Confirmation Popup -->
     <div id="logoutConfirmModal" class="logout-popup-overlay">
-
         <div class="logout-popup-card">
-
             <div class="logout-popup-icon">
                 <i class="bi bi-box-arrow-right"></i>
             </div>
-
-            <h5 class="logout-popup-title">
-                Logout?
-            </h5>
-
-            <p class="logout-popup-text">
-                Are you sure you want to logout from your account?
-            </p>
-
+            <h5 class="logout-popup-title">Logout?</h5>
+            <p class="logout-popup-text">Are you sure you want to logout from your account?</p>
             <div class="logout-popup-actions">
-
-                <button
-                    type="button"
-                    id="cancelLogout"
-                    class="logout-cancel-btn"
-                >
-                    Cancel
-                </button>
-
-                <button
-                    type="button"
-                    id="confirmLogout"
-                    class="logout-confirm-btn"
-                >
-                    Logout
-                </button>
-
+                <button type="button" id="cancelLogout" class="logout-cancel-btn">Cancel</button>
+                <button type="button" id="confirmLogout" class="logout-confirm-btn">Logout</button>
             </div>
-
         </div>
-
     </div>
 
     <!-- Logout Success Popup -->
     <div id="logoutSuccessModal" class="logout-popup-overlay">
-
         <div class="logout-popup-card">
-
             <div class="logout-popup-icon">
-                <i class="bi bi-check-circle"></i>
+                <i class="bi bi-check2-circle"></i>
             </div>
-
-            <h5 class="logout-popup-title">
-                Logged Out
-            </h5>
-
-            <p class="logout-popup-text">
-                You have been logged out successfully.
-            </p>
-
+            <h5 class="logout-popup-title">Logged Out</h5>
+            <p class="logout-popup-text">You have been logged out successfully.</p>
             <div class="logout-popup-actions">
-
-                <button
-                    type="button"
-                    id="continueLogout"
-                    class="logout-confirm-btn"
-                >
-                    Continue
-                </button>
-
+                <button type="button" id="continueLogout" class="logout-confirm-btn">Continue</button>
             </div>
-
         </div>
-
     </div>
 
     <!-- Bootstrap 5 JS Bundle -->

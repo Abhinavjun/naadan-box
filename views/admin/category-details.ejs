@@ -2611,26 +2611,53 @@ let toastTimeout = null;
         /* =====================================================
            IMAGE URL
            ===================================================== */
+function getImageUrl(image) {
 
-        function getImageUrl(image) {
+    // Check whether an image exists.
+    if (!image) {
+        return null;
+    }
 
-            if (!image) {
-                return null;
-            }
+    // Handle Cloudinary image objects.
+    if (
+        typeof image === "object" &&
+        !Array.isArray(image)
+    ) {
 
-
-            if (
-                image.startsWith("http://") ||
-                image.startsWith("https://") ||
-                image.startsWith("/")
-            ) {
-                return image;
-            }
-
-
-            return `/${image.replace(/^\/+/, "")}`;
+        if (
+            typeof image.url === "string" &&
+            image.url.trim().startsWith(
+                "https://res.cloudinary.com/"
+            )
+        ) {
+            return image.url.trim();
         }
 
+        return null;
+    }
+
+    // Handle old local image paths.
+    if (typeof image === "string") {
+
+        const imagePath = image.trim();
+
+        if (!imagePath) {
+            return null;
+        }
+
+        if (
+            imagePath.startsWith("http://") ||
+            imagePath.startsWith("https://") ||
+            imagePath.startsWith("/")
+        ) {
+            return imagePath;
+        }
+
+        return `/${imagePath.replace(/^\/+/, "")}`;
+    }
+
+    return null;
+}
 
         /* =====================================================
            FORMAT DATE

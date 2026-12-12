@@ -1,67 +1,69 @@
+
 const axios = require("axios");
 
-
+// GET PINCODE DETAILS
 const getPincodeDetails = async (pincode) => {
-    // pin validation
-    if (!/^\d{6}$/.test(pincode)) {
+
+    if (
+        typeof pincode !== "string" ||
+        !/^\d{6}$/.test(pincode)
+    ) {
         throw new Error("INVALID_PINCODE");
     }
 
     try {
-       const response = await axios.get(
-    `${process.env.PINCODE_API_URL}/pincode/${pincode}`,
-    { timeout: 5000 }
-);
+
+        const response = await axios.get(
+            `${process.env.PINCODE_API_URL}/pincode/${pincode}`,
+            { timeout: 5000 }
+        );
 
         const result = response.data?.[0];
 
-
-        if (!result) {
+        if (
+            !result ||
+            result.Status !== "Success" ||
+            !Array.isArray(result.PostOffice) ||
+            result.PostOffice.length === 0
+        ) {
             throw new Error("PINCODE_NOT_FOUND");
         }
 
-        if (result.Status !== "Success") {
-            throw new Error("PINCODE_NOT_FOUND");
-        }
-
-        if (!result.PostOffice || result.PostOffice.length === 0) {
-            throw new Error("PINCODE_NOT_FOUND");
-        }
-
-        // post office details
         const postOffice = result.PostOffice[0];
 
-        const details = {
-            pincode: pincode,
+        return {
+            pincode,
             state: postOffice.State,
             district: postOffice.District,
             city: postOffice.Name
         };
 
-        return details;
-
     } catch (error) {
 
-
-
-        if (error.message === "INVALID_PINCODE") {
-            throw error;
-        }
-
-        if (error.message === "PINCODE_NOT_FOUND") {
+        // Preserve known validation errors.
+        if (
+            error.message === "INVALID_PINCODE" ||
+            error.message === "PINCODE_NOT_FOUND"
+        ) {
             throw error;
         }
 
         console.error("Pincode API error:", error);
+
         throw new Error("PINCODE_SERVICE_ERROR");
     }
 };
 
-// validation of pincode (state)
+// VALIDATE PINCODE AND STATE
 const validatePincodeState = async (pincode, state) => {
+
+    if (typeof state !== "string" || !state.trim()) {
+        throw new Error("INVALID_STATE");
+    }
+
     const details = await getPincodeDetails(pincode);
 
-    const pincodeState = details.state.toLowerCase();
+    const pincodeState = details.state.trim().toLowerCase();
     const enteredState = state.trim().toLowerCase();
 
     if (pincodeState !== enteredState) {
@@ -72,6 +74,6 @@ const validatePincodeState = async (pincode, state) => {
 };
 
 module.exports = {
-    getPincodeDetails: getPincodeDetails,
-    validatePincodeState: validatePincodeState
+    getPincodeDetails,
+    validatePincodeState
 };

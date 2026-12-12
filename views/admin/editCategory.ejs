@@ -3635,32 +3635,64 @@ let categoryLoaded = false;
             storePreviewImage.classList.add("has-image");
         }
 
-      function showExistingImage(imageUrl) {
-    if (!imageUrl || typeof imageUrl !== "string") {
+
+        function showExistingImage(image) {
+
+    let imageUrl = "";
+
+    // Handle Cloudinary image objects.
+    if (
+        image &&
+        typeof image === "object" &&
+        typeof image.url === "string"
+    ) {
+
+        imageUrl = image.url.trim();
+
+        // Accept only valid Cloudinary image URLs.
+        if (!imageUrl.startsWith("https://res.cloudinary.com/")) {
+            return;
+        }
+
+    } else if (typeof image === "string") {
+
+        // Support old local image paths.
+        const normalizedImageUrl = image
+            .trim()
+            .replace(/\\/g, "/");
+
+        if (!normalizedImageUrl) {
+            return;
+        }
+
+        imageUrl = normalizedImageUrl.startsWith("/")
+            ? normalizedImageUrl
+            : `/${normalizedImageUrl}`;
+
+    } else {
+
         return;
+
     }
 
-    const normalizedImageUrl = imageUrl
-        .trim()
-        .replace(/\\/g, "/");
+    // Store the existing image URL.
+    currentImageUrl = imageUrl;
 
-    const browserImageUrl = normalizedImageUrl.startsWith("/")
-        ? normalizedImageUrl
-        : `/${normalizedImageUrl}`;
-
-    currentImageUrl = browserImageUrl;
-
-    imagePreview.src = browserImageUrl;
+    // Show the image in the upload preview.
+    imagePreview.src = imageUrl;
     imagePreview.alt = "Current category image";
     imagePreviewName.textContent = "Current category image";
+
     uploadContent.style.display = "none";
     imagePreviewWrapper.classList.add("show");
 
-    storePreviewImageElement.src = browserImageUrl;
+    // Show the image in the store preview.
+    storePreviewImageElement.src = imageUrl;
     storePreviewImageElement.alt = "Current category image";
     storePreviewImage.classList.add("has-image");
 }
-
+        
+        
       function restoreExistingImage() {
     categoryImage.value = "";
     clearImageError();
@@ -3808,14 +3840,26 @@ let categoryLoaded = false;
             if (cropper) cropper.reset();
         });
 
+        // Cancel cropping without keeping the un-cropped file selected.
+        function cancelCropper() {
+            // Close the crop modal and release its temporary resources.
+            closeCropper();
+
+            // Clear the pending file so it cannot be uploaded accidentally.
+            categoryImage.value = "";
+
+            // Restore the image that is already saved for this category.
+            restoreExistingImage();
+        }
+
         cropConfirmButton.addEventListener("click", createCroppedFile);
-        cropCloseButton.addEventListener("click", closeCropper);
-        cropCancelButton.addEventListener("click", closeCropper);
-        cropModalBackdrop.addEventListener("click", closeCropper);
+        cropCloseButton.addEventListener("click", cancelCropper);
+        cropCancelButton.addEventListener("click", cancelCropper);
+        cropModalBackdrop.addEventListener("click", cancelCropper);
 
         document.addEventListener("keydown", event => {
             if (event.key === "Escape" && cropModal.classList.contains("show")) {
-                closeCropper();
+                cancelCropper();
             }
         });
 

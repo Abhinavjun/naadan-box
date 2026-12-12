@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order #<%= order.orderId %> - Naadan Box</title>
+
+    <!-- Bootstrap 5 CSS & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           NAADAN BOX ADMIN PALETTE
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-dark: #B04343;
+            --danger-soft: #FFF0F0;
+
+            --blue-soft: #E8EFF8;
+        }
+
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, a { font: inherit; }
+        button { cursor: pointer; }
+
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Subtle Botanical Accents */
+        .details-leaf {
+            position: absolute;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .details-leaf-right {
+            width: 200px;
+            height: 85px;
+            right: -75px;
+            top: 120px;
+            background: rgba(213, 216, 199, .28);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(-34deg);
+        }
+        .details-leaf-left {
+            width: 145px;
+            height: 62px;
+            left: -75px;
+            bottom: 80px;
+            background: rgba(218, 218, 203, .22);
+            border-radius: 100% 0 100% 0;
+            transform: rotate(43deg);
+        }
+
+        .order-workspace {
+            position: relative;
+            z-index: 1;
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 20px 28px 36px;
+        }
+
+        /* =====================================================
+           1. UNIFIED TOP COMMAND BAR
+        ===================================================== */
+        .order-command-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding: 14px 20px;
+            margin-bottom: 14px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--gold);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(27, 82, 51, .04);
+        }
+
+        .command-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .back-icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--cream);
+            color: var(--green);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            flex-shrink: 0;
+            transition: .2s ease;
+        }
+
+        .back-icon-btn:hover {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff;
+        }
+
+        .command-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .order-id-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -.3px;
+        }
+
+        .copy-button {
+            width: 25px;
+            height: 25px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--cream);
+            color: var(--muted);
+            font-size: 11px;
+            transition: .2s ease;
+        }
+
+        .copy-button:hover {
+            background: var(--green-soft);
+            color: var(--green);
+            border-color: #C7DBC9;
+        }
+
+        .command-submeta {
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px 14px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .command-submeta i {
+            color: var(--gold);
+            margin-right: 4px;
+        }
+
+        .command-right {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .command-total-box {
+            text-align: right;
+            padding-right: 14px;
+            border-right: 1px solid var(--border);
+        }
+
+        .command-total-box.no-divider {
+            padding-right: 0;
+            border-right: 0;
+        }
+
+        .command-total-box small {
+            display: block;
+            color: var(--muted);
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+        }
+
+        .command-total-box strong {
+            color: var(--green);
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .fulfillment-action-btn {
+            height: 38px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 5px 14px rgba(27, 82, 51, .16);
+            transition: .2s ease;
+            white-space: nowrap;
+        }
+
+        .fulfillment-action-btn:hover:not(:disabled) {
+            background: var(--green-dark);
+            transform: translateY(-1px);
+        }
+
+        .fulfillment-action-btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .fulfillment-action-btn.gold-btn {
+            background: var(--gold);
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(201, 155, 37, .2);
+        }
+
+        .fulfillment-action-btn.gold-btn:hover:not(:disabled) {
+            background: #B3881E;
+        }
+
+        .fulfillment-action-btn.danger-btn {
+            background: var(--danger);
+            color: #fff;
+            box-shadow: 0 5px 14px rgba(201, 84, 84, .18);
+        }
+
+        .fulfillment-action-btn.danger-btn:hover:not(:disabled) {
+            background: var(--danger-dark);
+        }
+
+        /* =====================================================
+           STATUS BADGES
+        ===================================================== */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 99px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .4px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-placed { background: #F8EFCF; color: #856300; border: 1px solid #EDE1B8; }
+        .status-processing { background: #E5EDF9; color: #41638C; border: 1px solid #D5E1F2; }
+        .status-shipped { background: #EDE8F7; color: #654A91; border: 1px solid #DDD3EF; }
+        .status-out-for-delivery { background: #DDF2F5; color: #34737C; border: 1px solid #CDE8EB; }
+        .status-delivered { background: #E2F2E5; color: #34744A; border: 1px solid #D2E8D6; }
+        .status-cancelled { background: #FBE6E6; color: #B74A4A; border: 1px solid #F1D2D2; }
+
+        /* =====================================================
+           2. SLIM PROGRESS STRIP
+        ===================================================== */
+        .progress-strip-card {
+            padding: 16px 22px;
+            margin-bottom: 16px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(27, 82, 51, .035);
+        }
+
+        .horizontal-timeline {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .timeline-track-bg {
+            position: absolute;
+            top: 12px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: #E5DFD2;
+            border-radius: 99px;
+            z-index: 0;
+        }
+
+        .timeline-track-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: var(--green);
+            border-radius: 99px;
+        }
+
+        .timeline-step {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .timeline-node {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--cream);
+            border: 2px solid #D8D1C2;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .timeline-step.completed .timeline-node {
+            background: var(--green);
+            border-color: var(--green);
+            color: #fff;
+        }
+
+        .timeline-step.current .timeline-node {
+            background: var(--green);
+            border-color: var(--gold);
+            color: var(--gold-soft);
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .2);
+        }
+
+        .timeline-step-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            line-height: 1.2;
+        }
+
+        .timeline-step.completed .timeline-step-label,
+        .timeline-step.current .timeline-step-label {
+            color: var(--green);
+            font-weight: 800;
+        }
+
+        .timeline-step-time {
+            margin-top: 2px;
+            font-size: 9.5px;
+            color: #939B94;
+        }
+
+        .cancelled-strip-alert {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--danger);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* =====================================================
+           3. MAIN 2-COLUMN WORKSPACE
+        ===================================================== */
+        .order-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.7fr) minmax(290px, .9fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .col-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+
+        .sticky-col {
+            position: sticky;
+            top: 20px;
+        }
+
+        .card-box {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(27, 82, 51, .035);
+        }
+
+        .card-head {
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #EEE9DF;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+
+        .card-head-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            color: var(--green);
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .card-head-title i {
+            color: var(--gold);
+            font-size: 14px;
+        }
+
+        .card-head-meta {
+            color: var(--muted);
+            font-size: 10.5px;
+            font-weight: 600;
+        }
+
+        /* =====================================================
+           COMPACT PRODUCTS TABLE
+        ===================================================== */
+        .items-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .items-table th {
+            padding: 10px 18px;
+            background: #F6F3EB;
+            border-bottom: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .items-table td {
+            padding: 12px 18px;
+            border-bottom: 1px solid #EEE9E0;
+            vertical-align: middle;
+        }
+
+        .items-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .items-table tbody tr:hover {
+            background: #FCFAF5;
+        }
+
+        .prod-name {
+            color: var(--green);
+            font-weight: 800;
+            font-size: 12.5px;
+        }
+
+        .prod-variant {
+            color: var(--muted);
+            font-size: 10.5px;
+            margin-top: 2px;
+        }
+
+        .prod-note {
+            margin-top: 4px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+        .item-pill {
+            display: inline-flex;
+            padding: 3px 8px;
+            border-radius: 99px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .item-pill.cancelled {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .btn-item-cancel {
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #E5CACA;
+            background: var(--danger-soft);
+            color: var(--danger);
+            font-size: 10.5px;
+            font-weight: 700;
+            transition: .2s ease;
+        }
+
+        .btn-item-cancel:hover:not(:disabled) {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #fff;
+        }
+
+        .btn-item-cancel:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .text-right { text-align: right !important; }
+
+        /* =====================================================
+           CUSTOMER & DELIVERY 2-COL GRID
+        ===================================================== */
+        .info-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .info-pane {
+            padding: 16px 18px;
+            min-width: 0;
+        }
+
+        .info-pane + .info-pane {
+            border-left: 1px solid #EEE9DF;
+        }
+
+        .pane-label {
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .pane-name {
+            color: var(--green);
+            font-size: 13.5px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .pane-line {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            color: #5D6861;
+            font-size: 11.5px;
+            line-height: 1.55;
+            margin-top: 4px;
+            word-break: break-word;
+        }
+
+        .pane-line i {
+            color: var(--gold);
+            margin-top: 2px;
+            font-size: 12px;
+        }
+
+        .addr-badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: var(--gold-soft);
+            color: #856300;
+            font-size: 8.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            vertical-align: middle;
+        }
+
+        .delivery-pill {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: #F6F3EB;
+            border: 1px solid #EAE4D7;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .delivery-pill i { color: var(--gold); font-size: 14px; }
+
+        /* =====================================================
+           RIGHT COLUMN: PAYMENT SUMMARY
+        ===================================================== */
+        .summary-body {
+            padding: 16px 18px;
+        }
+
+        .bill-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 9px;
+            font-size: 11.5px;
+            color: var(--muted);
+        }
+
+        .bill-row strong {
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .bill-row.discount strong {
+            color: var(--green);
+        }
+
+        .bill-divider {
+            height: 1px;
+            background: #EEE9E0;
+            margin: 12px 0;
+        }
+
+        .bill-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .bill-total span {
+            color: var(--green);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+        }
+
+        .bill-total strong {
+            color: var(--green);
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .payment-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #EEE9E0;
+        }
+
+        .pm-box {
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: #F9F7F1;
+            border: 1px solid #EAE4D7;
+        }
+
+        .pm-box small {
+            display: block;
+            color: var(--muted);
+            font-size: 8.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+        }
+
+        .pm-box strong {
+            display: block;
+            margin-top: 2px;
+            color: var(--green);
+            font-size: 11.5px;
+            font-weight: 800;
+        }
+
+        .pm-box.paid-box {
+            background: var(--green-soft);
+            border-color: #CBE2CE;
+        }
+
+        .pm-box.pending-box {
+            background: var(--gold-soft);
+            border-color: #EDE1B8;
+        }
+
+        .pm-box.pending-box strong {
+            color: #856300;
+        }
+
+        /* =====================================================
+           UI CONFIRMATION MODALS (No Browser Popups)
+        ===================================================== */
+        .confirmation-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(27, 82, 51, .27);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .confirmation-modal.show { display: flex; }
+
+        .confirmation-box {
+            width: 100%;
+            max-width: 375px;
+            padding: 28px 24px 22px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 25px 65px rgba(27, 82, 51, .18);
+            animation: modalShow .18s ease-out;
+        }
+
+        .confirmation-icon {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: var(--green-soft);
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .confirmation-icon.gold-icon {
+            background: var(--gold-soft);
+            color: #856300;
+        }
+
+        .confirmation-icon.danger-icon {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .confirmation-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .confirmation-message {
+            margin: 8px auto 18px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .confirmation-message strong { color: var(--green); }
+
+        .modal-reason-input {
+            width: 100%;
+            margin-bottom: 18px;
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--cream);
+            color: var(--text);
+            font-size: 12px;
+            resize: vertical;
+        }
+
+        .modal-reason-input:focus {
+            background: #fff;
+            border-color: var(--gold);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .12);
+        }
+
+        .confirmation-actions {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .confirmation-button {
+            min-width: 112px;
+            height: 38px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            transition: .2s ease;
+        }
+
+        .confirmation-button:disabled { opacity: .55; cursor: not-allowed; }
+        .confirmation-cancel { border: 1px solid var(--border); background: #fff; color: var(--text); }
+        .confirmation-cancel:hover { background: var(--cream-dark); }
+        .confirmation-confirm { border: 1px solid var(--green); background: var(--green); color: #fff; }
+        .confirmation-confirm:hover:not(:disabled) { background: var(--green-dark); }
+        .confirmation-confirm.danger-confirm { border: 1px solid var(--danger); background: var(--danger); color: #fff; }
+        .confirmation-confirm.danger-confirm:hover:not(:disabled) { background: var(--danger-dark); }
+
+        @keyframes modalShow {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* =====================================================
+           TOP-CENTERED UI TOAST
+        ===================================================== */
+        .order-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            z-index: 4000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            max-width: min(92vw, 420px);
+            padding: 12px 18px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            border: 1px solid rgba(201, 155, 37, .45);
+            box-shadow: 0 12px 32px rgba(27, 82, 51, .22);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .order-toast.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .order-toast i { font-size: 15px; color: var(--gold-soft); flex-shrink: 0; }
+        .order-toast.error {
+            background: var(--white);
+            color: var(--danger);
+            border: 1px solid #E5CACA;
+            box-shadow: 0 12px 32px rgba(201, 84, 84, .14);
+        }
+        .order-toast.error i { color: var(--danger); }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 960px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .order-workspace { padding: 18px 18px 32px; }
+            .order-grid { grid-template-columns: 1fr; }
+            .sticky-col { position: static; }
+            .info-split { grid-template-columns: 1fr; }
+            .info-pane + .info-pane { border-left: 0; border-top: 1px solid #EEE9DF; }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .order-workspace { padding: 14px 12px 28px; }
+            .order-command-bar { padding: 14px; }
+            .command-right { width: 100%; justify-content: space-between; padding-top: 10px; border-top: 1px solid #EEE9DF; }
+            .command-total-box { text-align: left; border-right: 0; padding-right: 0; }
+            .horizontal-timeline { grid-template-columns: 1fr; gap: 10px; }
+            .timeline-track-bg { display: none; }
+            .timeline-step { flex-direction: row; text-align: left; gap: 10px; }
+            .timeline-node { margin-bottom: 0; flex-shrink: 0; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%- include("partials/sidebar", { activePage: "orders" }) %>
+
+    <main class="admin-main">
+
+        <%- include("partials/header", {
+            pageTitle: "Order Details",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <!-- Subtle Botanical Decorations -->
+        <div class="details-leaf details-leaf-right"></div>
+        <div class="details-leaf details-leaf-left"></div>
+
+        <section class="order-workspace">
+
+            <%
+                const statusClassMap = {
+                    "Placed": "status-placed",
+                    "Processing": "status-processing",
+                    "Shipped": "status-shipped",
+                    "Out for Delivery": "status-out-for-delivery",
+                    "Delivered": "status-delivered",
+                    "Cancelled": "status-cancelled"
+                };
+
+                const statusSteps = [
+                    "Placed",
+                    "Processing",
+                    "Shipped",
+                    "Out for Delivery",
+                    "Delivered"
+                ];
+
+                const allowedNextStatus = {
+                    "Placed": "Processing",
+                    "Processing": "Shipped",
+                    "Shipped": "Out for Delivery",
+                    "Out for Delivery": "Delivered"
+                };
+
+                const nextStatus = allowedNextStatus[order.orderStatus];
+                const currentStatusIndex = statusSteps.indexOf(order.orderStatus);
+                const progressPercent = currentStatusIndex >= 0
+                    ? (currentStatusIndex / (statusSteps.length - 1)) * 100
+                    : 0;
+
+                const statusTimestamps = {};
+                if (Array.isArray(order.statusHistory)) {
+                    order.statusHistory.forEach((h) => {
+                        if (h.status && h.updatedAt) {
+                            statusTimestamps[h.status] = new Date(h.updatedAt).toLocaleString("en-IN", {
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit"
+                            });
+                        }
+                    });
+                }
+
+                const formattedOrderDate = new Date(order.createdAt).toLocaleString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                });
+
+                const earliestDelivery = order.expectedDelivery?.earliestDelivery;
+                const latestDelivery = order.expectedDelivery?.latestDelivery;
+                const itemCount = Array.isArray(orderItems) ? orderItems.length : 0;
+
+                const canConfirmCod =
+                    order.orderStatus === "Delivered" &&
+                    order.paymentMethod === "COD" &&
+                    order.paymentStatus === "Pending";
+
+                const canCancelOrder = ["Placed", "Processing"].includes(order.orderStatus);
+
+                const canCancelEntireOrder = canCancelOrder &&
+                    orderItems.length > 0 &&
+                    orderItems.every((item) =>
+                        item.itemStatus === "Cancelled" ||
+                        ["Placed", "Processing"].includes(item.itemStatus)
+                    );
+
+                const hasCommandActions = Boolean(nextStatus || canCancelEntireOrder);
+            %>
+
+            <!-- 1. UNIFIED COMMAND BAR -->
+            <div class="order-command-bar">
+                <div class="command-left">
+                    <a href="/admin/orders" class="back-icon-btn" title="Back to Orders" aria-label="Back to Orders">
+                        <i class="bi bi-arrow-left"></i>
+                    </a>
+
+                    <div>
+                        <div class="command-title-row">
+                            <h1 class="order-id-heading">#<%= order.orderId %></h1>
+                            <button
+                                type="button"
+                                class="copy-button"
+                                id="copyOrderIdBtn"
+                                data-order-id="<%= order.orderId %>"
+                                title="Copy Order ID"
+                                aria-label="Copy Order ID"
+                            >
+                                <i class="bi bi-copy"></i>
+                            </button>
+                            <span class="status-badge <%= statusClassMap[order.orderStatus] || 'status-placed' %>">
+                                <span class="status-dot"></span>
+                                <%= order.orderStatus %>
+                            </span>
+                        </div>
+
+                        <div class="command-submeta">
+                            <span><i class="bi bi-calendar3"></i><%= formattedOrderDate %></span>
+                            <span><i class="bi bi-basket2"></i><%= itemCount %> <%= itemCount === 1 ? "item" : "items" %></span>
+                            <span><i class="bi bi-credit-card"></i><%= order.paymentMethod %> (<%= order.paymentStatus %>)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="command-right">
+                    <div class="command-total-box <%= !hasCommandActions ? 'no-divider' : '' %>">
+                        <small>Final Total</small>
+                        <strong>₹<%= Number(order.finalAmount).toFixed(2) %></strong>
+                    </div>
+
+                    <% if (canCancelEntireOrder) { %>
+                        <button
+                            type="button"
+                            class="fulfillment-action-btn danger-btn"
+                            id="cancelEntireOrderBtn"
+                        >
+                            <i class="bi bi-x-circle"></i>
+                            <span>Cancel Order</span>
+                        </button>
+                    <% } %>
+
+                    <% if (nextStatus) { %>
+                        <button
+                            type="button"
+                            class="fulfillment-action-btn"
+                            id="nextStatusActionBtn"
+                            data-next-status="<%= nextStatus %>"
+                        >
+                            <span>Mark as <%= nextStatus %></span>
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+                    <% } %>
+                </div>
+            </div>
+
+            <!-- 2. SLIM PROGRESS STRIP -->
+            <div class="progress-strip-card">
+                <% if (order.orderStatus === "Cancelled") { %>
+                    <div class="cancelled-strip-alert">
+                        <i class="bi bi-exclamation-octagon-fill"></i>
+                        <span>
+                            This order was cancelled<%= statusTimestamps["Cancelled"] ? ` on ${statusTimestamps["Cancelled"]}` : "" %>. No further fulfillment actions are available.
+                        </span>
+                    </div>
+                <% } else { %>
+                    <div class="horizontal-timeline">
+                        <div class="timeline-track-bg">
+                            <div class="timeline-track-fill" style="width: <%= progressPercent %>%;"></div>
+                        </div>
+
+                        <% statusSteps.forEach((step, index) => {
+                            const isCompleted = currentStatusIndex > index;
+                            const isCurrent = currentStatusIndex === index;
+                            const stepTime = statusTimestamps[step] || (step === "Placed" ? formattedOrderDate : "");
+                        %>
+                            <div class="timeline-step <%= isCompleted ? 'completed' : '' %> <%= isCurrent ? 'current' : '' %>">
+                                <div class="timeline-node">
+                                    <% if (isCompleted || isCurrent) { %>
+                                        <i class="bi bi-check-lg"></i>
+                                    <% } else { %>
+                                        <%= index + 1 %>
+                                    <% } %>
+                                </div>
+                                <div>
+                                    <div class="timeline-step-label"><%= step %></div>
+                                    <% if (stepTime) { %>
+                                        <div class="timeline-step-time"><%= stepTime %></div>
+                                    <% } %>
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+
+            <!-- 3. COMPACT 2-COLUMN WORKSPACE -->
+            <div class="order-grid">
+
+                <!-- LEFT: PRODUCTS TABLE + CUSTOMER & ADDRESS -->
+                <div class="col-stack">
+
+                    <!-- ORDERED PRODUCTS TABLE -->
+                    <section class="card-box">
+                        <div class="card-head">
+                            <h3 class="card-head-title">
+                                <i class="bi bi-basket2-fill"></i> Ordered Products
+                            </h3>
+                            <span class="card-head-meta"><%= itemCount %> <%= itemCount === 1 ? "line item" : "line items" %></span>
+                        </div>
+
+                        <div class="items-table-wrap">
+                            <% if (orderItems && orderItems.length > 0) { %>
+                                <table class="items-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Product & Variant</th>
+                                            <th>Qty × Price</th>
+                                            <th>Status</th>
+                                            <th class="text-right">Total</th>
+                                            <% if (canCancelOrder) { %>
+                                                <th class="text-right">Action</th>
+                                            <% } %>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% orderItems.forEach((item) => { %>
+                                            <tr>
+                                                <td>
+                                                    <div class="prod-name"><%= item.productName %></div>
+                                                    <div class="prod-variant"><%= item.variantName %></div>
+                                                    <% if (item.cancellationReason) { %>
+                                                        <div class="prod-note text-danger">
+                                                            <strong>Cancelled:</strong> <%= item.cancellationReason %>
+                                                        </div>
+                                                    <% } %>
+                                                    <% if (item.returnStatus && item.returnStatus !== "Not Requested") { %>
+                                                        <div class="prod-note">
+                                                            <strong>Return:</strong> <%= item.returnStatus %>
+                                                            <%= item.returnReason ? ` — ${item.returnReason}` : "" %>
+                                                        </div>
+                                                    <% } %>
+                                                </td>
+                                                <td style="white-space: nowrap;">
+                                                    <%= item.quantity %> × ₹<%= Number(item.price).toFixed(2) %>
+                                                </td>
+                                                <td>
+                                                    <% if (item.itemStatus) { %>
+                                                        <span class="item-pill <%= item.itemStatus === 'Cancelled' ? 'cancelled' : '' %>">
+                                                            <%= item.itemStatus %>
+                                                        </span>
+                                                    <% } %>
+                                                </td>
+                                                <td class="text-right" style="font-weight: 800; color: var(--green); white-space: nowrap;">
+                                                    ₹<%= Number(item.itemTotal).toFixed(2) %>
+                                                </td>
+                                                <% if (canCancelOrder) { %>
+                                                    <td class="text-right">
+                                                        <% if (["Placed", "Processing"].includes(item.itemStatus)) { %>
+                                                            <button
+                                                                type="button"
+                                                                class="btn-item-cancel cancel-item-btn"
+                                                                data-item-id="<%= item._id %>"
+                                                                data-item-name="<%= item.productName %>"
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                        <% } else { %>
+                                                            <span class="text-muted">—</span>
+                                                        <% } %>
+                                                    </td>
+                                                <% } %>
+                                            </tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            <% } else { %>
+                                <div class="p-3 text-muted small">No order items found.</div>
+                            <% } %>
+                        </div>
+                    </section>
+
+                    <!-- CUSTOMER & DELIVERY ADDRESS -->
+                    <section class="card-box">
+                        <div class="card-head">
+                            <h3 class="card-head-title">
+                                <i class="bi bi-person-vcard-fill"></i> Customer & Delivery
+                            </h3>
+                        </div>
+
+                        <div class="info-split">
+                            <div class="info-pane">
+                                <div class="pane-label">Customer</div>
+                                <div class="pane-name">
+                                    <%= order.userId ? order.userId.name : order.address.fullName %>
+                                </div>
+                                <% if (order.userId && order.userId.email) { %>
+                                    <div class="pane-line">
+                                        <i class="bi bi-envelope"></i>
+                                        <span><%= order.userId.email %></span>
+                                    </div>
+                                <% } %>
+                                <div class="pane-line">
+                                    <i class="bi bi-telephone"></i>
+                                    <span><%= order.address.phone %></span>
+                                </div>
+                            </div>
+
+                            <div class="info-pane">
+                                <div class="pane-label">Shipping Address</div>
+                                <div class="pane-name">
+                                    <%= order.address.fullName %>
+                                    <span class="addr-badge"><%= order.address.addressType %></span>
+                                </div>
+                                <div class="pane-line">
+                                    <i class="bi bi-geo-alt"></i>
+                                    <span>
+                                        <%= order.address.addressLine %>, <%= order.address.city %>, <%= order.address.state %> - <%= order.address.pincode %>
+                                        <% if (order.address.landmark) { %> (<%= order.address.landmark %>)<% } %>
+                                    </span>
+                                </div>
+
+                                <% if (order.orderStatus === "Delivered") { %>
+                                    <div class="delivery-pill" style="background: var(--green-soft); border-color: #CBE2CE;">
+                                        <i class="bi bi-check-circle-fill" style="color: var(--green);"></i>
+                                        <span>
+                                            Delivered<%= statusTimestamps["Delivered"] ? ` on ${statusTimestamps["Delivered"]}` : "" %>
+                                        </span>
+                                    </div>
+                                <% } else if (order.orderStatus !== "Cancelled" && earliestDelivery && latestDelivery) { %>
+                                    <div class="delivery-pill">
+                                        <i class="bi bi-truck"></i>
+                                        <span>
+                                            Est. Delivery:
+                                            <%= new Date(earliestDelivery).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) %>
+                                            –
+                                            <%= new Date(latestDelivery).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) %>
+                                        </span>
+                                    </div>
+                                <% } %>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- RIGHT: STICKY PAYMENT SUMMARY -->
+                <div class="col-stack sticky-col">
+                    <section class="card-box">
+                        <div class="card-head">
+                            <h3 class="card-head-title">
+                                <i class="bi bi-receipt-cutoff"></i> Payment Summary
+                            </h3>
+                        </div>
+
+                        <div class="summary-body">
+                            <div class="bill-row">
+                                <span>Subtotal</span>
+                                <strong>₹<%= Number(order.subtotal).toFixed(2) %></strong>
+                            </div>
+                            <div class="bill-row discount">
+                                <span>Product Discount</span>
+                                <strong>− ₹<%= Number(order.productDiscount).toFixed(2) %></strong>
+                            </div>
+                            <div class="bill-row discount">
+                                <span>Coupon Discount</span>
+                                <strong>− ₹<%= Number(order.couponDiscount).toFixed(2) %></strong>
+                            </div>
+                            <div class="bill-row">
+                                <span>Shipping Charge</span>
+                                <strong><%= Number(order.shippingCharge) === 0 ? "FREE" : `₹${Number(order.shippingCharge).toFixed(2)}` %></strong>
+                            </div>
+
+                            <div class="bill-divider"></div>
+
+                            <div class="bill-total">
+                                <span>Final Amount</span>
+                                <strong>₹<%= Number(order.finalAmount).toFixed(2) %></strong>
+                            </div>
+
+                            <div class="payment-meta-grid">
+                                <div class="pm-box">
+                                    <small>Method</small>
+                                    <strong><%= order.paymentMethod %></strong>
+                                </div>
+                                <div class="pm-box <%= order.paymentStatus === 'Paid' ? 'paid-box' : (order.paymentStatus === 'Pending' ? 'pending-box' : '') %>">
+                                    <small>Status</small>
+                                    <strong><%= order.paymentStatus %></strong>
+                                </div>
+                            </div>
+
+                            <% if (canConfirmCod) { %>
+                                <button
+                                    type="button"
+                                    class="fulfillment-action-btn gold-btn w-100 mt-3 trigger-cod-confirm"
+                                >
+                                    <i class="bi bi-cash-coin"></i>
+                                    <span>Confirm Cash Received</span>
+                                </button>
+                            <% } %>
+                        </div>
+                    </section>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- UI CONFIRMATION MODAL: ORDER STATUS -->
+    <div class="confirmation-modal" id="statusConfirmModal" aria-hidden="true">
+        <div class="confirmation-box" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+            <div class="confirmation-icon">
+                <i class="bi bi-arrow-repeat"></i>
+            </div>
+            <h2 class="confirmation-title" id="confirmModalTitle">Update Order Status?</h2>
+            <p class="confirmation-message" id="confirmModalMessage">
+                Are you sure you want to update this order's status?
+            </p>
+            <div class="confirmation-actions">
+                <button type="button" class="confirmation-button confirmation-cancel" id="cancelStatusUpdate">
+                    Cancel
+                </button>
+                <button type="button" class="confirmation-button confirmation-confirm" id="confirmStatusUpdate">
+                    Yes, Update
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI CONFIRMATION MODAL: COD PAYMENT -->
+    <div class="confirmation-modal" id="codPaymentConfirmModal" aria-hidden="true">
+        <div class="confirmation-box" role="dialog" aria-modal="true" aria-labelledby="codPaymentModalTitle">
+            <div class="confirmation-icon gold-icon">
+                <i class="bi bi-cash-coin"></i>
+            </div>
+            <h2 class="confirmation-title" id="codPaymentModalTitle">Confirm Cash Payment?</h2>
+            <p class="confirmation-message" id="codPaymentModalMessage">
+                Confirm that <strong>₹<%= Number(order.finalAmount).toFixed(2) %></strong> in cash has been collected for order <strong>#<%= order.orderId %></strong>.
+            </p>
+            <div class="confirmation-actions">
+                <button type="button" class="confirmation-button confirmation-cancel" id="cancelCodPayment">
+                    Cancel
+                </button>
+                <button type="button" class="confirmation-button confirmation-confirm" id="confirmCodPayment">
+                    Yes, Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI CONFIRMATION MODAL: ORDER / ITEM CANCELLATION -->
+    <div class="confirmation-modal" id="orderCancelConfirmModal" aria-hidden="true">
+        <div class="confirmation-box" role="dialog" aria-modal="true" aria-labelledby="orderCancelModalTitle">
+            <div class="confirmation-icon danger-icon">
+                <i class="bi bi-x-circle"></i>
+            </div>
+
+            <h2 class="confirmation-title" id="orderCancelModalTitle">Cancel Order?</h2>
+
+            <p class="confirmation-message" id="orderCancelModalMessage">
+                Are you sure you want to cancel this order?
+            </p>
+
+            <textarea
+                id="cancellationReason"
+                class="modal-reason-input"
+                rows="3"
+                maxlength="500"
+                placeholder="Cancellation reason (optional)"
+                aria-label="Cancellation reason"
+            ></textarea>
+
+            <div class="confirmation-actions">
+                <button type="button" class="confirmation-button confirmation-cancel" id="closeOrderCancelModal">
+                    Go Back
+                </button>
+
+                <button type="button" class="confirmation-button confirmation-confirm danger-confirm" id="confirmOrderCancellation">
+                    Yes, Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP-CENTERED UI TOAST -->
+    <div class="order-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const toast = document.getElementById("toast");
+            let toastTimer = null;
+
+            const showToast = (message, isError = false) => {
+                if (!toast) return;
+                clearTimeout(toastTimer);
+
+                toast.innerHTML = `<i class="bi ${isError ? "bi-exclamation-circle-fill" : "bi-check-circle-fill"}"></i><span></span>`;
+                toast.querySelector("span").textContent = message;
+
+                toast.classList.toggle("error", isError);
+                toast.classList.add("show");
+                toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+            };
+
+            // Copy Order ID
+            const copyOrderIdBtn = document.getElementById("copyOrderIdBtn");
+            copyOrderIdBtn?.addEventListener("click", async () => {
+                const orderId = copyOrderIdBtn.dataset.orderId;
+                if (!orderId) return;
+                try {
+                    await navigator.clipboard.writeText(orderId);
+                    showToast("Order ID copied successfully.");
+                } catch {
+                    showToast("Unable to copy Order ID.", true);
+                }
+            });
+
+            // 1. COD Payment Confirmation Modal
+            const codTriggerButtons = document.querySelectorAll(".trigger-cod-confirm");
+            const codPaymentConfirmModal = document.getElementById("codPaymentConfirmModal");
+            const cancelCodPayment = document.getElementById("cancelCodPayment");
+            const confirmCodPayment = document.getElementById("confirmCodPayment");
+            let isConfirmingPayment = false;
+
+            const closeCodPaymentModal = () => {
+                if (isConfirmingPayment) return;
+                codPaymentConfirmModal.classList.remove("show");
+                codPaymentConfirmModal.setAttribute("aria-hidden", "true");
+            };
+
+            codTriggerButtons.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    codPaymentConfirmModal.classList.add("show");
+                    codPaymentConfirmModal.setAttribute("aria-hidden", "false");
+                    requestAnimationFrame(() => confirmCodPayment.focus());
+                });
+            });
+
+            cancelCodPayment?.addEventListener("click", closeCodPaymentModal);
+            codPaymentConfirmModal?.addEventListener("click", (e) => {
+                if (e.target === codPaymentConfirmModal) closeCodPaymentModal();
+            });
+
+            confirmCodPayment?.addEventListener("click", async () => {
+                if (isConfirmingPayment) return;
+
+                isConfirmingPayment = true;
+                confirmCodPayment.disabled = true;
+                cancelCodPayment.disabled = true;
+                confirmCodPayment.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Confirming...';
+                codTriggerButtons.forEach((btn) => btn.disabled = true);
+
+                try {
+                    const orderId = "<%= order.orderId %>";
+                    const response = await fetch(
+                        `/admin/orders/${encodeURIComponent(orderId)}/payment/confirm`,
+                        {
+                            method: "PATCH",
+                            headers: { "Accept": "application/json" },
+                            credentials: "same-origin"
+                        }
+                    );
+
+                    const responseText = await response.text();
+                    let result = {};
+                    try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+
+                    if (!response.ok || result.success === false) {
+                        throw new Error(
+                            result.message ||
+                            result.errors?.paymentStatus ||
+                            result.errors?.paymentMethod ||
+                            result.errors?.order ||
+                            "Unable to confirm COD payment."
+                        );
+                    }
+
+                    isConfirmingPayment = false;
+                    closeCodPaymentModal();
+                    showToast(result.message || "COD payment confirmed successfully.");
+                    setTimeout(() => window.location.reload(), 850);
+                } catch (error) {
+                    isConfirmingPayment = false;
+                    closeCodPaymentModal();
+                    showToast(error.message || "Something went wrong. Please try again.", true);
+                    codTriggerButtons.forEach((btn) => btn.disabled = false);
+                } finally {
+                    confirmCodPayment.disabled = false;
+                    cancelCodPayment.disabled = false;
+                    confirmCodPayment.textContent = "Yes, Confirm";
+                }
+            });
+
+            // 2. Order / Item Cancellation Modal
+            const orderCancelConfirmModal = document.getElementById("orderCancelConfirmModal");
+            const orderCancelModalTitle = document.getElementById("orderCancelModalTitle");
+            const orderCancelModalMessage = document.getElementById("orderCancelModalMessage");
+            const cancellationReasonInput = document.getElementById("cancellationReason");
+            const closeOrderCancelModal = document.getElementById("closeOrderCancelModal");
+            const confirmOrderCancellation = document.getElementById("confirmOrderCancellation");
+
+            const cancelEntireOrderBtn = document.getElementById("cancelEntireOrderBtn");
+            const cancelItemButtons = document.querySelectorAll(".cancel-item-btn");
+
+            let pendingCancellationItemId = null;
+            let isCancellingOrder = false;
+
+            const openOrderCancelModal = (itemId = null, itemName = "") => {
+                if (isCancellingOrder) return;
+
+                pendingCancellationItemId = itemId;
+                cancellationReasonInput.value = "";
+
+                if (itemId) {
+                    orderCancelModalTitle.textContent = "Cancel Item?";
+                    orderCancelModalMessage.innerHTML =
+                        `Are you sure you want to cancel <strong>${itemName || "this product"}</strong> from the order?`;
+                } else {
+                    orderCancelModalTitle.textContent = "Cancel Entire Order?";
+                    orderCancelModalMessage.textContent =
+                        "Are you sure you want to cancel the entire order? All remaining eligible items will be cancelled.";
+                }
+
+                orderCancelConfirmModal.classList.add("show");
+                orderCancelConfirmModal.setAttribute("aria-hidden", "false");
+                requestAnimationFrame(() => cancellationReasonInput.focus());
+            };
+
+            const closeOrderCancelConfirmation = () => {
+                if (isCancellingOrder) return;
+                orderCancelConfirmModal.classList.remove("show");
+                orderCancelConfirmModal.setAttribute("aria-hidden", "true");
+                pendingCancellationItemId = null;
+                cancellationReasonInput.value = "";
+            };
+
+            cancelEntireOrderBtn?.addEventListener("click", () => openOrderCancelModal());
+
+            cancelItemButtons.forEach((btn) => {
+                btn.addEventListener("click", () => openOrderCancelModal(btn.dataset.itemId, btn.dataset.itemName));
+            });
+
+            closeOrderCancelModal?.addEventListener("click", closeOrderCancelConfirmation);
+            orderCancelConfirmModal?.addEventListener("click", (e) => {
+                if (e.target === orderCancelConfirmModal) closeOrderCancelConfirmation();
+            });
+
+            confirmOrderCancellation?.addEventListener("click", async () => {
+                if (isCancellingOrder) return;
+
+                isCancellingOrder = true;
+                confirmOrderCancellation.disabled = true;
+                closeOrderCancelModal.disabled = true;
+                confirmOrderCancellation.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Cancelling...';
+
+                cancelEntireOrderBtn?.setAttribute("disabled", "true");
+                cancelItemButtons.forEach((btn) => btn.disabled = true);
+
+                try {
+                    const orderId = "<%= order.orderId %>";
+                    const endpoint = pendingCancellationItemId
+                        ? `/admin/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(pendingCancellationItemId)}/cancel`
+                        : `/admin/orders/${encodeURIComponent(orderId)}/cancel`;
+
+                    const cancellationReason = cancellationReasonInput.value.trim();
+
+                    const response = await fetch(endpoint, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        credentials: "same-origin",
+                        body: JSON.stringify({ cancellationReason: cancellationReason || null })
+                    });
+
+                    const responseText = await response.text();
+                    let result = {};
+                    try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+
+                    if (!response.ok || result.success === false) {
+                        throw new Error(
+                            result.message ||
+                            result.errors?.order ||
+                            result.errors?.item ||
+                            result.errors?.cancellationReason ||
+                            result.errors?.inventory ||
+                            "Unable to cancel the order."
+                        );
+                    }
+
+                    isCancellingOrder = false;
+                    closeOrderCancelConfirmation();
+                    showToast(result.message || "Order cancelled successfully.");
+                    setTimeout(() => window.location.reload(), 850);
+                } catch (error) {
+                    isCancellingOrder = false;
+                    showToast(error.message || "Something went wrong. Please try again.", true);
+                    cancelEntireOrderBtn?.removeAttribute("disabled");
+                    cancelItemButtons.forEach((btn) => btn.disabled = false);
+                } finally {
+                    confirmOrderCancellation.disabled = false;
+                    closeOrderCancelModal.disabled = false;
+                    confirmOrderCancellation.textContent = "Yes, Cancel";
+                }
+            });
+
+            // 3. Direct Next-Status Button + UI Confirmation Modal
+            const nextStatusActionBtn = document.getElementById("nextStatusActionBtn");
+            const confirmModal = document.getElementById("statusConfirmModal");
+            const confirmModalMessage = document.getElementById("confirmModalMessage");
+            const cancelStatusUpdate = document.getElementById("cancelStatusUpdate");
+            const confirmStatusUpdate = document.getElementById("confirmStatusUpdate");
+
+            let pendingStatus = "";
+            let isUpdating = false;
+
+            const closeConfirmModal = () => {
+                if (isUpdating) return;
+                pendingStatus = "";
+                confirmModal.classList.remove("show");
+                confirmModal.setAttribute("aria-hidden", "true");
+            };
+
+            cancelStatusUpdate?.addEventListener("click", closeConfirmModal);
+            confirmModal?.addEventListener("click", (e) => {
+                if (e.target === confirmModal) closeConfirmModal();
+            });
+
+            nextStatusActionBtn?.addEventListener("click", () => {
+                const newStatus = nextStatusActionBtn.dataset.nextStatus;
+                if (!newStatus) return;
+
+                pendingStatus = newStatus;
+                confirmModalMessage.innerHTML =
+                    `Move order <strong>#<%= order.orderId %></strong> from <strong><%= order.orderStatus %></strong> to <strong>${newStatus}</strong>?`;
+                confirmModal.classList.add("show");
+                confirmModal.setAttribute("aria-hidden", "false");
+                requestAnimationFrame(() => confirmStatusUpdate.focus());
+            });
+
+            confirmStatusUpdate?.addEventListener("click", async () => {
+                if (!pendingStatus || isUpdating) return;
+
+                isUpdating = true;
+                confirmStatusUpdate.disabled = true;
+                cancelStatusUpdate.disabled = true;
+                confirmStatusUpdate.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Updating...';
+                if (nextStatusActionBtn) nextStatusActionBtn.disabled = true;
+
+                try {
+                    const orderId = "<%= order.orderId %>";
+                    const response = await fetch(
+                        `/admin/orders/${encodeURIComponent(orderId)}/status`,
+                        {
+                            method: "PATCH",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Accept": "application/json"
+                            },
+                            credentials: "same-origin",
+                            body: JSON.stringify({ orderStatus: pendingStatus })
+                        }
+                    );
+
+                    const responseText = await response.text();
+                    let result = {};
+                    try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+
+                    if (!response.ok || result.success === false) {
+                        throw new Error(
+                            result.message ||
+                            result.errors?.status ||
+                            result.errors?.order ||
+                            "Unable to update order status."
+                        );
+                    }
+
+                    isUpdating = false;
+                    closeConfirmModal();
+                    showToast(result.message || "Order status updated successfully.");
+                    setTimeout(() => window.location.reload(), 850);
+                } catch (error) {
+                    isUpdating = false;
+                    closeConfirmModal();
+                    showToast(error.message || "Something went wrong. Please try again.", true);
+                    if (nextStatusActionBtn) nextStatusActionBtn.disabled = false;
+                } finally {
+                    confirmStatusUpdate.disabled = false;
+                    cancelStatusUpdate.disabled = false;
+                    confirmStatusUpdate.textContent = "Yes, Update";
+                }
+            });
+
+            // Unified Escape Key Handler for All Modals
+            document.addEventListener("keydown", (e) => {
+                if (e.key !== "Escape") return;
+                if (codPaymentConfirmModal.classList.contains("show")) closeCodPaymentModal();
+                if (orderCancelConfirmModal.classList.contains("show")) closeOrderCancelConfirmation();
+                if (confirmModal.classList.contains("show")) closeConfirmModal();
+            });
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

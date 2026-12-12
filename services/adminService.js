@@ -7,18 +7,38 @@ const Address = require("../models/addressModel");
 
 
 // log admin
+
 const loginAdminService = async (email, password) => {
-    const admin = await Admin.findOne({ email: email });
+    // Validate input
+    if (
+        typeof email !== "string" ||
+        typeof password !== "string" ||
+        !email.trim() ||
+        !password
+    ) {
+        throw new Error("INVALID_CREDENTIALS");
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const admin = await Admin.findOne({
+        email: normalizedEmail
+    });
 
     if (!admin) {
         throw new Error("INVALID_CREDENTIALS");
     }
 
-    if (admin.isActive === false) {
+    // Only explicitly active admins can log in
+    if (admin.isActive !== true) {
         throw new Error("ADMIN_INACTIVE");
     }
 
-    const passwordMatch = await bcrypt.compare(password, admin.password);
+    // Compare password securely
+    const passwordMatch = await bcrypt.compare(
+        password,
+        admin.password
+    );
 
     if (!passwordMatch) {
         throw new Error("INVALID_CREDENTIALS");
@@ -26,6 +46,7 @@ const loginAdminService = async (email, password) => {
 
     return admin;
 };
+
 
 // get admin
 const getAdminService = async (adminId) => {

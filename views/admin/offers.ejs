@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offers - Naadan Box</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           NAADAN BOX ADMIN PALETTE (Matches Categories & Admin)
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+        }
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, input, a { font: inherit; }
+        button { cursor: pointer; }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .offers-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1700px;
+            margin: 0 auto;
+            padding: 38px 38px 48px;
+        }
+
+        /* =====================================================
+           BOTANICAL BACKGROUND
+        ===================================================== */
+        .offer-leaf {
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 100% 0 100% 0;
+        }
+
+        .offer-leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            background: rgba(213, 216, 199, .32);
+            transform: rotate(-34deg);
+        }
+
+        .offer-leaf-right::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 145px;
+            left: 110px;
+            top: -27px;
+            background: rgba(190, 181, 145, .22);
+            transform: rotate(-20deg);
+        }
+
+        .offer-leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            background: rgba(218, 218, 203, .25);
+            transform: rotate(43deg);
+        }
+
+        .offer-leaf-small {
+            width: 90px;
+            height: 38px;
+            right: 100px;
+            bottom: 25px;
+            background: rgba(218, 218, 203, .18);
+            transform: rotate(28deg);
+        }
+
+        /* =====================================================
+           HERO
+        ===================================================== */
+        .offer-hero {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .offer-eyebrow {
+            margin-bottom: 8px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .offer-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .offer-subtitle {
+            max-width: 540px;
+            margin: 8px auto 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .hero-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 14px;
+        }
+
+        .hero-decoration::before,
+        .hero-decoration::after {
+            content: "";
+            width: 34px;
+            height: 2px;
+            border-radius: 10px;
+            background: var(--gold);
+        }
+
+        .hero-decoration::after { height: 1px; background: #D9CDA9; }
+
+        .hero-decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        /* =====================================================
+           TOP ACTIONS
+        ===================================================== */
+        .top-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 19px;
+        }
+
+        .intro-note {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .intro-note::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            border-radius: 10px;
+            background: var(--gold);
+        }
+
+        .add-offer-button {
+            min-width: 135px;
+            height: 40px;
+            padding: 0 17px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 7px 18px rgba(27, 82, 51, .12);
+            transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+        }
+
+        .add-offer-button:hover {
+            background: var(--green-dark);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(27, 82, 51, .17);
+        }
+
+        .add-offer-button i { font-size: 14px; }
+
+        /* =====================================================
+           INSIGHT BOXES
+        ===================================================== */
+        .offer-insights {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .insight-card {
+            position: relative;
+            min-height: 108px;
+            padding: 17px 19px;
+            overflow: hidden;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .insight-card::before {
+            content: "";
+            position: absolute;
+            left: 19px;
+            top: 0;
+            width: 32px;
+            height: 3px;
+            border-radius: 0 0 5px 5px;
+            background: var(--gold);
+        }
+
+        .insight-card::after {
+            content: "";
+            position: absolute;
+            width: 82px;
+            height: 82px;
+            right: -32px;
+            top: -33px;
+            background: rgba(218, 218, 203, .38);
+            border-radius: 50%;
+        }
+
+        .insight-label {
+            position: relative;
+            z-index: 2;
+            color: var(--muted);
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .insight-value {
+            position: relative;
+            z-index: 2;
+            margin-top: 3px;
+            color: var(--green);
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .insight-description {
+            position: relative;
+            z-index: 2;
+            margin-top: 5px;
+            color: #9A9F99;
+            font-size: 9px;
+        }
+
+        .insight-icon {
+            position: absolute;
+            right: 17px;
+            bottom: 15px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 14px;
+            z-index: 2;
+        }
+
+        .insight-card:nth-child(2) .insight-icon {
+            background: #F4F0DE;
+            color: var(--gold);
+        }
+
+        .insight-card:nth-child(3) .insight-icon {
+            background: var(--gold-soft);
+            color: #96731C;
+        }
+
+        /* =====================================================
+           FILTER / SEARCH TOOLBAR (Custom UI Controls)
+        ===================================================== */
+        .offer-toolbar {
+            position: relative;
+            z-index: 10;
+            min-height: 70px;
+            padding: 13px;
+            margin-bottom: 17px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .offer-search {
+            position: relative;
+            width: 260px;
+            min-width: 220px;
+            height: 40px;
+        }
+
+        .offer-search > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            z-index: 2;
+            color: #7E8981;
+            font-size: 14px;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        .offer-search input {
+            width: 100%;
+            height: 100%;
+            padding: 0 38px 0 39px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+
+        .offer-search input:hover { border-color: #D6CCB8; }
+
+        .offer-search input:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .offer-search input::placeholder { color: #8A918B; }
+
+        .clear-search {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            background: transparent;
+            color: #8A918B;
+            transform: translateY(-50%);
+            z-index: 3;
+        }
+
+        .clear-search:hover { color: var(--danger); }
+
+        /* Segmented Status Filter Tabs (Matches Category Page) */
+        .offer-filters {
+            height: 40px;
+            padding: 3px;
+            display: flex;
+            align-items: center;
+            background: #F1EEE5;
+            border: 1px solid #E7E1D6;
+            border-radius: 8px;
+        }
+
+        .offer-filter {
+            height: 32px;
+            min-width: 78px;
+            padding: 0 13px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #5D6861;
+            font-size: 10px;
+            font-weight: 500;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: .2s ease;
+        }
+
+        .offer-filter:first-child { min-width: 92px; }
+
+        .offer-filter:hover {
+            color: var(--green);
+            background: rgba(255, 255, 255, .55);
+        }
+
+        .offer-filter.active {
+            background: #fff;
+            color: var(--green);
+            font-weight: 700;
+            box-shadow: 0 2px 7px rgba(27, 82, 51, .06);
+        }
+
+        /* Custom UI Offer Type Dropdown (Replaces Native <select>) */
+        .custom-ui-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .custom-dropdown-trigger {
+            height: 40px;
+            min-width: 158px;
+            padding: 0 13px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            background: #F9F7F1;
+            color: #5D6861;
+            font-size: 10.5px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: .2s ease;
+        }
+
+        .custom-dropdown-trigger:hover,
+        .custom-ui-dropdown.open .custom-dropdown-trigger {
+            border-color: #CDBB7C;
+            background: #fff;
+            color: var(--green);
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .custom-dropdown-trigger i {
+            color: var(--gold);
+            font-size: 11px;
+            transition: transform .2s ease;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-trigger i {
+            transform: rotate(180deg);
+        }
+
+        .custom-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            min-width: 175px;
+            padding: 5px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 14px 34px rgba(27, 82, 51, .14);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 40;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-menu {
+            display: flex;
+            animation: menuFadeIn .15s ease-out;
+        }
+
+        @keyframes menuFadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .custom-dropdown-item {
+            width: 100%;
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text);
+            font-size: 10.5px;
+            font-weight: 600;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: .15s ease;
+        }
+
+        .custom-dropdown-item:hover {
+            background: var(--cream);
+            color: var(--green);
+        }
+
+        .custom-dropdown-item.active {
+            background: var(--green-soft);
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .custom-dropdown-item.active::after {
+            content: "\F26A";
+            font-family: "bootstrap-icons";
+            color: var(--green);
+            font-size: 12px;
+        }
+
+        .showing-count {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .showing-count strong {
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        /* =====================================================
+           COLLECTION CARD
+        ===================================================== */
+        .offer-collection {
+            position: relative;
+            z-index: 3;
+            overflow: hidden;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 7px 25px rgba(27, 82, 51, .045);
+        }
+
+        .collection-header {
+            min-height: 72px;
+            padding: 16px 21px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #EEE9DF;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+
+        .collection-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .collection-mark {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 16px;
+        }
+
+        .collection-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .collection-subtitle {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .collection-decoration {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .collection-decoration::before {
+            content: "";
+            width: 28px;
+            height: 2px;
+            border-radius: 5px;
+            background: var(--gold);
+        }
+
+        .collection-decoration span {
+            width: 4px;
+            height: 4px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        /* =====================================================
+           TABLE
+        ===================================================== */
+        .table-wrapper { width: 100%; overflow-x: auto; }
+        .table-wrapper::-webkit-scrollbar { height: 5px; }
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: #D8D1C1;
+            border-radius: 10px;
+        }
+
+        .offer-table {
+            width: 100%;
+            min-width: 1050px;
+            margin: 0;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .offer-table th {
+            height: 51px;
+            padding: 0 15px;
+            border-bottom: 1px solid var(--border);
+            background: #F4F1E9;
+            color: #6D766F;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .offer-table td {
+            height: 78px;
+            padding: 10px 15px;
+            border-bottom: 1px solid #EEE9DF;
+            color: var(--text);
+            font-size: 10px;
+            vertical-align: middle;
+        }
+
+        .offer-table tbody tr { transition: background .18s ease; }
+        .offer-table tbody tr:hover { background: #FCFAF5; }
+        .offer-table tbody tr:last-child td { border-bottom: 0; }
+
+        .offer-name {
+            overflow: hidden;
+            color: var(--green);
+            font-size: 11px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .offer-id {
+            margin-top: 4px;
+            color: #929990;
+            font-size: 8px;
+        }
+
+        .type-badge, .status-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 23px;
+            padding: 0 9px;
+            border-radius: 13px;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .35px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .type-product { background: #EAF1FA; color: #45658E; border: 1px solid #D5E2F4; }
+        .type-category { background: #F5EFDC; color: #8A6B20; border: 1px solid #E7D9A9; }
+        .status-active { background: #E2F2E5; color: #34744A; border: 1px solid #D2E8D6; }
+        .status-inactive { background: #FBE6E6; color: #B74A4A; border: 1px solid #F1D2D2; }
+        .status-scheduled { background: #EAF1FA; color: #45658E; border: 1px solid #D5E2F4; }
+        .status-expired { background: #F0EEE9; color: #77766F; border: 1px solid #E2DFD7; }
+
+        .target-name {
+            color: #59655D;
+            font-size: 10px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        .discount-value {
+            color: var(--green);
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .discount-type {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 8px;
+        }
+
+        .date-text {
+            color: #59655D;
+            font-size: 9px;
+            line-height: 1.6;
+            white-space: nowrap;
+        }
+
+        .offer-action-button {
+            min-height: 32px;
+            padding: 0 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid #E7D9A9;
+            border-radius: 8px;
+            background: var(--gold-soft);
+            color: #806A27;
+            font-size: 9.5px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+        }
+
+        .offer-action-button:hover {
+            background: #EFE0AE;
+            border-color: #D8C27E;
+            color: #5F4C14;
+            transform: translateY(-1px);
+        }
+
+        .offer-action-button i {
+            font-size: 12px;
+        }
+
+        .empty-state, .loading-state {
+            padding: 60px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .empty-state i {
+            display: block;
+            margin-bottom: 12px;
+            color: #BFC3BC;
+            font-size: 32px;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 5px;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .empty-state p { margin: 0; color: var(--muted); font-size: 10px; }
+
+        .loading-spinner {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto 12px;
+            border: 2px solid #E4DDD1;
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* =====================================================
+           TABLE FOOTER & PAGINATION
+        ===================================================== */
+        .table-footer {
+            min-height: 65px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-top: 1px solid #EEE9DF;
+            background: #FFFDF8;
+        }
+
+        .page-info {
+            color: var(--muted);
+            font-size: 9.5px;
+            white-space: nowrap;
+        }
+
+        .pagination-controls {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .page-button {
+            width: 31px;
+            height: 31px;
+            min-width: 31px;
+            padding: 0;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #5D6861;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .page-button:hover:not(:disabled) {
+            background: #F0EDE4;
+            color: var(--green);
+        }
+
+        .page-button.active {
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(27, 82, 51, .12);
+        }
+
+        .page-button:disabled { color: #B8BBB6; cursor: not-allowed; }
+
+        /* =====================================================
+           TOP-CENTERED UI TOAST
+        ===================================================== */
+        .offer-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            z-index: 4000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 260px;
+            max-width: min(92vw, 400px);
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            border: 1px solid rgba(201, 155, 37, .45);
+            box-shadow: 0 12px 32px rgba(27, 82, 51, .22);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .offer-toast.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .offer-toast i {
+            font-size: 15px;
+            color: var(--gold-soft);
+            flex-shrink: 0;
+        }
+
+        .offer-toast.error {
+            background: var(--white);
+            color: var(--danger);
+            border: 1px solid #E5CACA;
+            box-shadow: 0 12px 32px rgba(201, 84, 84, .14);
+        }
+
+        .offer-toast.error i { color: var(--danger); }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 1200px) {
+            .offers-content { padding-left: 26px; padding-right: 26px; }
+        }
+
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .offers-content { padding: 27px 20px 35px; }
+            .offer-toolbar { align-items: flex-start; }
+            .showing-count { width: 100%; margin-left: 0; }
+        }
+
+        @media (max-width: 700px) {
+            .offer-insights { grid-template-columns: 1fr; }
+            .offer-hero { text-align: left; }
+            .offer-subtitle { margin-left: 0; }
+            .hero-decoration { justify-content: flex-start; }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .offers-content { padding: 20px 12px 30px; }
+            .offer-heading { font-size: 25px; }
+            .top-actions { align-items: flex-start; flex-direction: column; }
+            .offer-search { width: 100%; min-width: 0; }
+            .offer-filters { max-width: 100%; overflow-x: auto; }
+            .custom-ui-dropdown, .custom-dropdown-trigger { width: 100%; }
+            .collection-header { padding: 15px; }
+            .collection-decoration { display: none; }
+            .table-footer { padding: 12px 15px; flex-wrap: wrap; }
+        }
+    </style>
+</head>
+
+<body>
+    <%- include("partials/sidebar", { activePage: "offers" }) %>
+
+    <main class="admin-main">
+        <%- include("partials/header", {
+            pageTitle: "Offers",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <div class="offer-leaf offer-leaf-right"></div>
+        <div class="offer-leaf offer-leaf-left"></div>
+        <div class="offer-leaf offer-leaf-small"></div>
+
+        <section class="offers-content">
+            <!-- HERO -->
+            <div class="offer-hero">
+                <div class="offer-eyebrow">Naadan Box Promotions</div>
+                <h2 class="offer-heading">Offers</h2>
+                <p class="offer-subtitle">
+                    Create and manage product and category offers for your Naadan Box customers.
+                </p>
+                <div class="hero-decoration"><span></span></div>
+            </div>
+
+            <!-- TOP ACTIONS -->
+            <div class="top-actions">
+                <div class="intro-note">Offer Collection</div>
+                <a href="/admin/offers/add" class="add-offer-button">
+                    <i class="bi bi-plus-lg"></i>
+                    Add Offer
+                </a>
+            </div>
+
+            <!-- INSIGHT BOXES -->
+            <div class="offer-insights">
+                <div class="insight-card">
+                    <div class="insight-label">Total Offers</div>
+                    <div class="insight-value" id="totalOffers">0</div>
+                    <div class="insight-description">Offers matching your filters</div>
+                    <div class="insight-icon"><i class="bi bi-tags"></i></div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="insight-label">Product Offers</div>
+                    <div class="insight-value" id="productOffers">0</div>
+                    <div class="insight-description">On this page</div>
+                    <div class="insight-icon"><i class="bi bi-box-seam"></i></div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="insight-label">Category Offers</div>
+                    <div class="insight-value" id="categoryOffers">0</div>
+                    <div class="insight-description">On this page</div>
+                    <div class="insight-icon"><i class="bi bi-grid"></i></div>
+                </div>
+            </div>
+
+            <!-- FILTER / SEARCH TOOLBAR -->
+            <div class="offer-toolbar">
+                <div class="offer-search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="search"
+                        id="offerSearch"
+                        placeholder="Search offer name"
+                        maxlength="100"
+                        autocomplete="off"
+                        aria-label="Search offers"
+                        spellcheck="false"
+                    >
+                    <button type="button" class="clear-search" id="clearSearch" aria-label="Clear search">
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                </div>
+
+                <!-- Segmented Status Filter Tabs -->
+                <div class="offer-filters" role="tablist" aria-label="Filter by offer status">
+                    <button type="button" class="offer-filter active" data-status="">All Offers</button>
+                    <button type="button" class="offer-filter" data-status="true">Active</button>
+                    <button type="button" class="offer-filter" data-status="false">Inactive</button>
+                </div>
+
+                <!-- Custom UI Offer Type Dropdown -->
+                <div class="custom-ui-dropdown" id="offerTypeDropdown">
+                    <button
+                        type="button"
+                        class="custom-dropdown-trigger"
+                        id="offerTypeTrigger"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                    >
+                        <span id="offerTypeLabel">All offer types</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                    <div class="custom-dropdown-menu" role="listbox">
+                        <button type="button" class="custom-dropdown-item active" data-type="">All offer types</button>
+                        <button type="button" class="custom-dropdown-item" data-type="PRODUCT">Product offers</button>
+                        <button type="button" class="custom-dropdown-item" data-type="CATEGORY">Category offers</button>
+                    </div>
+                </div>
+
+                <div class="showing-count">
+                    Showing <strong id="offerStart">0</strong> -
+                    <strong id="offerEnd">0</strong> of
+                    <strong id="offerTotal">0</strong>
+                </div>
+            </div>
+
+            <!-- OFFER COLLECTION -->
+            <div class="offer-collection">
+                <div class="collection-header">
+                    <div class="collection-title-wrap">
+                        <div class="collection-mark"><i class="bi bi-tags"></i></div>
+                        <div>
+                            <h3 class="collection-title">Offer Collection</h3>
+                            <div class="collection-subtitle">Manage your product and category promotions</div>
+                        </div>
+                    </div>
+                    <div class="collection-decoration"><span></span></div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="offer-table">
+                        <thead>
+                            <tr>
+                                <th style="width:20%">Offer</th>
+                                <th style="width:10%">Type</th>
+                                <th style="width:17%">Target</th>
+                                <th style="width:12%">Discount</th>
+                                <th style="width:17%">Validity</th>
+                                <th style="width:12%">Status</th>
+                                <th style="width:12%">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="offerTableBody">
+                            <tr>
+                                <td colspan="7">
+                                    <div class="loading-state">
+                                        <div class="loading-spinner"></div>
+                                        Loading offers...
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="empty-state" id="emptyState" style="display:none;">
+                        <i class="bi bi-tags"></i>
+                        <h3 id="emptyStateTitle">No offers found</h3>
+                        <p id="emptyStateMessage">Try changing your search or filters.</p>
+                    </div>
+                </div>
+
+                <div class="table-footer">
+                    <div class="page-info" id="paginationInfo">Page 0 of 0</div>
+                    <nav aria-label="Offer pagination">
+                        <div class="pagination-controls" id="pagination"></div>
+                    </nav>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- TOP-CENTERED UI TOAST -->
+    <div class="offer-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        const state = {
+            page: 1,
+            limit: 10,
+            search: "",
+            offerType: "",
+            isActive: "",
+            totalPages: 0,
+            totalOffers: 0
+        };
+
+        let requestController = null;
+        let requestSequence = 0;
+        let searchTimeout = null;
+        let toastTimer = null;
+
+        const offerTableBody = document.getElementById("offerTableBody");
+        const emptyState = document.getElementById("emptyState");
+        const emptyStateTitle = document.getElementById("emptyStateTitle");
+        const emptyStateMessage = document.getElementById("emptyStateMessage");
+        const pagination = document.getElementById("pagination");
+        const paginationInfo = document.getElementById("paginationInfo");
+        const offerSearch = document.getElementById("offerSearch");
+        const clearSearch = document.getElementById("clearSearch");
+        const toast = document.getElementById("toast");
+
+        const offerTypeDropdown = document.getElementById("offerTypeDropdown");
+        const offerTypeTrigger = document.getElementById("offerTypeTrigger");
+        const offerTypeLabel = document.getElementById("offerTypeLabel");
+        const offerTypeItems = document.querySelectorAll("#offerTypeDropdown .custom-dropdown-item");
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function formatDate(dateValue) {
+            if (!dateValue) return "-";
+
+            const date = new Date(dateValue);
+            if (Number.isNaN(date.getTime())) return "-";
+
+            return date.toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            });
+        }
+
+        function formatDiscount(offer) {
+            const value = Number(offer.discountValue);
+
+            if (!Number.isFinite(value)) return "-";
+
+            if (offer.discountType === "PERCENTAGE") {
+                return `${value}%`;
+            }
+
+            // Fixed discounts are stored in paise.
+            return `₹${(value / 100).toFixed(2)}`;
+        }
+
+        function getTargetName(offer) {
+            if (offer.offerType === "PRODUCT") {
+                return offer.productId?.name || "Product unavailable";
+            }
+
+            return offer.categoryId?.name || "Category unavailable";
+        }
+
+        function getOfferStatus(offer) {
+            if (!offer.isActive) {
+                return { label: "Inactive", className: "status-inactive" };
+            }
+
+            const now = new Date();
+            const startDate = offer.startDate ? new Date(offer.startDate) : null;
+            const endDate = offer.endDate ? new Date(offer.endDate) : null;
+
+            if (startDate && !Number.isNaN(startDate.getTime()) && now < startDate) {
+                return { label: "Scheduled", className: "status-scheduled" };
+            }
+
+            if (endDate && !Number.isNaN(endDate.getTime()) && now > endDate) {
+                return { label: "Expired", className: "status-expired" };
+            }
+
+            return { label: "Active", className: "status-active" };
+        }
+
+        function showToast(message, isError = false) {
+            if (!toast) return;
+            clearTimeout(toastTimer);
+
+            toast.innerHTML = `<i class="bi ${isError ? "bi-exclamation-circle-fill" : "bi-check-circle-fill"}"></i><span></span>`;
+            toast.querySelector("span").textContent = message;
+
+            toast.classList.toggle("error", isError);
+            toast.classList.add("show");
+
+            toastTimer = setTimeout(() => {
+                toast.classList.remove("show");
+            }, 3000);
+        }
+
+        function showLoading() {
+            offerTableBody.innerHTML = `
+                <tr>
+                    <td colspan="7">
+                        <div class="loading-state">
+                            <div class="loading-spinner"></div>
+                            Loading offers...
+                        </div>
+                    </td>
+                </tr>
+            `;
+            emptyState.style.display = "none";
+        }
+
+        async function loadOffers() {
+            if (requestController) {
+                requestController.abort();
+            }
+
+            requestController = new AbortController();
+            const currentRequest = ++requestSequence;
+
+            showLoading();
+
+            try {
+                const params = new URLSearchParams();
+
+                params.set("page", state.page);
+                params.set("limit", state.limit);
+
+                if (state.search) params.set("search", state.search);
+                if (state.offerType) params.set("offerType", state.offerType);
+                if (state.isActive !== "") params.set("isActive", state.isActive);
+
+                const response = await fetch(`/api/admin/offers?${params.toString()}`, {
+                    headers: { "Accept": "application/json" },
+                    signal: requestController.signal
+                });
+
+                const result = await response.json();
+
+                if (currentRequest !== requestSequence) return;
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Unable to load offers.");
+                }
+
+                // Supports the standard API response: { success, data: { offers, pagination } }.
+                const data = result.data || result;
+                const offers = Array.isArray(data.offers) ? data.offers : [];
+                const paginationData = data.pagination || {};
+
+                state.totalPages = Number(paginationData.totalPages) || 0;
+                state.totalOffers = Number(paginationData.totalOffers) || 0;
+
+                if (state.totalPages > 0 && state.page > state.totalPages) {
+                    state.page = state.totalPages;
+                    return loadOffers();
+                }
+
+                if (state.totalPages === 0 && state.page !== 1) {
+                    state.page = 1;
+                    return loadOffers();
+                }
+
+                renderOffers(offers);
+                renderPagination(paginationData);
+                updatePaginationInfo(offers.length);
+                updateStatistics(offers);
+
+            } catch (error) {
+                if (error.name === "AbortError") return;
+
+                console.error("Load offers error:", error);
+                offerTableBody.innerHTML = "";
+                pagination.innerHTML = "";
+                emptyStateTitle.textContent = "Unable to load offers";
+                emptyStateMessage.textContent = "We couldn't load your offers. Please try again.";
+                emptyState.style.display = "block";
+                showToast(error.message || "Unable to load offers.", true);
+            }
+        }
+
+        function updateStatistics(offers) {
+            document.getElementById("totalOffers").textContent = state.totalOffers;
+
+            const productCount = offers.filter(offer => offer.offerType === "PRODUCT").length;
+            const categoryCount = offers.filter(offer => offer.offerType === "CATEGORY").length;
+
+            document.getElementById("productOffers").textContent = productCount;
+            document.getElementById("categoryOffers").textContent = categoryCount;
+        }
+
+        function renderOffers(offers) {
+            offerTableBody.innerHTML = "";
+
+            if (!offers.length) {
+                emptyStateTitle.textContent = "No offers found";
+                emptyStateMessage.textContent = "Try changing your search or filters.";
+                emptyState.style.display = "block";
+                return;
+            }
+
+            emptyState.style.display = "none";
+
+            offers.forEach(offer => {
+                const row = document.createElement("tr");
+                const offerStatus = getOfferStatus(offer);
+                const typeClass = offer.offerType === "PRODUCT" ? "type-product" : "type-category";
+                const typeLabel = offer.offerType === "PRODUCT" ? "Product" : "Category";
+
+                const startDate = formatDate(offer.startDate);
+                const endDate = offer.endDate ? formatDate(offer.endDate) : "No end date";
+
+                row.innerHTML = `
+                    <td>
+                        <div class="offer-name">${escapeHtml(offer.name)}</div>
+                        <div class="offer-id">ID: #${escapeHtml(String(offer._id || "").slice(-8))}</div>
+                    </td>
+
+                    <td>
+                        <span class="type-badge ${typeClass}">
+                            ${typeLabel}
+                        </span>
+                    </td>
+
+                    <td>
+                        <div class="target-name">${escapeHtml(getTargetName(offer))}</div>
+                    </td>
+
+                    <td>
+                        <div class="discount-value">${escapeHtml(formatDiscount(offer))}</div>
+                        <div class="discount-type">
+                            ${offer.discountType === "PERCENTAGE" ? "Percentage off" : "Fixed amount off"}
+                        </div>
+                    </td>
+
+                    <td>
+                        <div class="date-text">
+                            ${escapeHtml(startDate)}<br>
+                            <span>to ${escapeHtml(endDate)}</span>
+                        </div>
+                    </td>
+
+                    <td>
+                        <span class="status-badge ${offerStatus.className}">
+                            <span class="status-dot"></span>
+                            ${offerStatus.label}
+                        </span>
+                    </td>
+
+                    <td>
+                        <a
+                            href="/admin/offers/${encodeURIComponent(offer._id)}/edit"
+                            class="offer-action-button"
+                            aria-label="Edit ${escapeHtml(offer.name)}"
+                        >
+                            <i class="bi bi-pencil-square"></i>
+                            Edit
+                        </a>
+                    </td>
+                `;
+
+                offerTableBody.appendChild(row);
+            });
+        }
+
+        function updatePaginationInfo(currentCount) {
+            if (!state.totalOffers) {
+                paginationInfo.textContent = "Page 0 of 0";
+                document.getElementById("offerStart").textContent = "0";
+                document.getElementById("offerEnd").textContent = "0";
+                document.getElementById("offerTotal").textContent = "0";
+                return;
+            }
+
+            const start = ((state.page - 1) * state.limit) + 1;
+            const end = Math.min(start + currentCount - 1, state.totalOffers);
+
+            paginationInfo.textContent = `Page ${state.page} of ${state.totalPages}`;
+            document.getElementById("offerStart").textContent = start;
+            document.getElementById("offerEnd").textContent = end;
+            document.getElementById("offerTotal").textContent = state.totalOffers;
+        }
+
+        function renderPagination(paginationData) {
+            pagination.innerHTML = "";
+
+            const totalPages = Number(paginationData.totalPages) || 0;
+            const currentPage = Number(paginationData.currentPage) || state.page;
+
+            if (totalPages <= 1) return;
+
+            const createPageButton = (label, page, disabled = false, active = false) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "page-button";
+                button.innerHTML = label;
+                button.disabled = disabled;
+
+                if (active) button.classList.add("active");
+
+                button.addEventListener("click", () => {
+                    if (page === state.page || page < 1 || page > totalPages) return;
+                    state.page = page;
+                    loadOffers();
+                });
+
+                pagination.appendChild(button);
+            };
+
+            createPageButton('<i class="bi bi-chevron-left"></i>', currentPage - 1, currentPage <= 1);
+
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+
+            if (currentPage <= 3) endPage = Math.min(5, totalPages);
+            if (currentPage >= totalPages - 2) startPage = Math.max(1, totalPages - 4);
+
+            for (let page = startPage; page <= endPage; page++) {
+                createPageButton(String(page), page, false, page === currentPage);
+            }
+
+            createPageButton('<i class="bi bi-chevron-right"></i>', currentPage + 1, currentPage >= totalPages);
+        }
+
+        // Segmented Status Filter Tabs
+        document.querySelectorAll(".offer-filter").forEach(button => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".offer-filter").forEach(btn => btn.classList.remove("active"));
+                button.classList.add("active");
+                state.isActive = button.dataset.status;
+                state.page = 1;
+                loadOffers();
+            });
+        });
+
+        // Custom UI Offer Type Dropdown
+        offerTypeTrigger?.addEventListener("click", e => {
+            e.stopPropagation();
+            const isOpen = offerTypeDropdown.classList.toggle("open");
+            offerTypeTrigger.setAttribute("aria-expanded", String(isOpen));
+        });
+
+        offerTypeItems.forEach(item => {
+            item.addEventListener("click", () => {
+                offerTypeItems.forEach(i => i.classList.remove("active"));
+                item.classList.add("active");
+                state.offerType = item.dataset.type || "";
+                if (offerTypeLabel) offerTypeLabel.textContent = item.textContent;
+                offerTypeDropdown.classList.remove("open");
+                offerTypeTrigger?.setAttribute("aria-expanded", "false");
+                state.page = 1;
+                loadOffers();
+            });
+        });
+
+        document.addEventListener("click", e => {
+            if (offerTypeDropdown && !offerTypeDropdown.contains(e.target)) {
+                offerTypeDropdown.classList.remove("open");
+                offerTypeTrigger?.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && offerTypeDropdown?.classList.contains("open")) {
+                offerTypeDropdown.classList.remove("open");
+                offerTypeTrigger?.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        // Search
+        offerSearch.addEventListener("input", () => {
+            state.search = offerSearch.value.replace(/\s+/g, " ").trim().slice(0, 100);
+            clearSearch.style.display = state.search ? "flex" : "none";
+
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                state.page = 1;
+                loadOffers();
+            }, 350);
+        });
+
+        clearSearch.addEventListener("click", () => {
+            offerSearch.value = "";
+            state.search = "";
+            state.page = 1;
+            clearSearch.style.display = "none";
+            loadOffers();
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const flashMessage = urlParams.get("success") || urlParams.get("message");
+            if (flashMessage) {
+                showToast(flashMessage);
+                window.history.replaceState({}, "", window.location.pathname);
+            }
+
+            loadOffers();
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,56 +1,312 @@
 <% const currentPath = (typeof currentPathFromApp !== 'undefined' ? currentPathFromApp : (typeof req !== 'undefined' ? req.path : '/')); %>
 
+<style>
+    /* --- COMPACT PREMIUM HEADER SEARCH --- */
+    .premium-header-search {
+        max-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: max-height 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.3s ease;
+    }
+
+    .premium-header-search.active {
+        max-height: 60px; 
+        opacity: 1;
+        margin-top: 10px;
+    }
+
+    .search-pill-container {
+        display: flex;
+        align-items: center;
+        background: var(--warm-white, #FFFEFA);
+        border: 1px solid var(--border-divider-neutral, #E0DACF);
+        border-radius: 99px;
+        padding: 4px 5px 4px 16px;
+        max-width: 400px;
+        margin: 0 auto;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(27, 77, 46, 0.02);
+    }
+
+    .search-pill-container:focus-within {
+        border-color: var(--brand-gold, #B8860B);
+        box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.08);
+    }
+
+    .search-pill-icon {
+        color: var(--brand-gold, #B8860B);
+        font-size: 14px;
+    }
+
+    .search-pill-input {
+        border: none;
+        background: transparent;
+        width: 100%;
+        padding: 4px 10px;
+        font-size: 0.85rem;
+        color: var(--primary-text-dark, #222);
+        outline: none;
+    }
+
+    .search-pill-input::placeholder {
+        color: var(--muted-text, #6C757D);
+        font-weight: 500;
+    }
+
+    .search-pill-btn {
+        background: var(--brand-primary-green, #1B4D2E);
+        color: #fff;
+        border: none;
+        border-radius: 99px;
+        padding: 6px 16px;
+        font-weight: 700;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .search-pill-btn:hover {
+        background: var(--brand-hover-green, #133821);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(27, 77, 46, 0.15);
+    }
+
+    /* --- PREMIUM LOGIN MODAL (MATCHES PRODUCT DETAILS PAGE) --- */
+    .naadan-modal .modal-content {
+        background: var(--warm-white, #FFFEFA);
+        border: 1px solid var(--border-divider-neutral, #E0DACF);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 28px 70px rgba(27, 77, 46, 0.18);
+        position: relative;
+    }
+    .naadan-modal .modal-content::before {
+        content: ""; display: block; width: 56px; height: 3px;
+        background: var(--brand-gold, #B8860B); margin: 0 auto;
+        border-radius: 0 0 6px 6px;
+    }
+    .naadan-modal .modal-header { border-bottom: none; padding: 16px 20px 0; }
+    .naadan-modal .modal-body { padding: 12px 32px 32px; text-align: center; }
+    .naadan-modal-medallion {
+        width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%;
+        background: var(--card-background, #F8F3E6);
+        border: 1px solid var(--border-divider-neutral, #E0DACF);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--brand-primary-green, #1B4D2E); font-size: 26px;
+    }
+    .naadan-modal-eyebrow {
+        display: block; color: var(--brand-gold, #B8860B); font-size: 9.5px;
+        font-weight: 800; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .naadan-modal-title {
+        color: var(--brand-primary-green, #1B4D2E); font-size: 22px;
+        font-weight: 800; letter-spacing: -0.3px; margin-bottom: 10px;
+    }
+    .naadan-modal-copy {
+        color: var(--muted-text, #6C757D); font-size: 13.5px;
+        line-height: 1.7; margin-bottom: 24px;
+    }
+    .naadan-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+    .btn-naadan-primary, .btn-naadan-outline {
+        display: inline-flex; align-items: center; justify-content: center; width: 100%;
+        text-decoration: none; border-radius: 8px; padding: 12px 24px;
+        font-size: 12px; font-weight: 800; letter-spacing: 1px;
+        text-transform: uppercase; transition: all 0.2s ease;
+    }
+    .btn-naadan-primary {
+        background: var(--brand-primary-green, #1B4D2E); color: #fff;
+        border: 1px solid var(--brand-primary-green, #1B4D2E);
+        box-shadow: 0 8px 20px rgba(27, 77, 46, 0.16);
+    }
+    .btn-naadan-primary:hover { background: var(--brand-hover-green, #133821); color: #fff; transform: translateY(-1px); }
+    .btn-naadan-outline {
+        background: transparent; color: var(--primary-text-dark, #222);
+        border: 1px solid var(--border-divider-neutral, #E0DACF);
+    }
+    .btn-naadan-outline:hover { border-color: var(--brand-primary-green, #1B4D2E); color: var(--brand-primary-green, #1B4D2E); }
+    @media (max-width: 576px) { .naadan-modal .modal-body { padding: 10px 22px 26px; } }
+</style>
 
 <header class="py-3 px-3 px-md-5">
-        <div class="container-fluid">
-            <div class="d-flex justify-content-between align-items-center">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center">
 
-                <a href="/" class="navbar-brand fs-4 m-0">NAADAN BOX</a>
+            <a href="/" class="navbar-brand fs-4 m-0">NAADAN BOX</a>
 
+            <!-- Desktop Navigation Links -->
+            <nav class="d-none d-lg-flex gap-4 align-items-center">
+                <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : '' %>">Home</a>
+                <a href="/products" class="nav-link <%= currentPath === '/products' ? 'active' : '' %>">Products</a>
+                <a href="/veg" class="nav-link <%= currentPath === '/veg' ? 'active' : '' %>">Veg</a>
+                <a href="/non-veg" class="nav-link <%= currentPath === '/non-veg' ? 'active' : '' %>">Non-Veg</a>
+                <a href="/about" class="nav-link <%= currentPath === '/about' ? 'active' : '' %>">About</a>
+                <a href="/contact" class="nav-link <%= currentPath === '/contact' ? 'active' : '' %>">Contact</a>
+            </nav>
 
+            <!-- Header Action Icons -->
+            <div class="d-flex align-items-center gap-4">
 
-<!-- Desktop Navigation Links -->
-<nav class="d-none d-lg-flex gap-4 align-items-center">
-    <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : '' %>">Home</a>
-    <a href="/products" class="nav-link <%= currentPath === '/products' ? 'active' : '' %>">Products</a>
-    <a href="/veg" class="nav-link <%= currentPath === '/veg' ? 'active' : '' %>">Veg</a>
-    <a href="/non-veg" class="nav-link <%= currentPath === '/non-veg' ? 'active' : '' %>">Non-Veg</a>
-    <a href="/about" class="nav-link <%= currentPath === '/about' ? 'active' : '' %>">About</a>
-    <a href="/contact" class="nav-link <%= currentPath === '/contact' ? 'active' : '' %>">Contact</a>
-    
-    
+                <!-- Search Toggle -->
+                <button
+                    type="button"
+                    class="nav-icon-link border-0 bg-transparent p-0"
+                    aria-label="Open product search"
+                    aria-expanded="false"
+                    aria-controls="headerSearchForm"
+                    id="headerSearchToggle"
+                >
+                    <i class="bi bi-search"></i>
+                </button>
 
-    
-    
+               
+                <a href="/api/wishlist/page" class="nav-icon-link position-relative" aria-label="Wishlist">
+    <i class="bi bi-heart"></i>
+    <span id="wishlistBadge" class="cart-badge"><%= wishlistCount || 0 %></span>
+</a>
+                
+                
 
-    
-</nav>
+                <a href="/api/cart/page" class="nav-icon-link" aria-label="Cart">
+                    <i class="bi bi-cart3"></i>
+                    <span class="cart-badge"><%= cartCount || 0 %></span>
+                </a>
 
-
-                <!-- Header Action Icons -->
-                <div class="d-flex align-items-center gap-4">
-
-                    <a href="#" class="nav-icon-link" aria-label="Search">
-                        <i class="bi bi-search"></i>
-                    </a>
-
-                    <a href="#" class="nav-icon-link" aria-label="Wishlist">
-                        <i class="bi bi-heart"></i>
-                    </a>
-
-                    <a href="/cart" class="nav-icon-link" aria-label="Cart">
-                        <i class="bi bi-cart3"></i>
-                        <span class="cart-badge">0</span>
-                    </a>
-
-                   <a href="/profile"
+               <a href="/profile"
+   id="profileIcon"
    class="nav-icon-link <%= currentPath.startsWith('/profile') ? 'active' : '' %>"
-   aria-label="User Profile">
+   aria-label="User Profile"
+   data-authenticated="<%= isUserLoggedIn ? 'true' : 'false' %>">
     <i class="bi bi-person"></i>
 </a>
 
-                </div>
-
             </div>
         </div>
-    </header>
+
+        <!-- Premium Compact Search Form -->
+        <div id="headerSearchForm" class="premium-header-search">
+            <form action="/products" method="GET" class="search-pill-container">
+                
+                <i class="bi bi-search search-pill-icon"></i>
+                
+                <input
+                    type="search"
+                    name="search"
+                    class="search-pill-input"
+                    placeholder="Search for Kerala flavors..."
+                    aria-label="Search products"
+                    autocomplete="off"
+                >
+
+                <button type="submit" class="search-pill-btn">
+                    Search
+                </button>
+                
+            </form>
+        </div>
+
+    </div>
+</header>
+
+<!-- Guest profile login modal (placed OUTSIDE <header> so it renders above the backdrop) -->
+<div class="modal fade naadan-modal" id="profileGuestLoginModal" tabindex="-1"
+     aria-labelledby="profileGuestLoginModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="btn-close ms-auto"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="naadan-modal-medallion">
+                    <i class="bi bi-person-lock"></i>
+                </div>
+                <span class="naadan-modal-eyebrow">Member Access</span>
+                <h5 class="naadan-modal-title" id="profileGuestLoginModalLabel">Sign In to Continue</h5>
+                <p class="naadan-modal-copy">
+                    Please log in or create an account to access your profile and manage your account.
+                </p>
+                <div class="naadan-modal-actions">
+                    <a href="/login" class="btn-naadan-primary">Continue to Login / Sign Up</a>
+                    <button type="button" class="btn-naadan-outline" data-bs-dismiss="modal">
+                        Continue Browsing
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        
+        
+        
+        const updateWishlistCount = (change) => {
+    const wishlistBadge = document.getElementById("wishlistBadge");
+
+    if (!wishlistBadge) return;
+
+    const currentCount = Number(wishlistBadge.textContent) || 0;
+    const newCount = Math.max(0, currentCount + change);
+
+    wishlistBadge.textContent = newCount;
+};
+
+
+window.updateWishlistCount = updateWishlistCount;
+
+        // --- HEADER SEARCH ---
+        const searchToggle = document.getElementById("headerSearchToggle");
+        const searchForm = document.getElementById("headerSearchForm");
+        const searchInput = searchForm?.querySelector('input[name="search"]');
+
+        if (searchToggle && searchForm) {
+            searchToggle.addEventListener("click", () => {
+                const isActive = searchForm.classList.contains("active");
+
+                if (isActive) {
+                    searchForm.classList.remove("active");
+                    searchToggle.setAttribute("aria-expanded", "false");
+                    searchToggle.innerHTML = '<i class="bi bi-search"></i>';
+                } else {
+                    searchForm.classList.add("active");
+                    searchToggle.setAttribute("aria-expanded", "true");
+                    searchToggle.innerHTML = '<i class="bi bi-x-lg text-danger"></i>';
+                    setTimeout(() => searchInput?.focus(), 300);
+                }
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && searchForm.classList.contains("active")) {
+                    searchForm.classList.remove("active");
+                    searchToggle.setAttribute("aria-expanded", "false");
+                    searchToggle.innerHTML = '<i class="bi bi-search"></i>';
+                }
+            });
+        }
+
+        // --- GUEST PROFILE LOGIN MODAL ---
+        const profileIcon = document.getElementById("profileIcon");
+        const modalElement = document.getElementById("profileGuestLoginModal");
+
+        if (profileIcon && modalElement) {
+            profileIcon.addEventListener("click", (event) => {
+                const isAuthenticated = profileIcon.dataset.authenticated === "true";
+
+                // Authenticated users follow the normal /profile link.
+                if (isAuthenticated) return;
+
+                // Guests stay on the current page until they choose Login.
+                event.preventDefault();
+
+                if (window.bootstrap?.Modal) {
+                    window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
+                } else {
+                    console.error("Bootstrap Modal is unavailable. Ensure bootstrap.bundle.min.js is loaded on this page.");
+                }
+            });
+        }
+    });
+</script>

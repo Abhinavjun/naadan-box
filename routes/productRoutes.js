@@ -14,9 +14,15 @@ const {
 router.post(
     "/",
     isAdminAuthenticated,
-    productUpload.array("images", 6),
+    productUpload,
+    productUpload.validateImages,
     productController.createProduct
 );
+
+
+
+
+
 
 // GET PRODUCTS
 router.get(
@@ -31,5 +37,36 @@ router.get(
     isAdminAuthenticated,
     productController.getProductById
 );
+
+
+
+router.put(
+    "/:productId",
+    isAdminAuthenticated,
+    productUpload,
+    productUpload.validateImages,
+    productController.updateProduct
+);
+
+
+// DEACTIVATE PRODUCT
+router.patch(
+    "/:productId/deactivate",
+    isAdminAuthenticated,
+    productController.deactivateProduct
+);
+
+
+
+// RESTORE PRODUCT
+router.patch(
+    "/:productId/restore",
+    isAdminAuthenticated,
+    productController.restoreProduct
+);
+
+
+
+
 
 module.exports = router;
