@@ -12,6 +12,8 @@ const Category = require("../models/categoryModel");
 const OfferUsage = require("../models/offerUsageModel");
 const { calculateExpectedDeliveryDate } = require("./checkoutService");
 const { calculateCartOffersService } = require("./offerCalculationService");
+
+const { debitWalletService , creditWalletService } = require("./walletService");
 const crypto = require("crypto");
 
 const {reserveOfferUsageService,consumeOfferUsageService } = require("./offerUsageService");
@@ -56,11 +58,9 @@ const razorpay = require("../config/razorpay");
     
     
     
-       if (typeof paymentMethod !== "string" || paymentMethod !== "COD") {
-        throw new ValidationError({
-            paymentMethod: "Invalid payment method selected."
-        });
-    }
+   if (  typeof paymentMethod !== "string" || !["COD", "WALLET"].includes(paymentMethod)) {
+    throw new ValidationError({       paymentMethod: "Invalid payment method selected." });
+}
 
     
       return {
@@ -881,7 +881,9 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
                 shippingCharge: orderTotals.shippingCharge,
                 finalAmount: orderTotals.finalAmount,
                 paymentMethod: validatedData.paymentMethod,
-                paymentStatus: "Pending",
+                paymentStatus:  validatedData.paymentMethod === "WALLET"? "Paid": "Pending",
+                paymentCompletedAt : validatedData.paymentMethod === "WALLET" ? new Date() : null ,
+                
                 orderStatus: "Placed",
                 statusHistory: [ { status: "Placed" }],
                 expectedDelivery
@@ -889,6 +891,46 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
             
             
             const [order] = await Order.create([orderData], {session});
+            
+            
+            
+            if(validatedData.paymentMethod === "WALLET") {
+                
+                const amountPaise = Math.round(orderTotals.finalAmount * 100);
+                
+                
+                   if (
+        !Number.isSafeInteger(amountPaise) ||
+        amountPaise <= 0 ||
+        Math.abs(orderTotals.finalAmount * 100 - amountPaise) > 0.000001
+    ) {
+        throw new ValidationError({
+            amount: "Invalid order payment amount."
+        });
+    }
+    
+    await debitWalletService (
+        { userId : String(userId),
+             amountPaise, 
+            source :"ORDER_PAYMENT" ,
+            referenceId :order._id,
+            idempotencyKey :`ORDER_PAYMENT:${order._id}`,
+            description : `Payment for order ${order.orderId}`
+            
+            
+            } ,
+        session
+            
+            
+        );
+    
+    
+                
+                
+            }
+            
+            
+            
             
             
             const orderItems = orderItemsData.map((item) => ({...item, orderId : order._id}));
@@ -905,9 +947,9 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
             
             for (const offerId of appliedOfferIds) {
                 
-                const offerUsage = await reserveOfferUsageService( offerId, userId, order._id , session);
+                const offerUsage = await reserveOfferUsageService( offerId, userId, order._id.toString() , session);
                 
-                await consumeOfferUsageService(offerUsage._id , session);
+                await consumeOfferUsageService(offerUsage._id.toString(), session);
                 
             }
                         
@@ -1898,7 +1940,7 @@ const getMyOrdersService = async (userId, page = 1, limit = 10) => {
         ? await OrderItem.find({
             orderId: { $in: orderIds }
         })
-            .select("orderId productId productName variantName price quantity itemTotal itemStatus")
+            .select("orderId productId productName variantName price quantity itemTotal itemStatus returnStatus")
             .populate({
                 path: "productId",
                 select: "images"
@@ -1914,7 +1956,7 @@ const getMyOrdersService = async (userId, page = 1, limit = 10) => {
             orderId: { $in: orderIds },
             userId: userObjectId
         })
-            .select("orderId reason additionalDetails status rejectionReason requestedAt reviewedAt")
+            .select("orderId items status rejectionReason requestedAt reviewedAt")
             .lean()
         : [];
 
@@ -1942,29 +1984,16 @@ const getMyOrdersService = async (userId, page = 1, limit = 10) => {
 
 
         // Find the return request belonging to this order
-        const returnRequest = returnRequests.find(
-            request => request.orderId.toString() === order._id.toString()
-        ) || null;
+     const orderReturnRequests = returnRequests.filter(
+    request => request.orderId.toString() === order._id.toString()
+);
 
 
-        // Check whether the customer can submit or resubmit a return request
-        const allItemsDelivered = items.length > 0 && items.every(
-            item => item.itemStatus === "Delivered"
-        );
-
-
-        const canRequestReturn =
-            order.orderStatus === "Delivered" &&
-            allItemsDelivered &&
-            (!returnRequest || returnRequest.status === "Rejected");
-
-
-        return {
-            ...order,
-            orderItems: items,
-            returnRequest,
-            canRequestReturn
-        };
+       return {
+    ...order,
+    orderItems: items,
+    returnRequests: orderReturnRequests
+};
 
     });
 
@@ -2259,8 +2288,27 @@ if (!isAdmin && (
     
             if(!["Placed","Processing"].includes(order.orderStatus)) {
                 throw new ValidationError ({order : "This order can no longer be cancelled."});
+                
             }
+            
     
+            
+            
+            const originalFinalAmountPaise = Math.round(order.finalAmount * 100);
+            
+    
+if (
+    !Number.isFinite(order.finalAmount) ||
+    order.finalAmount < 0 ||
+    !Number.isSafeInteger(originalFinalAmountPaise) ||
+    Math.abs(order.finalAmount * 100 - originalFinalAmountPaise) > 0.000001
+) {
+    throw new ValidationError({
+        amount: "Invalid original order amount."
+    });
+}
+
+
             
             
             
@@ -2367,16 +2415,25 @@ const remainingItems = await OrderItem.find({
     orderId: order._id,
     itemStatus: {$ne: "Cancelled"}
 })
-.select("itemTotal")
+.select("originalPrice offerDiscount itemTotal quantity")
 .session(session)
 .lean();
 
 let subtotalInPaise = 0;
+let productDiscountInPaise = 0;
+let discountedSubtotalInPaise = 0;
+
+
 
 for (const item of remainingItems) {
 
-    if (
-        typeof item.itemTotal !== "number" ||
+     if (
+        !Number.isFinite(item.originalPrice) ||
+        item.originalPrice <= 0 ||
+        !Number.isFinite(item.offerDiscount) ||
+        item.offerDiscount < 0 ||
+        !Number.isSafeInteger(item.quantity) ||
+        item.quantity <= 0 ||
         !Number.isFinite(item.itemTotal) ||
         item.itemTotal <= 0
     ) {
@@ -2385,27 +2442,66 @@ for (const item of remainingItems) {
         });
     }
 
+    const originalPricePaise = Math.round(item.originalPrice * 100);
+    
+    const discountPaise = Math.round(item.offerDiscount * 100);
+    
+    
     const itemTotalInPaise = Math.round(item.itemTotal * 100);
 
-    if (
-        !Number.isSafeInteger(itemTotalInPaise) ||
-        Math.abs(item.itemTotal * 100 - itemTotalInPaise) > 0.000001
-    ) {
+  if (
+    !Number.isSafeInteger(originalPricePaise) ||
+    !Number.isSafeInteger(discountPaise) ||
+    !Number.isSafeInteger(itemTotalInPaise) ||
+    Math.abs(item.originalPrice * 100 - originalPricePaise) > 0.000001 ||
+    Math.abs(item.offerDiscount * 100 - discountPaise) > 0.000001 ||
+    Math.abs(item.itemTotal * 100 - itemTotalInPaise) > 0.000001
+) {
         throw new ValidationError({
             amount: "Invalid remaining order item amount."
         });
     }
+    
+    
+    const originalItemTotalPaise = originalPricePaise * item.quantity;
+    
+    const itemDiscountPaise = discountPaise * item.quantity;
+    
+    
+    
+    
+    
+  if (
+    !Number.isSafeInteger(originalItemTotalPaise) ||
+    !Number.isSafeInteger(itemDiscountPaise) ||
+    originalItemTotalPaise - itemDiscountPaise !== itemTotalInPaise
+) {
+        throw new ValidationError({
+            amount: "Remaining order item calculation is inconsistent."
+        });
+    }
 
-    subtotalInPaise += itemTotalInPaise;
+    
+    
 
-    if (!Number.isSafeInteger(subtotalInPaise)) {
+    subtotalInPaise += originalItemTotalPaise;
+    
+    productDiscountInPaise += itemDiscountPaise;
+    
+    discountedSubtotalInPaise += itemTotalInPaise;
+    
+
+     if (
+        !Number.isSafeInteger(subtotalInPaise) ||
+        !Number.isSafeInteger(productDiscountInPaise) ||
+        !Number.isSafeInteger(discountedSubtotalInPaise)
+    ) {
         throw new ValidationError({
             amount: "Order subtotal is outside the allowed range."
         });
     }
 }
 
-const productDiscountInPaise = 0;
 const couponDiscountInPaise = 0;
 const totalDiscountInPaise = productDiscountInPaise + couponDiscountInPaise;
 
@@ -2420,12 +2516,44 @@ const finalAmountInPaise =
 
 if (
     !Number.isSafeInteger(finalAmountInPaise) ||
-    finalAmountInPaise < 0
+    finalAmountInPaise < 0 ||
+    subtotalInPaise - productDiscountInPaise !== discountedSubtotalInPaise
 ) {
     throw new ValidationError({
         amount: "Invalid final order amount."
     });
 }
+
+
+
+const refundAmountPaise =
+    originalFinalAmountPaise - finalAmountInPaise;
+
+const isPrepaidOrder = ["Razorpay", "WALLET"].includes(
+    order.paymentMethod
+);
+
+if (
+    refundAmountPaise < 0 ||
+    !Number.isSafeInteger(refundAmountPaise)
+) {
+    throw new ValidationError({
+        amount: "Invalid cancellation refund amount."
+    });
+}
+
+if (
+    isPrepaidOrder &&
+    refundAmountPaise > 0 &&
+    order.paymentStatus !== "Paid"
+) {
+    throw new ValidationError({
+        payment: "This order is not eligible for a refund."
+    });
+}
+
+
+
 
 const finalOrderStatus = remainingItems.length === 0
     ? "Cancelled"
@@ -2439,9 +2567,17 @@ const orderUpdate = {
         totalDiscount: totalDiscountInPaise / 100,
         shippingCharge: shippingChargeInPaise / 100,
         finalAmount: finalAmountInPaise / 100,
-        orderStatus: finalOrderStatus
+        orderStatus: finalOrderStatus,
+
+        ...(finalOrderStatus === "Cancelled" &&
+            isPrepaidOrder &&
+            refundAmountPaise > 0
+                ? { paymentStatus: "Refunded" }
+                : {})
     }
 };
+
+
 
 if (finalOrderStatus === "Cancelled") {
     orderUpdate.$push = {
@@ -2465,21 +2601,78 @@ const recalculatedOrder = await Order.findOneAndUpdate(
     }
 );
 
-if (!updatedOrder) {
+if (!recalculatedOrder) {
     throw new ValidationError({
         order: "Order status changed. Please refresh and try again."
     });
 }
 
+const remainingFinalAmountPaise = Math.round(recalculatedOrder.finalAmount * 100);
+
       
-            
-            
-            if(cancelledItemsCount === 0 && remainingItems > 0) {
-                throw new ValidationError({
-                    order: "No eligible order items are available for cancellation."
-                });
-            }
-            
+
+
+if (
+    !Number.isFinite(recalculatedOrder.finalAmount) ||
+    recalculatedOrder.finalAmount < 0 ||
+    !Number.isSafeInteger(remainingFinalAmountPaise) ||
+    Math.abs(
+        recalculatedOrder.finalAmount * 100 -
+        remainingFinalAmountPaise
+    ) > 0.000001
+) {
+    throw new ValidationError({
+        amount: "Invalid remaining order amount."
+    });
+}
+
+
+if (remainingFinalAmountPaise > originalFinalAmountPaise) {
+    throw new ValidationError({
+        amount: "The remaining order amount exceeds the original paid amount. Cancellation requires payment adjustment."
+    });
+}
+
+
+if (remainingFinalAmountPaise !== finalAmountInPaise) {
+    throw new ValidationError({
+        amount: "Order amount changed unexpectedly during cancellation."
+    });
+}
+
+
+if (isPrepaidOrder && refundAmountPaise > 0) {
+
+    if (order.paymentStatus !== "Paid") {
+        throw new ValidationError({
+            payment: "This order is not eligible for a refund."
+        });
+    }
+
+    const cancellationItemIds = itemsToCancel
+        .map(item => item._id.toString())
+        .sort()
+        .join(":");
+
+    const cancellationIdempotencyKey = `CANCELLATION_REFUND:${order._id}:${crypto
+        .createHash("sha256")
+        .update(cancellationItemIds)
+        .digest("hex")}`;
+
+    await creditWalletService({
+        userId: String(order.userId),
+        amountPaise: refundAmountPaise,
+        source: "CANCELLATION_REFUND",
+        referenceId: order._id,
+        idempotencyKey: cancellationIdempotencyKey,
+        description: `Cancellation refund for order ${order.orderId}`
+    }, session);
+}
+
+    
+
+
+
             
           cancellationResult = {
    orderStatus: recalculatedOrder.orderStatus,

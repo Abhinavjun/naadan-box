@@ -115,12 +115,12 @@ const getCart = async (req, res, next) => {
     try {
         const userId = req.session.userId;
 
-        const cartItems = await cartService.getCartItemsService(userId);
+        const {cartItems, cartTotals} = await cartService.getCartItemsService(userId);
 
         return res.status(200).json({
             success: true,
             message: "Cart retrieved successfully.",
-            data: cartItems
+            data: {cartItems , cartTotals}
         });
 
     } catch (error) {
@@ -169,11 +169,11 @@ const renderCartPage = async (req, res, next) => {
     try {
         const userId = req.session.userId;
 
-        const cartItems = await cartService.getCartItemsService(userId);
+        const {cartItems, cartTotals} = await cartService.getCartItemsService(userId);
 
         return res.render("user/cart", {
             pageTitle: "My Cart",
-            cartItems
+            cartItems , cartTotals
         });
 
     } catch (error) {

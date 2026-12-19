@@ -11,6 +11,14 @@ const {
     processRazorpaySuccessfulPaymentService
 } = require("../services/orderService");
 
+const {
+    completeWalletTopUpService
+} = require("../services/walletTopUpService");
+
+const WalletTopUp = require("../models/walletTopUpModel");
+
+
+
 const ValidationError = require("../utils/validationError");
 
 
@@ -53,17 +61,36 @@ const handleRazorpayWebhook = async(req,res,next) => {
                 
                 const order = await Order.findOne({razorpayOrderId : payment.order_id}).session(session);
                 
-                  if (!order) {
+                
+                const topUp = await WalletTopUp.findOne({razorpayOrderId :payment.order_id}).session(session);
+                
+                  if (order && topUp) {
                     throw new ValidationError({
-                        payment: "No matching order found for this payment."
+                        payment: "Payment refernce is associated with multiple records."
                     });
                     
                 }
                 
                 
-                // process payment 
-                await processRazorpaySuccessfulPaymentService(order._id , payment , session);
-                  
+                if(order) {
+                    
+       await processRazorpaySuccessfulPaymentService(order._id , payment , session);
+             
+                } else if (topUp){
+                    
+                    await completeWalletTopUpService(topUp._id.toString(), payment , session);
+                    
+                    
+                    
+                } else {
+                    throw new ValidationError({payment : "No matching order or wallet top-up found for this payment."})
+                    
+                    
+                }
+                
+  
+                
+                                  
                 
             };
             

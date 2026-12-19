@@ -7,7 +7,6 @@ const ReturnRequest = require("../models/returnRequestModel");
 
 const ValidationError = require("../utils/validationError");
 
-
 const RETURN_REASONS = [
     "Damaged product received",
     "Wrong product delivered",
@@ -18,12 +17,10 @@ const RETURN_REASONS = [
     "Other"
 ];
 
-
 const createReturnRequestService = async (
     orderId,
     userId,
-    reason,
-    additionalDetails
+    requestData
 ) => {
 
     // Validate order ID
@@ -36,7 +33,6 @@ const createReturnRequestService = async (
         });
     }
 
-
     // Validate user ID
     if (
         typeof userId !== "string" ||
@@ -48,39 +44,121 @@ const createReturnRequestService = async (
         });
     }
 
+    
+    
+    
+    
 
-    // Validate selected return reason
+if (
+    !requestData ||
+    typeof requestData !== "object" ||
+    Array.isArray(requestData)
+) {
+    throw new ValidationError({
+        returnRequest: "Invalid return request."
+    });
+}
+
+const allowedFields = ["items"];
+
+const unexpectedFields = Object.keys(requestData).filter(
+    field => !allowedFields.includes(field)
+);
+
+if (unexpectedFields.length > 0) {
+    throw new ValidationError({
+        returnRequest: "Invalid fields found in return request."
+    });
+}
+
+const { items } = requestData;
+    
+    
+    
+    
     if (
-        typeof reason !== "string" ||
-        !RETURN_REASONS.includes(reason)
+        !Array.isArray(items) ||
+        items.length === 0 ||
+        items.length > 50
     ) {
         throw new ValidationError({
-            reason: "Please select a valid return reason."
+            items: "Please select at least one valid return item."
         });
     }
 
+    const validatedItems = [];
 
-    // Validate additional details
-    if (typeof additionalDetails !== "string") {
-        throw new ValidationError({
-            additionalDetails: "Additional details are required."
+    const selectedItemIds = new Set();
+
+    for (const item of items) {
+
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+            throw new ValidationError({
+                items: "Invalid return item information."
+            });
+        }
+
+        const { orderItemId, reason, additionalDetails } = item;
+
+        // Validate order item ID
+        if (
+            typeof orderItemId !== "string" ||
+            !/^[a-fA-F0-9]{24}$/.test(orderItemId) ||
+            !mongoose.isValidObjectId(orderItemId)
+        ) {
+            throw new ValidationError({
+                items: "Invalid order item selected."
+            });
+        }
+
+        // Prevent duplicate item selection
+        const normalizedItemId = orderItemId.toLowerCase();
+
+        if (selectedItemIds.has(normalizedItemId)) {
+            throw new ValidationError({
+                items: "The same product cannot be selected more than once."
+            });
+        }
+
+        selectedItemIds.add(normalizedItemId);
+
+        // Validate return reason
+        if (
+            typeof reason !== "string" ||
+            !RETURN_REASONS.includes(reason)
+        ) {
+            throw new ValidationError({
+                reason: "Please select a valid return reason for every product."
+            });
+        }
+
+        // Validate additional details
+        if (typeof additionalDetails !== "string") {
+            throw new ValidationError({
+                additionalDetails: "Additional details are required for every product."
+            });
+        }
+
+        const trimmedDetails = additionalDetails.trim();
+
+        if (
+            trimmedDetails.length < 10 ||
+            trimmedDetails.length > 500 ||
+            /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(trimmedDetails)
+        ) {
+            throw new ValidationError({
+                additionalDetails: "Additional details must be between 10 and 500 characters and cannot contain invalid characters."
+            });
+        }
+
+        validatedItems.push({
+            orderItemId: new mongoose.Types.ObjectId(orderItemId),
+            reason,
+            additionalDetails: trimmedDetails
         });
     }
 
-
-    const trimmedDetails = additionalDetails.trim();
-
-    if (
-        trimmedDetails.length < 10 ||
-        trimmedDetails.length > 500 ||
-        /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(trimmedDetails)
-    ) {
-        throw new ValidationError({
-            additionalDetails: "Additional details must be between 10 and 500 characters and cannot contain invalid characters."
-        });
-    }
-
-
+    // Start MongoDB transaction
     const session = await mongoose.startSession();
 
     let returnRequest;
@@ -89,15 +167,14 @@ const createReturnRequestService = async (
 
         await session.withTransaction(async () => {
 
-            // Find the customer's order
+            // Find the order belonging to the logged-in customer
             const order = await Order.findOne({
                 orderId,
                 userId
             })
-                .select("_id orderStatus")
-                .session(session)
-                .lean();
-
+            .select("_id")
+            .session(session)
+            .lean();
 
             if (!order) {
                 throw new ValidationError({
@@ -105,150 +182,102 @@ const createReturnRequestService = async (
                 });
             }
 
-
-            // Only delivered orders are eligible
-            if (order.orderStatus !== "Delivered") {
-                throw new ValidationError({
-                    status: "Return can only be requested after order delivery."
-                });
-            }
-
-
-            // Fetch all order items
-            const orderItems = await OrderItem.find({
+            // Fetch only the selected items belonging to this order
+            const selectedOrderItems = await OrderItem.find({
+                _id: {
+                    $in: validatedItems.map(item => item.orderItemId)
+                },
                 orderId: order._id
             })
-                .select("_id itemStatus")
-                .session(session)
-                .lean();
+            .select("_id itemStatus returnStatus")
+            .session(session)
+            .lean();
 
-
-            if (!orderItems || orderItems.length === 0) {
+            if (selectedOrderItems.length !== validatedItems.length) {
                 throw new ValidationError({
-                    order: "Order items not found."
+                    items: "One or more selected products do not belong to this order."
                 });
             }
 
+            // Validate delivery and return eligibility
+            for (const orderItem of selectedOrderItems) {
 
-            // All items must be delivered for a full-order return
-            const allItemsDelivered = orderItems.every(
-                item => item.itemStatus === "Delivered"
+                if (orderItem.itemStatus !== "Delivered") {
+                    throw new ValidationError({
+                        items: "Only delivered products can be returned."
+                    });
+                }
+
+                if (
+                    !["Not Requested", "Rejected"].includes(
+                        orderItem.returnStatus
+                    )
+                ) {
+                    throw new ValidationError({
+                        items: "One or more selected products already have an active or completed return."
+                    });
+                }
+            }
+
+            // Update only the selected order items
+            const updateResult = await OrderItem.updateMany(
+                {
+                    _id: {
+                        $in: validatedItems.map(item => item.orderItemId)
+                    },
+                    orderId: order._id,
+                    itemStatus: "Delivered",
+                    returnStatus: {
+                        $in: ["Not Requested", "Rejected"]
+                    }
+                },
+                {
+                    $set: {
+                        returnStatus: "Requested"
+                    }
+                },
+                { session }
             );
 
-
-            if (!allItemsDelivered) {
+            if (updateResult.modifiedCount !== validatedItems.length) {
                 throw new ValidationError({
-                    status: "A return can only be requested when all order items are delivered."
+                    items: "Some selected products could not be submitted for return. Please refresh and try again."
                 });
             }
 
+            // Create a separate return request for this submission
+            const createdRequests = await ReturnRequest.create(
+                [{
+                    orderId: order._id,
+                    userId,
+                    items: validatedItems,
+                    status: "Requested",
+                    requestedAt: new Date()
+                }],
+                { session }
+            );
 
-            // Check whether a return request already exists
-            const existingRequest = await ReturnRequest.findOne({
-                orderId: order._id
-            }).session(session);
-
-
-            if (existingRequest) {
-
-                // Only rejected requests can be resubmitted
-                if (existingRequest.status !== "Rejected") {
-                    throw new ValidationError({
-                        returnRequest: "A return request already exists for this order."
-                    });
-                }
-
-
-                // Preserve the previous rejected request
-                const previousRequest = {
-                    reason: existingRequest.reason,
-                    additionalDetails: existingRequest.additionalDetails,
-                    status: existingRequest.status,
-                    rejectionReason: existingRequest.rejectionReason,
-                    requestedAt: existingRequest.requestedAt,
-                    reviewedAt: existingRequest.reviewedAt
-                };
-
-
-                // Update the existing request and preserve history
-                returnRequest = await ReturnRequest.findOneAndUpdate(
-                    {
-                        _id: existingRequest._id,
-                        status: "Rejected"
-                    },
-                    {
-                        $set: {
-                            reason,
-                            additionalDetails: trimmedDetails,
-                            status: "Requested",
-                            rejectionReason: null,
-                            requestedAt: new Date(),
-                            reviewedAt: null
-                        },
-                        $push: {
-                            requestHistory: previousRequest
-                        }
-                    },
-                    {
-                        new: true,
-                        runValidators: true,
-                        session
-                    }
-                ).lean();
-
-
-                if (!returnRequest) {
-                    throw new ValidationError({
-                        returnRequest: "Return request was changed by another request. Please try again."
-                    });
-                }
-
-
-            } else {
-
-                // Create the first return request
-                const createdRequests = await ReturnRequest.create(
-                    [{
-                        orderId: order._id,
-                        userId,
-                        reason,
-                        additionalDetails: trimmedDetails,
-                        status: "Requested",
-                        requestedAt: new Date()
-                    }],
-                    { session }
-                );
-
-
-                returnRequest = createdRequests[0].toObject();
-
-            }
+            returnRequest = createdRequests[0].toObject();
 
         });
 
-
         return returnRequest;
-
 
     } catch (error) {
 
-        // Handle duplicate return request
         if (error.code === 11000) {
             throw new ValidationError({
-                returnRequest: "A return request already exists for this order."
+                returnRequest: "This return request could not be created because of a duplicate record."
             });
         }
 
         throw error;
-
 
     } finally {
 
         await session.endSession();
 
     }
-
 };
-
 
 module.exports = { createReturnRequestService };

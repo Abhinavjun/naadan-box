@@ -7,6 +7,12 @@ const {
 } = require("../services/profileService");
 
 const { getMyOrdersService } = require("../services/orderService");
+const { getOrCreateWalletService } = require("../services/walletService");
+
+
+
+
+
 
 // load profile
 const loadProfile = async (req, res) => {
@@ -14,29 +20,34 @@ const loadProfile = async (req, res) => {
         const userId = req.session.userId;
 
         const user = await getUserProfileService(userId);
-        
-        const page = req.query.page  || "1";
+
+        const page = req.query.page || "1";
         const limit = 10;
 
         const ordersData = await getMyOrdersService(userId, page, limit);
 
+        const wallet = await getOrCreateWalletService(userId);
+
         return res.render("user/profile", {
-            user, activeTab: req.query.tab === "orders" ? "orders" : "account",
-            ...ordersData
+            user,
+            activeTab: req.query.tab === "orders" ? "orders" : "account",
+            ...ordersData,
+            wallet,
+            transactions: [],
+            pagination: null,
+            query: {}
         });
 
     } catch (error) {
         if (error.message === "USER_NOT_FOUND") {
             return res.redirect("/login");
         }
-        
 
         console.error("Load profile error:", error);
 
         return res.status(500).send("Something went wrong. Please try again.");
     }
 };
-
 
 
 // update profile

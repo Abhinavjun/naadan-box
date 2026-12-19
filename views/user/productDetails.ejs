@@ -1,9 +1,34 @@
 <%
     const categoryName = product.categoryId?.name || "Products";
-    const categorySlug = categoryName.toLowerCase().replace(/\s+/g, "-");
 
     const productVariants = Array.isArray(product.variants) ? product.variants : [];
-    const productOffers = Array.isArray(product.offers) ? product.offers : [];
+    const rawOffers = Array.isArray(product.offers) ? product.offers : [];
+
+    const formatRupees = (amount) => {
+        const value = Number(amount);
+        if (!Number.isFinite(value)) return "0";
+        return value.toLocaleString("en-IN", {
+            minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+            maximumFractionDigits: 2
+        });
+    };
+
+    const formatOfferBadge = (offer) => {
+        if (!offer) return "";
+        if (offer.discountType === "PERCENTAGE") {
+            const pct = Number(offer.discountValue);
+            return Number.isFinite(pct) && pct > 0 ? `${pct}% OFF` : "";
+        }
+        if (offer.discountType === "FIXED") {
+            const paise = Number(offer.discountValue);
+            return Number.isFinite(paise) && paise > 0 ? `₹${formatRupees(paise / 100)} OFF` : "";
+        }
+        return "";
+    };
+
+    const productOffers = rawOffers.filter(offer => offer && formatOfferBadge(offer));
+    const featuredOffer = productOffers[0] || null;
+    const extraOffersCount = Math.max(0, productOffers.length - 1);
 
     const productImages = Array.isArray(product.images)
         ? product.images.filter(image => {
@@ -63,23 +88,13 @@
         return `/uploads/products/${encodeURIComponent(normalizedPath.split("/").pop())}`;
     };
 
-    const formatOfferBadge = (offer) => {
-        if (!offer) return "";
-        if (offer.discountType === "PERCENTAGE") {
-            return `${Number(offer.discountValue)}% OFF`;
-        }
-        if (offer.discountType === "FIXED") {
-            return `₹${(Number(offer.discountValue) / 100).toLocaleString("en-IN", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            })} OFF`;
-        }
-        return "";
-    };
-
     const initialVariant = productVariants.find(variant => Number(variant.availableStock) > 0) || productVariants[0] || null;
-    const featuredOffer = productOffers[0] || null;
-    const extraOffersCount = Math.max(0, productOffers.length - 1);
+    const initialHasDiscount = Boolean(initialVariant && Number(initialVariant.discountAmount) > 0);
+    const initialDiscountLabel = initialHasDiscount
+        ? (Number(initialVariant.discountPercentage) > 0
+            ? `${Number(initialVariant.discountPercentage)}% OFF`
+            : `SAVE ₹${formatRupees(initialVariant.displayDiscountAmount)}`)
+        : "";
     const rating = Number(product.averageRating) || 0;
     const reviewCount = Number(product.reviewCount) || 0;
 %>
@@ -123,7 +138,7 @@
             margin: 0;
             padding: 0;
             overflow-x: hidden;
-            padding-bottom: 84px;
+            padding-bottom: 92px;
         }
 
         /* --- SHARED HEADER CSS --- */
@@ -214,19 +229,50 @@
             margin-bottom: 20px;
         }
 
-        /* Inline D2C Price + Stock Row */
+        /* --- SHARED D2C PRICE & DISCOUNT PILL SYSTEM --- */
         .price-stock-row {
             display: flex; align-items: center; flex-wrap: wrap; gap: 18px;
             margin-bottom: 18px;
+        }
+        .price-line-wrap {
+            display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px;
         }
         .product-price {
             font-size: 34px; font-weight: 900; color: var(--brand-gold-soft);
             line-height: 1; letter-spacing: -0.6px;
         }
+        .price-details-row {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+        .price-details-row[hidden] { display: none !important; }
+        .price-original {
+            color: rgba(251, 247, 238, 0.56);
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: line-through;
+        }
+        .price-discount-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.16);
+            border: 1px solid rgba(229, 193, 88, 0.5);
+            color: var(--brand-gold-soft);
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
         .price-tax-note {
             display: block; color: rgba(251, 247, 238, 0.6);
             font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
-            margin-top: 3px;
+            margin-top: 5px;
         }
 
         /* --- UNIQUE COMPACT D2C PROMO TICKET & EXPANDABLE DRAWER --- */
@@ -262,7 +308,6 @@
             transform: translateY(-1px);
         }
 
-        /* Subtle Gold Shimmer Sweep */
         .offer-ticket-bar::after {
             content: "";
             position: absolute;
@@ -346,7 +391,6 @@
             transform: rotate(180deg);
         }
 
-        /* Compact Expandable Offers Drawer */
         .offer-drawer-panel {
             display: none;
             margin-top: 8px;
@@ -486,30 +530,13 @@
             border: 1.5px solid var(--brand-gold-soft);
             color: var(--brand-primary-green);
         }
-        .stock-available i {
-            color: #198754;
-            font-size: 13px;
-        }
+        .stock-available i { color: #198754; font-size: 13px; }
         .stock-unavailable {
             background: #DC3545;
             border: 1.5px solid #FF8787;
             color: #ffffff;
         }
-        .stock-unavailable i {
-            color: #ffffff;
-            font-size: 13px;
-        }
-
-        /* Inline Error Alert (Matching D2C Dark Glass) */
-        .editorial-alert {
-            display: flex; align-items: center; gap: 12px;
-            background: rgba(143, 29, 44, 0.9);
-            border: 1.5px solid rgba(255, 135, 135, 0.55);
-            border-radius: 12px; padding: 12px 16px; margin-bottom: 20px;
-            color: #ffffff; font-size: 13px; font-weight: 600;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-        }
-        .editorial-alert i { color: #ff8787; font-size: 16px; flex-shrink: 0; }
+        .stock-unavailable i { color: #ffffff; font-size: 13px; }
 
         /* Portion Size Variants */
         .section-label {
@@ -745,9 +772,12 @@
         @keyframes slideUp { to { transform: translateY(0); } }
 
         .buy-bar-container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-        .buy-bar-info { display: flex; align-items: center; gap: 14px; }
+        .buy-bar-info { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
         .buy-bar-title { font-size: 15px; font-weight: 900; color: #ffffff; text-transform: uppercase; margin: 0; display: none; }
-        .buy-bar-price { font-size: 23px; font-weight: 900; color: var(--brand-gold-soft); line-height: 1; }
+        .buy-bar-price-group { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+        .buy-bar-price { font-size: 22px; font-weight: 900; color: var(--brand-gold-soft); line-height: 1; }
+        .buy-bar-price-group .price-original { font-size: 12px; }
+        .buy-bar-price-group .price-discount-pill { font-size: 9px; padding: 2px 8px; }
         .buy-bar-variant {
             font-size: 11px; font-weight: 800; color: var(--background-cream);
             background: rgba(255, 255, 255, 0.1); padding: 4px 11px; border-radius: 99px;
@@ -932,6 +962,10 @@
         footer a:hover { color: var(--brand-primary-green); }
         .footer-heading { font-weight: 700; font-size: 0.85rem; color: var(--primary-text-dark); margin-bottom: 0.75rem; }
 
+        @media (prefers-reduced-motion: reduce) {
+            .offer-ticket-bar::after { animation: none; }
+        }
+
         /* Responsive */
         @media (min-width: 992px) { .buy-bar-title { display: block; } }
         @media (max-width: 991.98px) {
@@ -941,6 +975,7 @@
             .btn-d2c-cart { flex-grow: 1; padding: 0 18px; }
         }
         @media (max-width: 576px) {
+            body { padding-bottom: 132px; }
             .buy-bar-info { width: 100%; justify-content: space-between; margin-bottom: 6px; }
             .buy-bar-container { flex-direction: column; align-items: stretch; gap: 6px; }
             .d2c-cream-band, .d2c-details-stage { padding: 3.25rem 0; }
@@ -956,6 +991,13 @@
 
     <!-- D2C EMERALD-GLASS NOTIFICATION STACK -->
     <div class="naadan-notice-stack" id="naadanNoticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Server-side action error bridge (displayed via UI notification stack) -->
+    <div
+        id="serverActionError"
+        data-message="<%= typeof actionError !== 'undefined' && actionError ? actionError : '' %>"
+        hidden
+    ></div>
 
     <main>
 
@@ -1001,19 +1043,21 @@
                             <%= product.description || "No description available." %>
                         </p>
 
-                        <% if (typeof actionError !== "undefined" && actionError) { %>
-                            <div class="editorial-alert alert alert-dismissible fade show" role="alert" id="serverActionAlert">
-                                <i class="bi bi-exclamation-circle-fill"></i>
-                                <span id="serverActionErrorText"><%= actionError %></span>
-                                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
-                            </div>
-                        <% } %>
-
-                        <!-- Price + High-Contrast Stock Pill -->
+                        <!-- Price + Discount Pill + High-Contrast Stock Pill -->
                         <div class="price-stock-row">
                             <div>
-                                <div class="product-price" id="productPrice">
-                                    <% if (initialVariant) { %>₹<%= Number(initialVariant.price).toFixed(2) %><% } else { %>Unavailable<% } %>
+                                <div class="price-line-wrap">
+                                    <div class="product-price" id="productPrice">
+                                        <% if (initialVariant) { %>₹<%= formatRupees(initialVariant.displayFinalPrice) %><% } else { %>Unavailable<% } %>
+                                    </div>
+                                    <div class="price-details-row" id="productPriceDetails" <%= !initialHasDiscount ? 'hidden' : '' %>>
+                                        <span class="price-original" id="productOriginalPrice">
+                                            <% if (initialHasDiscount) { %>₹<%= formatRupees(initialVariant.displayOriginalPrice) %><% } %>
+                                        </span>
+                                        <span class="price-discount-pill" id="productDiscountInfo">
+                                            <% if (initialHasDiscount) { %><i class="bi bi-tag-fill"></i> <%= initialDiscountLabel %><% } %>
+                                        </span>
+                                    </div>
                                 </div>
                                 <span class="price-tax-note">Inclusive of all taxes</span>
                             </div>
@@ -1070,7 +1114,7 @@
                                                         <% if (Number(offer.minimumPurchaseAmount) > 0) { %>
                                                             <span class="offer-condition-pill">
                                                                 <i class="bi bi-bag-check"></i>
-                                                                Min. ₹<%= (Number(offer.minimumPurchaseAmount) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                                                                Min. ₹<%= formatRupees(Number(offer.minimumPurchaseAmount) / 100) %>
                                                             </span>
                                                         <% } %>
                                                         <% if (Number(offer.minimumQuantity) > 1) { %>
@@ -1106,7 +1150,12 @@
                                         type="button"
                                         class="variant-option <%= initialVariant && String(initialVariant._id) === String(variant._id) ? 'active' : '' %>"
                                         data-variant-id="<%= variant._id %>"
-                                        data-price="<%= variant.price %>"
+                                        data-price="<%= variant.finalPrice %>"
+                                        data-display-final-price="<%= variant.displayFinalPrice %>"
+                                        data-display-original-price="<%= variant.displayOriginalPrice %>"
+                                        data-display-discount-amount="<%= variant.displayDiscountAmount %>"
+                                        data-discount-amount="<%= variant.discountAmount %>"
+                                        data-discount-percentage="<%= variant.discountPercentage %>"
                                         data-stock="<%= variant.availableStock %>"
                                         data-variant-name="<%= variant.variantName %>"
                                     >
@@ -1137,8 +1186,18 @@
                             <% if (productImages.length > 1) { %>
                                 <div class="thumbnail-container">
                                     <% productImages.forEach((image, index) => { %>
-                                        <button type="button" class="thumbnail-button <%= index === 0 ? 'active' : '' %>" data-image="<%= getImageUrl(image) %>">
-                                            <img src="<%= getImageUrl(image) %>" alt="Thumbnail <%= index + 1 %>" loading="lazy">
+                                        <button
+                                            type="button"
+                                            class="thumbnail-button <%= index === 0 ? 'active' : '' %>"
+                                            data-image="<%= getImageUrl(image) %>"
+                                            aria-label="View product image <%= index + 1 %>"
+                                        >
+                                            <img
+                                                src="<%= getImageUrl(image) %>"
+                                                alt="<%= product.name %> view <%= index + 1 %>"
+                                                loading="lazy"
+                                                onerror="this.parentElement.style.display='none';"
+                                            >
                                         </button>
                                     <% }) %>
                                 </div>
@@ -1154,7 +1213,7 @@
         <section class="d2c-cream-band">
             <div class="container">
                 <div class="text-center mb-5">
-                    <span class="d2c-section-pill"><i class="bi bi-fire"></i> Ready in 15 Minutes</span>
+                    <span class="d2c-section-pill"><i class="bi bi-fire"></i> Ready in Minutes</span>
                     <h2 class="d2c-section-heading">How To Cook <span>Your Kit</span></h2>
                 </div>
 
@@ -1166,7 +1225,7 @@
                                 <span class="step-num-tag">STEP 01</span>
                             </div>
                             <h4>Open & Prep</h4>
-                            <p>Empty the contents of the Naadan Box pouch into a pan. No need to add water or extra oil.</p>
+                            <p>Open the sealed Naadan Box pouch and empty the contents into a pan following the preparation guide below.</p>
                         </div>
                     </div>
 
@@ -1177,7 +1236,7 @@
                                 <span class="step-num-tag">STEP 02</span>
                             </div>
                             <h4>Simmer</h4>
-                            <p>Cook on medium heat for 10–15 minutes, stirring occasionally until the gravy thickens to your liking.</p>
+                            <p>Cook gently over medium heat, stirring occasionally until the curry reaches your preferred consistency.</p>
                         </div>
                     </div>
 
@@ -1188,7 +1247,7 @@
                                 <span class="step-num-tag">STEP 03</span>
                             </div>
                             <h4>Serve Hot</h4>
-                            <p>Pair perfectly with Appam, Parotta, or steamed rice for an authentic Kerala experience.</p>
+                            <p>Pair with Appam, Parotta, or steamed rice for an authentic Kerala meal at home.</p>
                         </div>
                     </div>
                 </div>
@@ -1256,8 +1315,18 @@
         <div class="container buy-bar-container">
             <div class="buy-bar-info">
                 <h3 class="buy-bar-title"><%= product.name %></h3>
-                <div class="buy-bar-price" id="stickyPrice">
-                    <% if (initialVariant) { %>₹<%= Number(initialVariant.price).toFixed(2) %><% } else { %>Unavailable<% } %>
+                <div class="buy-bar-price-group">
+                    <div class="buy-bar-price" id="stickyPrice">
+                        <% if (initialVariant) { %>₹<%= formatRupees(initialVariant.displayFinalPrice) %><% } else { %>Unavailable<% } %>
+                    </div>
+                    <div class="price-details-row" id="stickyPriceDetails" <%= !initialHasDiscount ? 'hidden' : '' %>>
+                        <span class="price-original" id="stickyOriginalPrice">
+                            <% if (initialHasDiscount) { %>₹<%= formatRupees(initialVariant.displayOriginalPrice) %><% } %>
+                        </span>
+                        <span class="price-discount-pill" id="stickyDiscountInfo">
+                            <% if (initialHasDiscount) { %><%= initialDiscountLabel %><% } %>
+                        </span>
+                    </div>
                 </div>
                 <div class="buy-bar-variant" id="stickyVariantName">
                     <%= initialVariant ? initialVariant.variantName : 'Out of Stock' %>
@@ -1266,16 +1335,16 @@
 
             <div class="buy-bar-actions">
                 <div class="qty-pill-control">
-                    <button type="button" class="btn-decrease" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>><i class="bi bi-dash"></i></button>
+                    <button type="button" class="btn-decrease" aria-label="Decrease quantity" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>><i class="bi bi-dash"></i></button>
                     <span class="qty-pill-value quantity-value">1</span>
-                    <button type="button" class="btn-increase" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>><i class="bi bi-plus"></i></button>
+                    <button type="button" class="btn-increase" aria-label="Increase quantity" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>><i class="bi bi-plus"></i></button>
                 </div>
 
                 <button type="button" class="btn-d2c-cart btn-add-cart" <%= !initialVariant || initialVariant.availableStock <= 0 ? 'disabled' : '' %>>
                     <%= initialVariant && initialVariant.availableStock > 0 ? 'Add to Cart' : 'Sold Out' %>
                 </button>
 
-                <button type="button" class="btn-d2c-wishlist btn-wishlist">
+                <button type="button" class="btn-d2c-wishlist btn-wishlist" aria-label="Add to wishlist" title="Add to wishlist">
                     <i class="bi bi-heart"></i>
                 </button>
             </div>
@@ -1363,7 +1432,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", () => {
 
-            // --- D2C EMERALD-GLASS NOTIFICATION HELPER ---
+            // --- D2C EMERALD-GLASS NOTIFICATION HELPER (ZERO BROWSER ALERTS) ---
             const noticeStack = document.getElementById("naadanNoticeStack");
 
             const showNotice = (message, type = "success", title = "") => {
@@ -1419,9 +1488,9 @@
                 setTimeout(dismiss, duration);
             };
 
-            const serverErrorText = document.getElementById("serverActionErrorText")?.textContent?.trim();
-            if (serverErrorText) {
-                showNotice(serverErrorText, "error", "Action Notice");
+            const serverErrorMessage = document.getElementById("serverActionError")?.dataset.message?.trim();
+            if (serverErrorMessage) {
+                showNotice(serverErrorMessage, "error", "Action Notice");
             }
 
             // --- COMPACT OFFER PROMO TICKET DRAWER TOGGLE ---
@@ -1567,16 +1636,14 @@
                 }
             };
 
-            if (continueGuestLoginButton) continueGuestLoginButton.addEventListener("click", continueToLogin);
-            if (guestLoginModalElement) {
-                guestLoginModalElement.addEventListener("hidden.bs.modal", () => {
-                    guestPendingAction = null;
-                    if (continueGuestLoginButton) {
-                        continueGuestLoginButton.disabled = false;
-                        continueGuestLoginButton.textContent = "Continue to Login / Sign Up";
-                    }
-                });
-            }
+            continueGuestLoginButton?.addEventListener("click", continueToLogin);
+            guestLoginModalElement?.addEventListener("hidden.bs.modal", () => {
+                guestPendingAction = null;
+                if (continueGuestLoginButton) {
+                    continueGuestLoginButton.disabled = false;
+                    continueGuestLoginButton.textContent = "Continue to Login / Sign Up";
+                }
+            });
 
             // --- Gallery & Lightbox ---
             const mainImage = document.getElementById("mainProductImage");
@@ -1590,13 +1657,13 @@
                 if (!mainImage) return;
                 mainImage.src = imageUrl;
                 mainImage.classList.remove("d-none");
-                if (imagePlaceholder) imagePlaceholder.classList.add("d-none");
+                imagePlaceholder?.classList.add("d-none");
             };
 
             if (mainImage) {
                 mainImage.addEventListener("error", () => {
                     mainImage.classList.add("d-none");
-                    if (imagePlaceholder) imagePlaceholder.classList.remove("d-none");
+                    imagePlaceholder?.classList.remove("d-none");
                 });
                 mainImage.addEventListener("click", () => {
                     lightboxImg.src = mainImage.src;
@@ -1622,19 +1689,25 @@
                 document.body.style.overflow = "";
             };
 
-            if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
-            if (lightbox) lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+            lightboxClose?.addEventListener("click", closeLightbox);
+            lightbox?.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
             document.addEventListener("keydown", (e) => {
                 if (e.key !== "Escape") return;
-                if (lightbox.classList.contains("active")) closeLightbox();
+                if (lightbox?.classList.contains("active")) closeLightbox();
                 closeOfferDrawer();
             });
 
             // --- Variant & Quantity Logic ---
             const variantButtons = document.querySelectorAll(".variant-option");
             const productPrice = document.getElementById("productPrice");
+            const productPriceDetails = document.getElementById("productPriceDetails");
+            const productOriginalPrice = document.getElementById("productOriginalPrice");
+            const productDiscountInfo = document.getElementById("productDiscountInfo");
             const stockStatus = document.getElementById("stockStatus");
             const stickyPrice = document.getElementById("stickyPrice");
+            const stickyPriceDetails = document.getElementById("stickyPriceDetails");
+            const stickyOriginalPrice = document.getElementById("stickyOriginalPrice");
+            const stickyDiscountInfo = document.getElementById("stickyDiscountInfo");
             const stickyVariantName = document.getElementById("stickyVariantName");
 
             const decreaseButtons = document.querySelectorAll(".btn-decrease");
@@ -1642,14 +1715,21 @@
             const quantityDisplays = document.querySelectorAll(".quantity-value");
             const addToCartButtons = document.querySelectorAll(".btn-add-cart");
             const wishlistButtons = document.querySelectorAll(".btn-wishlist");
-            const productStatus = document.getElementById("productStatus");
-            const productId = productStatus?.dataset.productId;
+            const productId = document.getElementById("productStatus")?.dataset.productId;
 
             const MAX_CART_QUANTITY = 10;
             let selectedVariant = null;
             let quantity = 1;
 
-            const formatPrice = (price) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(price);
+            const formatPrice = (price) => {
+                const value = Number(price);
+                return new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+                    maximumFractionDigits: 2
+                }).format(value);
+            };
 
             const updateQuantityDisplay = () => {
                 quantityDisplays.forEach(display => display.textContent = quantity);
@@ -1661,8 +1741,19 @@
 
             const updateVariant = (button) => {
                 const price = Number(button.dataset.price);
+                const displayFinalPrice = Number(button.dataset.displayFinalPrice);
+                const displayOriginalPrice = Number(button.dataset.displayOriginalPrice);
+                const displayDiscountAmount = Number(button.dataset.displayDiscountAmount);
+                const discountAmount = Number(button.dataset.discountAmount);
+                const discountPercentage = Number(button.dataset.discountPercentage);
                 const stock = Number(button.dataset.stock);
-                if (!button.dataset.variantId || !Number.isFinite(price) || price < 0) return;
+
+                if (
+                    !button.dataset.variantId ||
+                    !Number.isFinite(price) || price < 0 ||
+                    !Number.isFinite(displayFinalPrice) || displayFinalPrice < 0 ||
+                    !Number.isFinite(stock) || stock < 0
+                ) return;
 
                 selectedVariant = { id: button.dataset.variantId, name: button.dataset.variantName, price, stock };
                 quantity = 1;
@@ -1670,8 +1761,30 @@
                 variantButtons.forEach(item => item.classList.remove("active"));
                 button.classList.add("active");
 
-                productPrice.textContent = formatPrice(price);
-                stickyPrice.textContent = formatPrice(price);
+                productPrice.textContent = formatPrice(displayFinalPrice);
+                stickyPrice.textContent = formatPrice(displayFinalPrice);
+
+                const hasDiscount = Number.isFinite(discountAmount) && discountAmount > 0;
+                productPriceDetails.hidden = !hasDiscount;
+                stickyPriceDetails.hidden = !hasDiscount;
+
+                if (hasDiscount) {
+                    const originalPriceText = formatPrice(displayOriginalPrice);
+                    const discountText = discountPercentage > 0
+                        ? `${discountPercentage}% OFF`
+                        : `SAVE ${formatPrice(displayDiscountAmount)}`;
+
+                    productOriginalPrice.textContent = originalPriceText;
+                    stickyOriginalPrice.textContent = originalPriceText;
+                    productDiscountInfo.innerHTML = `<i class="bi bi-tag-fill"></i> ${discountText}`;
+                    stickyDiscountInfo.textContent = discountText;
+                } else {
+                    productOriginalPrice.textContent = "";
+                    stickyOriginalPrice.textContent = "";
+                    productDiscountInfo.textContent = "";
+                    stickyDiscountInfo.textContent = "";
+                }
+
                 stickyVariantName.textContent = selectedVariant.name;
 
                 if (stock > 0) {
@@ -1817,8 +1930,6 @@
             };
 
             wishlistButtons.forEach(button => {
-                button.setAttribute("aria-label", "Add to wishlist");
-                button.setAttribute("title", "Add to wishlist");
                 button.addEventListener("click", () => handleAddToWishlist(button));
             });
 

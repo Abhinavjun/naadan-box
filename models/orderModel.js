@@ -147,7 +147,7 @@ requestFingerprint: {
         // PAYMENT DETAILS
         paymentMethod: {
             type: String,
-            enum: ["COD","Razorpay"],
+            enum: ["COD","Razorpay","WALLET"],
             required: true
         },
         paymentStatus: {

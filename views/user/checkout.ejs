@@ -2,9 +2,18 @@
     const items = Array.isArray(cartItems) ? cartItems : [];
     const savedAddresses = Array.isArray(addresses) ? addresses : [];
     const MAX_CART_QUANTITY = 10;
+    const safeWalletBalancePaise = Number.isSafeInteger(walletBalancePaise) && walletBalancePaise >= 0
+        ? walletBalancePaise
+        : 0;
+    const walletBalance = safeWalletBalancePaise / 100;
+    const finalAmountPaise = Math.max(0, Math.round(Number(finalAmount || 0) * 100));
+    const isWalletSufficient = safeWalletBalancePaise >= finalAmountPaise;
 
     const formatPrice = (amount) => {
-        return Number(amount || 0).toFixed(2);
+        return Number(amount || 0).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
     };
 
     // Supports Cloudinary image objects and legacy local image paths.
@@ -52,6 +61,10 @@
 
     const totalQty = items.reduce((total, item) => total + Number(item.quantity || 0), 0);
     const isFreeShipping = Number(shippingCharge) === 0;
+    const numericProductDiscount = Number(productDiscount || 0);
+    const numericCouponDiscount = Number(couponDiscount || 0);
+    const numericTotalDiscount = Number(totalDiscount || 0);
+    const showTotalDiscountRow = numericProductDiscount > 0 && numericCouponDiscount > 0;
 %>
 
 <!DOCTYPE html>
@@ -113,7 +126,7 @@
             display: flex; align-items: center; justify-content: center;
         }
 
-        /* --- NON-SCROLLABLE SINGLE-SCREEN VIEWPORT (DESKTOP) --- */
+        /* --- SINGLE-SCREEN VIEWPORT (DESKTOP) --- */
         .page-wrapper {
             position: relative;
             height: calc(100vh - 68px);
@@ -132,8 +145,8 @@
             height: 100%;
             display: flex;
             flex-direction: column;
-            padding-top: 16px;
-            padding-bottom: 18px;
+            padding-top: 14px;
+            padding-bottom: 16px;
         }
 
         /* --- FLOATING AMBIENT FOOD & SPICE MOTION --- */
@@ -187,8 +200,8 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
-            padding-bottom: 12px;
-            margin-bottom: 16px;
+            padding-bottom: 10px;
+            margin-bottom: 13px;
             border-bottom: 1px solid rgba(251, 247, 238, 0.14);
             flex-shrink: 0;
         }
@@ -196,7 +209,7 @@
             display: inline-flex; align-items: center; gap: 7px;
             font-size: 9.5px; font-weight: 800; color: rgba(251, 247, 238, 0.65);
             text-transform: uppercase; letter-spacing: 1.5px;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
         .store-breadcrumb a { color: var(--brand-gold-soft); text-decoration: none; transition: opacity 0.2s; }
         .store-breadcrumb a:hover { opacity: 0.8; }
@@ -204,7 +217,7 @@
 
         .checkout-heading {
             color: #ffffff;
-            font-size: 26px;
+            font-size: 25px;
             font-weight: 900;
             letter-spacing: -0.9px;
             text-transform: uppercase;
@@ -226,7 +239,7 @@
             min-height: 0;
             display: grid;
             grid-template-columns: 1.45fr 1fr;
-            gap: 20px;
+            gap: 18px;
             align-items: stretch;
         }
 
@@ -234,7 +247,7 @@
         .checkout-left-col {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
             min-height: 0;
         }
 
@@ -242,14 +255,14 @@
             background: var(--warm-white);
             border: 2px solid rgba(229, 193, 88, 0.45);
             border-radius: 16px;
-            padding: 14px 18px;
+            padding: 12px 17px;
             box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
             display: flex;
             flex-direction: column;
             min-height: 0;
         }
         .section-items { flex: 1; }
-        .section-address { flex: 1.25; }
+        .section-address { flex: 1.2; }
         .section-payment { flex: 0 0 auto; }
 
         .section-head {
@@ -257,8 +270,8 @@
             justify-content: space-between;
             align-items: center;
             gap: 16px;
-            padding-bottom: 10px;
-            margin-bottom: 12px;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
             border-bottom: 1px dashed var(--border-divider-neutral);
             flex-shrink: 0;
         }
@@ -273,14 +286,14 @@
         }
         .section-title {
             color: var(--brand-primary-green);
-            font-size: 15px;
+            font-size: 14.5px;
             font-weight: 900;
             text-transform: uppercase;
             margin: 0;
             letter-spacing: -0.2px;
         }
 
-        /* Dedicated Spacious Add Address Button */
+        /* Spacious Add Address Button */
         .btn-add-address {
             display: inline-flex;
             align-items: center;
@@ -321,7 +334,7 @@
         .order-items-list::-webkit-scrollbar-thumb,
         .address-list-wrap::-webkit-scrollbar-thumb { background: var(--border-divider-neutral); border-radius: 4px; }
 
-        /* --- 01 / EDITABLE ORDER ITEMS --- */
+        /* --- 01 / EDITABLE ORDER ITEMS & D2C OFFER BADGES --- */
         .order-item-row {
             display: flex;
             align-items: center;
@@ -336,7 +349,7 @@
 
         .item-thumb {
             width: 50px; height: 50px; flex-shrink: 0;
-            border-radius: 9px; overflow: hidden;
+            border-radius: 10px; overflow: hidden;
             background: var(--card-background);
             border: 1px solid var(--border-divider-neutral);
             display: flex; align-items: center; justify-content: center;
@@ -346,10 +359,82 @@
         .item-info { flex: 1; min-width: 0; }
         .item-name {
             color: var(--brand-primary-green);
-            font-size: 14px; font-weight: 900; margin: 0 0 2px;
+            font-size: 13.5px; font-weight: 900; margin: 0 0 3px;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .item-meta { color: var(--muted-text); font-size: 11.5px; font-weight: 600; margin: 0; }
+
+        .item-meta-line {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 3px;
+        }
+
+        .item-variant-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 8px;
+            border-radius: 99px;
+            background: var(--card-background);
+            border: 1px solid var(--border-divider-neutral);
+            color: var(--primary-text-dark);
+            font-size: 9.5px;
+            font-weight: 700;
+        }
+
+        /* Signature Naadan Box Offer Pill */
+        .item-offer-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            max-width: 190px;
+            padding: 2px 9px;
+            border-radius: 99px;
+            background: var(--brand-primary-green);
+            border: 1px solid rgba(229, 193, 88, 0.55);
+            color: var(--brand-gold-soft);
+            font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .item-offer-label i { font-size: 9px; flex-shrink: 0; }
+
+        .item-pricing {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 11.5px;
+            line-height: 1.3;
+        }
+        .item-original-price {
+            color: var(--muted-text);
+            text-decoration: line-through;
+            font-weight: 600;
+        }
+        .item-discounted-price {
+            color: var(--brand-primary-green);
+            font-weight: 900;
+        }
+        .item-savings-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 8px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.22);
+            border: 1px solid rgba(184, 134, 11, 0.38);
+            color: #7A5800;
+            font-size: 9.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .item-savings-pill i { color: var(--brand-gold); font-size: 9px; }
 
         .item-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
         .qty-stepper {
@@ -374,15 +459,15 @@
         .item-remove-btn:hover { color: var(--danger-validation-red); }
 
         .item-total-price {
-            min-width: 68px; text-align: right;
+            min-width: 74px; text-align: right;
             color: var(--brand-primary-green); font-size: 14px; font-weight: 900; white-space: nowrap;
         }
 
         /* --- 02 / DELIVERY ADDRESS --- */
-        .address-list-wrap { display: flex; flex-direction: column; gap: 10px; }
+        .address-list-wrap { display: flex; flex-direction: column; gap: 9px; }
         .address-row-card {
             display: flex; align-items: flex-start; gap: 12px;
-            padding: 11px 14px;
+            padding: 10px 13px;
             background: var(--background-cream);
             border: 1.5px solid var(--border-divider-neutral);
             border-radius: 10px; cursor: pointer; transition: all 0.2s ease;
@@ -416,37 +501,78 @@
         .address-icon-btn.danger:hover { border-color: var(--danger-validation-red); color: var(--danger-validation-red); }
 
         .address-empty-box {
-            padding: 18px 16px; text-align: center;
+            padding: 16px; text-align: center;
             background: var(--background-cream); border: 1.5px dashed var(--border-divider-neutral); border-radius: 10px;
         }
         .address-empty-box i { color: var(--brand-gold); font-size: 22px; }
         .address-empty-box h6 { color: var(--brand-primary-green); font-weight: 900; font-size: 13px; margin: 5px 0 3px; text-transform: uppercase; }
-        .address-empty-box p { color: var(--muted-text); font-size: 11.5px; margin-bottom: 12px; }
+        .address-empty-box p { color: var(--muted-text); font-size: 11.5px; margin-bottom: 10px; }
 
-        /* --- 03 / PAYMENT METHOD --- */
+        /* --- 03 / PAYMENT METHOD (COD, ONLINE & WALLET) --- */
+        .payment-methods-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
         .payment-row {
-            display: flex; align-items: center; gap: 12px;
-            padding: 8px 13px;
+            display: flex; align-items: center; gap: 11px;
+            padding: 7px 12px;
             border: 1.5px solid var(--border-divider-neutral);
             background: var(--background-cream);
             border-radius: 10px; cursor: pointer;
             transition: all 0.2s ease;
         }
-        .payment-row:hover,
+        .payment-row:not(.is-disabled):hover,
         .payment-row:has(input:checked) {
             border-color: var(--brand-primary-green);
             background: #ffffff;
+            box-shadow: 0 4px 12px rgba(27, 77, 46, 0.08);
         }
-        .payment-row input { width: 16px; height: 16px; accent-color: var(--brand-primary-green); }
+        .payment-row.is-disabled {
+            background: #F4F0E7;
+            border-color: var(--border-divider-neutral);
+            opacity: 0.78;
+            cursor: not-allowed;
+        }
+        .payment-row input { width: 15px; height: 15px; accent-color: var(--brand-primary-green); flex-shrink: 0; }
+        .payment-row input:disabled { cursor: not-allowed; }
         .payment-icon {
-            width: 32px; height: 32px; border-radius: 8px;
+            width: 30px; height: 30px; border-radius: 8px;
             background: var(--brand-primary-green);
             display: flex; align-items: center; justify-content: center;
-            color: var(--brand-gold-soft); font-size: 14px; flex-shrink: 0;
+            color: var(--brand-gold-soft); font-size: 13.5px; flex-shrink: 0;
         }
-        .payment-row strong { display: block; color: var(--brand-primary-green); font-size: 13px; font-weight: 900; }
-        .payment-row small { color: var(--muted-text); font-size: 11px; }
-        .payment-row + .payment-row { margin-top: 7px; }
+        .payment-row.is-disabled .payment-icon {
+            background: #8B938D;
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .payment-meta { flex: 1; min-width: 0; }
+        .payment-row strong { display: block; color: var(--brand-primary-green); font-size: 12.5px; font-weight: 900; line-height: 1.25; }
+        .payment-row.is-disabled strong { color: #56615A; }
+        .payment-row small { display: block; color: var(--muted-text); font-size: 10.5px; line-height: 1.3; }
+
+        .payment-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 99px;
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .payment-pill.wallet-ok {
+            background: rgba(229, 193, 88, 0.22);
+            border: 1px solid rgba(184, 134, 11, 0.42);
+            color: var(--brand-primary-green);
+        }
+        .payment-pill.wallet-low {
+            background: rgba(220, 53, 69, 0.1);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            color: var(--danger-validation-red);
+        }
 
         /* --- RIGHT COLUMN: EMERALD-GLASS SUMMARY --- */
         .luxury-summary-card {
@@ -470,13 +596,33 @@
             background: var(--brand-gold-soft); border-radius: 0 0 6px 6px;
         }
 
+        .summary-head-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
         .summary-eyebrow {
             display: block; color: var(--brand-gold-soft); font-size: 9.5px;
             font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 3px;
         }
         .summary-heading {
             color: #ffffff; font-size: 20px; font-weight: 900;
-            text-transform: uppercase; letter-spacing: -0.4px; margin: 0 0 16px;
+            text-transform: uppercase; letter-spacing: -0.4px; margin: 0;
+        }
+        .summary-savings-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.16);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
         }
 
         .summary-ledger {
@@ -586,6 +732,12 @@
         .address-form-textarea { min-height: 68px; resize: vertical; }
         .address-form-input:focus, .address-form-textarea:focus {
             background: #fff; border-color: var(--brand-gold); box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.1); outline: none;
+        }
+        .address-form-input.input-error,
+        .address-form-textarea.input-error,
+        .drawer-select-trigger.input-error {
+            border-color: var(--danger-validation-red);
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.08);
         }
         .address-form-input[readonly] { background: #F2EFE7; }
         .address-error { display: block; min-height: 14px; margin-top: 3px; color: var(--danger-validation-red); font-size: 10.5px; font-weight: 600; }
@@ -786,6 +938,7 @@
         .naadan-notice.notice-error .naadan-notice-title { color: #ff9fa8; }
         .naadan-notice-text { display: block; font-size: 13px; font-weight: 600; color: #ffffff; line-height: 1.4; }
         .naadan-notice-close { border: none; background: transparent; color: rgba(251, 247, 238, 0.65); font-size: 14px; padding: 4px; cursor: pointer; }
+        .naadan-notice-close:hover { color: #ffffff; }
         .naadan-notice-progress {
             position: absolute; bottom: 0; left: 0; height: 3px; width: 100%;
             background: var(--brand-gold-soft); transform-origin: left;
@@ -794,8 +947,13 @@
         .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
         @keyframes noticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-        /* --- RESPONSIVE FALLBACK FOR TABLET / MOBILE --- */
-        @media (max-width: 991.98px) {
+        @media (prefers-reduced-motion: reduce) {
+            .float-food-item, .naadan-notice-progress { animation: none; }
+            .naadan-notice, .btn-place-order { transition: none; }
+        }
+
+        /* --- RESPONSIVE FALLBACK FOR TABLET, MOBILE & SHORT SCREENS --- */
+        @media (max-width: 991.98px), (max-height: 680px) {
             .page-wrapper {
                 height: auto;
                 min-height: calc(100vh - 68px);
@@ -805,17 +963,20 @@
                 height: auto;
                 padding-bottom: 40px;
             }
-            .checkout-workspace {
-                grid-template-columns: 1fr;
-            }
             .order-items-list,
             .address-list-wrap {
                 overflow: visible;
             }
         }
+        @media (max-width: 991.98px) {
+            .checkout-workspace {
+                grid-template-columns: 1fr;
+            }
+        }
         @media (max-width: 576px) {
             .order-item-row { flex-wrap: wrap; gap: 10px; }
             .item-actions { width: 100%; justify-content: space-between; padding-left: 62px; }
+            .payment-row { flex-wrap: wrap; }
             .float-food-item { display: none; }
             .naadan-notice-stack { top: 72px; }
         }
@@ -870,7 +1031,7 @@
                         <div class="section-head">
                             <div>
                                 <span class="section-step">01 / Order Review</span>
-                                <h2 class="section-title">Your Items (<%= totalQty %>)</h2>
+                                <h2 class="section-title" id="itemsSectionTitle">Your Items (<%= totalQty %>)</h2>
                             </div>
                         </div>
 
@@ -882,9 +1043,17 @@
                                     const variant = item.variantId;
                                     const product = variant?.productId;
                                     const image = product?.images?.[0] || product?.image1;
-                                    const price = Number(variant?.price || 0);
-                                    const itemTotal = Number(item.itemTotal || (price * item.quantity));
+
+                                    // All checkout prices and item totals are calculated by the backend.
+                                    const originalUnitPrice = item.originalPricePaise / 100;
+                                    const discountedUnitPrice = item.finalPricePaise / 100;
+                                    const hasOfferDiscount = Number.isSafeInteger(item.discountAmountPaise)
+                                        && item.discountAmountPaise > 0;
+                                    const itemTotal = item.itemTotal;
+                                    const totalItemDiscount = item.itemDiscount;
+
                                     const maxQty = Math.min(Number(item.availableStock || MAX_CART_QUANTITY), MAX_CART_QUANTITY);
+                                    const appliedOfferLabel = item.offerName || item.appliedOffer?.name || "Offer Applied";
                                 %>
                                     <div class="order-item-row" data-cart-id="<%= item._id %>" data-quantity="<%= item.quantity %>" data-max-qty="<%= maxQty %>" data-product-name="<%= product?.name || 'this item' %>">
                                         <div class="item-thumb">
@@ -903,7 +1072,29 @@
 
                                         <div class="item-info">
                                             <h3 class="item-name"><%= product?.name || "Unavailable Product" %></h3>
-                                            <p class="item-meta"><%= variant?.name || variant?.variantName || "" %> · ₹<%= formatPrice(price) %></p>
+
+                                            <div class="item-meta-line">
+                                                <% if (variant?.name || variant?.variantName) { %>
+                                                    <span class="item-variant-pill"><%= variant?.name || variant?.variantName %></span>
+                                                <% } %>
+                                                <% if (hasOfferDiscount) { %>
+                                                    <span class="item-offer-label" title="<%= appliedOfferLabel %>">
+                                                        <i class="bi bi-tag-fill"></i> <%= appliedOfferLabel %>
+                                                    </span>
+                                                <% } %>
+                                            </div>
+
+                                            <div class="item-pricing">
+                                                <% if (hasOfferDiscount) { %>
+                                                    <span class="item-original-price">₹<%= formatPrice(originalUnitPrice) %></span>
+                                                    <strong class="item-discounted-price">₹<%= formatPrice(discountedUnitPrice) %></strong>
+                                                    <span class="item-savings-pill">
+                                                        <i class="bi bi-stars"></i> Save ₹<%= formatPrice(totalItemDiscount) %>
+                                                    </span>
+                                                <% } else { %>
+                                                    <strong class="item-discounted-price">₹<%= formatPrice(originalUnitPrice) %></strong>
+                                                <% } %>
+                                            </div>
                                         </div>
 
                                         <div class="item-actions">
@@ -968,54 +1159,97 @@
                             </div>
                         </div>
 
-                        <label class="payment-row">
-                            <input type="radio" name="paymentMethod" value="COD" checked>
-                            <div class="payment-icon">
-                                <i class="bi bi-cash-stack"></i>
-                            </div>
-                            <div>
-                                <strong>Cash on Delivery</strong>
-                                <small>Pay in cash or UPI when your order arrives at your doorstep.</small>
-                            </div>
-                        </label>
+                        <div class="payment-methods-list" id="paymentMethodsList">
+                            <label class="payment-row">
+                                <input type="radio" name="paymentMethod" value="COD" checked>
+                                <div class="payment-icon">
+                                    <i class="bi bi-cash-stack"></i>
+                                </div>
+                                <div class="payment-meta">
+                                    <strong>Cash on Delivery</strong>
+                                    <small>Pay in cash or UPI when your order arrives.</small>
+                                </div>
+                            </label>
 
-                        <label class="payment-row">
-                            <input type="radio" name="paymentMethod" value="Razorpay">
-                            <div class="payment-icon">
-                                <i class="bi bi-credit-card"></i>
-                            </div>
-                            <div>
-                                <strong>Online Payment</strong>
-                                <small>Pay securely using UPI, debit card, credit card or net banking.</small>
-                            </div>
-                        </label>
+                            <label class="payment-row">
+                                <input type="radio" name="paymentMethod" value="Razorpay">
+                                <div class="payment-icon">
+                                    <i class="bi bi-credit-card"></i>
+                                </div>
+                                <div class="payment-meta">
+                                    <strong>Online Payment</strong>
+                                    <small>UPI, debit card, credit card or net banking.</small>
+                                </div>
+                            </label>
+
+                            <label
+                                class="payment-row <%= isWalletSufficient ? '' : 'is-disabled' %>"
+                                aria-disabled="<%= isWalletSufficient ? 'false' : 'true' %>"
+                            >
+                                <input
+                                    type="radio"
+                                    name="paymentMethod"
+                                    value="WALLET"
+                                    <%= isWalletSufficient ? "" : "disabled" %>
+                                >
+                                <div class="payment-icon">
+                                    <i class="bi bi-wallet2"></i>
+                                </div>
+                                <div class="payment-meta">
+                                    <strong>Naadan Box Wallet</strong>
+                                    <small>
+                                        <%= isWalletSufficient
+                                            ? "Pay the full order amount instantly."
+                                            : "Insufficient balance for this order." %>
+                                    </small>
+                                </div>
+                                <span class="payment-pill <%= isWalletSufficient ? 'wallet-ok' : 'wallet-low' %>">
+                                    ₹<%= formatPrice(walletBalance) %><%= isWalletSufficient ? "" : " · Low" %>
+                                </span>
+                            </label>
+                        </div>
                     </section>
 
                 </div>
 
                 <!-- RIGHT COLUMN: EMERALD-GLASS ORDER SUMMARY -->
                 <aside class="luxury-summary-card">
-                    <div>
-                        <span class="summary-eyebrow">Naadan Box</span>
-                        <h2 class="summary-heading">Order Summary</h2>
+                    <div id="summaryDynamicTop">
+                        <div class="summary-head-row">
+                            <div>
+                                <span class="summary-eyebrow">Naadan Box</span>
+                                <h2 class="summary-heading">Order Summary</h2>
+                            </div>
+                            <% if (numericTotalDiscount > 0) { %>
+                                <span class="summary-savings-chip">
+                                    <i class="bi bi-tag-fill"></i> Save ₹<%= formatPrice(numericTotalDiscount) %>
+                                </span>
+                            <% } %>
+                        </div>
 
                         <div class="summary-ledger">
                             <div class="summary-line">
                                 <span>Subtotal (Qty: <%= totalQty %>)</span>
                                 <strong>₹<%= formatPrice(subtotal) %></strong>
                             </div>
-                            <div class="summary-line">
-                                <span>Product Discount</span>
-                                <strong class="gold-val">− ₹<%= formatPrice(productDiscount) %></strong>
-                            </div>
-                            <div class="summary-line">
-                                <span>Coupon Discount</span>
-                                <strong class="gold-val">− ₹<%= formatPrice(couponDiscount) %></strong>
-                            </div>
-                            <div class="summary-line">
-                                <span>Total Discount</span>
-                                <strong class="gold-val">− ₹<%= formatPrice(totalDiscount) %></strong>
-                            </div>
+                            <% if (numericProductDiscount > 0) { %>
+                                <div class="summary-line">
+                                    <span>Product Discount</span>
+                                    <strong class="gold-val">− ₹<%= formatPrice(productDiscount) %></strong>
+                                </div>
+                            <% } %>
+                            <% if (numericCouponDiscount > 0) { %>
+                                <div class="summary-line">
+                                    <span>Coupon Discount</span>
+                                    <strong class="gold-val">− ₹<%= formatPrice(couponDiscount) %></strong>
+                                </div>
+                            <% } %>
+                            <% if (showTotalDiscountRow) { %>
+                                <div class="summary-line">
+                                    <span>Total Discount</span>
+                                    <strong class="gold-val">− ₹<%= formatPrice(totalDiscount) %></strong>
+                                </div>
+                            <% } %>
                             <div class="summary-line">
                                 <span>Shipping Charge</span>
                                 <strong class="<%= isFreeShipping ? 'gold-val' : '' %>">
@@ -1047,7 +1281,7 @@
                     </div>
 
                     <div>
-                        <div class="summary-total-row">
+                        <div class="summary-total-row" id="summaryTotalRow">
                             <span>Total Payable</span>
                             <strong>₹<%= formatPrice(finalAmount) %></strong>
                         </div>
@@ -1059,7 +1293,7 @@
                             <%= savedAddresses.length === 0 || items.length === 0 ? "disabled" : "" %>
                         >
                             <i class="bi bi-bag-check"></i>
-                            Place Order
+                            <span>Place Order</span>
                         </button>
 
                         <a href="/cart" class="summary-back-link">
@@ -1088,33 +1322,33 @@
                 <input type="hidden" id="addressId">
                 <div class="address-form-section-title">Contact Details</div>
                 <label class="address-form-label" for="addressFullName">Full Name</label>
-                <input class="address-form-input" id="addressFullName" maxlength="80">
-                <span class="address-error" id="addressFullNameError"></span>
+                <input class="address-form-input" id="addressFullName" maxlength="80" autocomplete="name">
+                <span class="address-error" id="addressFullNameError" aria-live="polite"></span>
 
                 <label class="address-form-label mt-2" for="addressPhone">Phone Number</label>
-                <input class="address-form-input" id="addressPhone" inputmode="numeric" maxlength="10">
-                <span class="address-error" id="addressPhoneError"></span>
+                <input class="address-form-input" id="addressPhone" inputmode="numeric" maxlength="10" autocomplete="tel">
+                <span class="address-error" id="addressPhoneError" aria-live="polite"></span>
 
                 <div class="address-form-section-title">Address Details</div>
                 <label class="address-form-label" for="addressLine">House / Street / Area</label>
-                <textarea class="address-form-textarea" id="addressLine" maxlength="250"></textarea>
-                <span class="address-error" id="addressLineError"></span>
+                <textarea class="address-form-textarea" id="addressLine" maxlength="250" autocomplete="street-address"></textarea>
+                <span class="address-error" id="addressLineError" aria-live="polite"></span>
 
                 <label class="address-form-label mt-2" for="addressLandmark">Landmark (Optional)</label>
                 <input class="address-form-input" id="addressLandmark" maxlength="100">
-                <span class="address-error" id="addressLandmarkError"></span>
+                <span class="address-error" id="addressLandmarkError" aria-live="polite"></span>
 
                 <div class="row g-2 mt-1">
                     <div class="col-6">
                         <label class="address-form-label" for="addressPincode">PIN Code</label>
-                        <input class="address-form-input" id="addressPincode" inputmode="numeric" maxlength="6">
+                        <input class="address-form-input" id="addressPincode" inputmode="numeric" maxlength="6" autocomplete="postal-code">
                     </div>
                     <div class="col-6">
                         <label class="address-form-label" for="addressCity">City</label>
                         <input class="address-form-input" id="addressCity" readonly>
                     </div>
                 </div>
-                <span id="pincodeMessage"></span>
+                <span id="pincodeMessage" aria-live="polite"></span>
 
                 <!-- Custom UI State Dropdown -->
                 <label class="address-form-label mt-2" id="addressStateLabel">State</label>
@@ -1142,7 +1376,7 @@
                         <div class="drawer-select-options" id="stateOptionsList"></div>
                     </div>
                 </div>
-                <span class="address-error" id="addressStateError"></span>
+                <span class="address-error" id="addressStateError" aria-live="polite"></span>
 
                 <div class="row g-2 mt-2">
                     <div class="col-6">
@@ -1215,7 +1449,8 @@
 
     <script>
     document.addEventListener("DOMContentLoaded", () => {
-        const drawer = new bootstrap.Offcanvas(document.getElementById("addressDrawer"));
+        const addressDrawerEl = document.getElementById("addressDrawer");
+        const drawer = new bootstrap.Offcanvas(addressDrawerEl);
         const form = document.getElementById("addressForm");
         const saveButton = document.getElementById("saveAddressButton");
         const addressId = document.getElementById("addressId");
@@ -1231,7 +1466,20 @@
         const pinMessage = document.getElementById("pincodeMessage");
         const placeOrderButton = document.getElementById("placeOrderButton");
         const checkoutItemsList = document.getElementById("checkoutItemsList");
+        const itemsSectionTitle = document.getElementById("itemsSectionTitle");
+        const paymentMethodsList = document.getElementById("paymentMethodsList");
+        const summaryDynamicTop = document.getElementById("summaryDynamicTop");
+        const summaryTotalRow = document.getElementById("summaryTotalRow");
         const noticeStack = document.getElementById("noticeStack");
+
+        // Safe JSON response parser (avoids raw SyntaxError on HTML error pages)
+        const parseJsonResponse = async (response, fallbackMessage = "Unexpected server response. Please try again.") => {
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) {
+                throw new Error(fallbackMessage);
+            }
+            return response.json();
+        };
 
         // Custom Drawer Dropdowns (State & Address Type)
         const INDIAN_STATES = [
@@ -1260,6 +1508,12 @@
                     wrap.querySelector(".drawer-select-trigger")?.setAttribute("aria-expanded", "false");
                 }
             });
+        };
+
+        const setFieldError = (inputEl, errorId, message = "") => {
+            const errEl = document.getElementById(errorId);
+            if (errEl) errEl.textContent = message;
+            if (inputEl) inputEl.classList.toggle("input-error", Boolean(message));
         };
 
         const setAddressState = (value = "") => {
@@ -1294,7 +1548,7 @@
                 btn.textContent = stateName;
                 btn.addEventListener("click", () => {
                     setAddressState(stateName);
-                    document.getElementById("addressStateError").textContent = "";
+                    setFieldError(addressStateTrigger, "addressStateError", "");
                     closeDrawerDropdowns();
                     if (/^\d{6}$/.test(pincode.value.trim())) verifyPin();
                 });
@@ -1342,11 +1596,18 @@
         });
 
         document.addEventListener("click", () => closeDrawerDropdowns());
-        document.addEventListener("keydown", (e) => {
+
+        // Intercept Escape while a custom dropdown is open so the drawer itself stays open
+        addressDrawerEl.addEventListener("keydown", (e) => {
             if (e.key === "Escape" && (stateDropdown.classList.contains("open") || addressTypeDropdown.classList.contains("open"))) {
+                e.preventDefault();
                 e.stopPropagation();
                 closeDrawerDropdowns();
             }
+        }, true);
+
+        addressDrawerEl.addEventListener("hidden.bs.offcanvas", () => {
+            closeDrawerDropdowns();
         });
 
         renderStateOptions();
@@ -1383,6 +1644,11 @@
             }
         });
 
+        confirmModalEl.addEventListener("hidden.bs.modal", () => {
+            confirmModalActionBtn.disabled = false;
+            onConfirmCallback = null;
+        });
+
         // Celebratory Spice & Curry Burst on Order Success
         const triggerOrderBurst = (sourceButton) => {
             if (!sourceButton || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1412,7 +1678,7 @@
         let originalPin = "";
         let pinRequest = 0;
 
-        // D2C Emerald-Glass Top-Center Notification
+        // D2C Emerald-Glass Top-Center Notification (No Browser Alerts)
         const showNotice = (message, isError = false, title = "") => {
             if (!noticeStack) return;
 
@@ -1467,6 +1733,30 @@
             "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         })[char]);
 
+        const getSelectedPaymentMethod = () => {
+            return document.querySelector('input[name="paymentMethod"]:checked')?.value || "COD";
+        };
+
+        const syncPlaceOrderButton = () => {
+            if (!placeOrderButton) return;
+            const hasItems = checkoutItemsList && checkoutItemsList.querySelectorAll(".order-item-row").length > 0;
+            const method = getSelectedPaymentMethod();
+            const labelMap = {
+                COD: { icon: "bi-bag-check", text: "Place Order" },
+                WALLET: { icon: "bi-wallet2", text: "Pay with Wallet" },
+                Razorpay: { icon: "bi-shield-lock", text: "Pay Online" }
+            };
+            const active = labelMap[method] || labelMap.COD;
+            placeOrderButton.innerHTML = `<i class="bi ${active.icon}"></i><span>${active.text}</span>`;
+            placeOrderButton.disabled = !selectedAddressId || !hasItems;
+        };
+
+        paymentMethodsList?.addEventListener("change", (event) => {
+            if (event.target.matches('input[name="paymentMethod"]')) {
+                syncPlaceOrderButton();
+            }
+        });
+
         const resetForm = () => {
             form.reset();
             addressId.value = "";
@@ -1474,12 +1764,16 @@
             pinVerified = false;
             pinMessage.textContent = "";
             pinMessage.className = "";
+            pincode.classList.remove("input-error");
             stateSearchInput.value = "";
             setAddressState("");
             setAddressType("Home");
             closeDrawerDropdowns();
-            ["addressFullNameError", "addressPhoneError", "addressLineError", "addressStateError", "addressLandmarkError"]
-                .forEach((id) => document.getElementById(id).textContent = "");
+            setFieldError(fullName, "addressFullNameError", "");
+            setFieldError(phone, "addressPhoneError", "");
+            setFieldError(addressLine, "addressLineError", "");
+            setFieldError(landmark, "addressLandmarkError", "");
+            setFieldError(addressStateTrigger, "addressStateError", "");
         };
 
         const openAddForm = () => {
@@ -1514,9 +1808,9 @@
             const list = document.getElementById("addressList");
             if (!addresses.length) {
                 selectedAddressId = "";
-                placeOrderButton.disabled = true;
                 list.innerHTML = `<div class="address-empty-box"><i class="bi bi-house-heart"></i><h6>No saved delivery address</h6><p>Add a delivery address to continue with checkout.</p><button type="button" class="btn-brand" id="btnAddFirstAddress"><i class="bi bi-plus-lg me-1"></i> Add Address</button></div>`;
                 document.getElementById("btnAddFirstAddress").addEventListener("click", openAddForm);
+                syncPlaceOrderButton();
                 return;
             }
 
@@ -1539,8 +1833,8 @@
                         <p class="address-text">${escapeHTML(address.addressLine)}, ${escapeHTML(address.city)}, ${escapeHTML(address.state)} - ${escapeHTML(address.pincode)}${address.landmark ? ` (${escapeHTML(address.landmark)})` : ""}</p>
                     </div>
                     <div class="address-card-actions">
-                        <button type="button" class="address-icon-btn edit-address" data-id="${escapeHTML(address._id)}" title="Edit address"><i class="bi bi-pencil"></i></button>
-                        <button type="button" class="address-icon-btn danger delete-address" data-id="${escapeHTML(address._id)}" title="Delete address"><i class="bi bi-trash3"></i></button>
+                        <button type="button" class="address-icon-btn edit-address" data-id="${escapeHTML(address._id)}" title="Edit address" aria-label="Edit address"><i class="bi bi-pencil"></i></button>
+                        <button type="button" class="address-icon-btn danger delete-address" data-id="${escapeHTML(address._id)}" title="Delete address" aria-label="Delete address"><i class="bi bi-trash3"></i></button>
                     </div>
                 </div>`;
             }).join("");
@@ -1561,14 +1855,14 @@
                 confirmDeleteAddress(button.dataset.id);
             }));
 
-            placeOrderButton.disabled = !selectedAddressId || <%= items.length === 0 ? "true" : "false" %>;
+            syncPlaceOrderButton();
         };
 
         renderAddresses();
 
         const loadAddresses = async (preferredId = null) => {
             const response = await fetch("/profile/addresses", { credentials: "same-origin", headers: { "Accept": "application/json" } });
-            const result = await response.json();
+            const result = await parseJsonResponse(response, "Unable to load addresses.");
             if (!response.ok || !result.success || !Array.isArray(result.addresses)) throw new Error(result.message || "Unable to load addresses.");
             addresses = result.addresses;
             renderAddresses(preferredId);
@@ -1582,12 +1876,14 @@
             pinMessage.className = "error";
             if (!/^\d{6}$/.test(value)) {
                 pinMessage.textContent = "Enter a valid 6-digit PIN code.";
+                pincode.classList.add("input-error");
                 return false;
             }
+            pincode.classList.remove("input-error");
             pinMessage.textContent = "Verifying PIN code...";
             try {
                 const response = await fetch(`/profile/address/pincode/${encodeURIComponent(value)}`, { credentials: "same-origin", headers: { "Accept": "application/json" } });
-                const result = await response.json();
+                const result = await parseJsonResponse(response, "Unable to verify PIN code.");
                 if (request !== pinRequest) return false;
                 if (!response.ok || !result.success || typeof result.city !== "string" || typeof result.state !== "string") throw new Error(result.message || "Unable to verify PIN code.");
                 if (state.value && state.value.toLowerCase() !== result.state.toLowerCase()) {
@@ -1596,15 +1892,18 @@
                 }
                 city.value = result.city;
                 setAddressState(result.state);
+                setFieldError(addressStateTrigger, "addressStateError", "");
                 pinVerified = true;
                 originalPin = value;
                 pinMessage.textContent = `PIN verified — ${result.city}, ${result.state}`;
                 pinMessage.className = "success";
+                pincode.classList.remove("input-error");
                 return true;
             } catch (error) {
                 if (request === pinRequest) {
                     pinMessage.textContent = error.message;
                     pinMessage.className = "error";
+                    pincode.classList.add("input-error");
                 }
                 return false;
             }
@@ -1621,7 +1920,7 @@
                         const response = await fetch(`/profile/address/${encodeURIComponent(id)}`, {
                             method: "DELETE", credentials: "same-origin", headers: { "Accept": "application/json" }
                         });
-                        const result = await response.json();
+                        const result = await parseJsonResponse(response, "Unable to delete address.");
                         if (!response.ok || !result.success) throw new Error(result.message || "Unable to delete address.");
                         showNotice("Address deleted successfully.", false, "Address Removed");
                         await loadAddresses();
@@ -1634,6 +1933,15 @@
 
         document.getElementById("btnAddAddress").addEventListener("click", openAddForm);
 
+        // Clear inline field errors on edit
+        fullName.addEventListener("input", () => setFieldError(fullName, "addressFullNameError", ""));
+        phone.addEventListener("input", () => {
+            phone.value = phone.value.replace(/\D/g, "").slice(0, 10);
+            setFieldError(phone, "addressPhoneError", "");
+        });
+        addressLine.addEventListener("input", () => setFieldError(addressLine, "addressLineError", ""));
+        landmark.addEventListener("input", () => setFieldError(landmark, "addressLandmarkError", ""));
+
         pincode.addEventListener("input", () => {
             pincode.value = pincode.value.replace(/\D/g, "").slice(0, 6);
             const value = pincode.value.trim();
@@ -1644,6 +1952,7 @@
                 city.value = "";
                 pinMessage.textContent = value ? "Enter a valid 6-digit PIN code." : "";
                 pinMessage.className = "error";
+                pincode.classList.toggle("input-error", Boolean(value));
                 return;
             }
             verifyPin();
@@ -1661,26 +1970,42 @@
                 addressType: type.value,
                 isDefault: makeDefault.checked
             };
-            const errors = {
-                addressFullNameError: !data.fullName || data.fullName.length < 3 || !/^[A-Za-z][A-Za-z .'-]*$/.test(data.fullName) ? "Enter a valid full name." : "",
-                addressPhoneError: /^\d{10}$/.test(data.phone) ? "" : "Enter a valid 10-digit phone number.",
-                addressLineError: data.addressLine.length >= 5 ? "" : "Address must contain at least 5 characters.",
-                addressStateError: data.state ? "" : "Please select a state.",
-                addressLandmarkError: data.landmark && !/[A-Za-z]/.test(data.landmark)
-                    ? "Enter a valid landmark containing at least one letter."
-                    : ""
-            };
-            Object.entries(errors).forEach(([id, message]) => document.getElementById(id).textContent = message);
-            if (Object.values(errors).some(Boolean)) return;
+
+            const validations = [
+                [fullName, "addressFullNameError", !data.fullName || data.fullName.length < 3 || !/^[A-Za-z][A-Za-z .'-]*$/.test(data.fullName) ? "Enter a valid full name." : ""],
+                [phone, "addressPhoneError", /^\d{10}$/.test(data.phone) ? "" : "Enter a valid 10-digit phone number."],
+                [addressLine, "addressLineError", data.addressLine.length >= 5 ? "" : "Address must contain at least 5 characters."],
+                [landmark, "addressLandmarkError", data.landmark && !/[A-Za-z]/.test(data.landmark) ? "Enter a valid landmark containing at least one letter." : ""],
+                [addressStateTrigger, "addressStateError", data.state ? "" : "Please select a state."]
+            ];
+
+            let firstInvalid = null;
+            validations.forEach(([el, errId, msg]) => {
+                setFieldError(el, errId, msg);
+                if (msg && !firstInvalid) firstInvalid = el;
+            });
+
+            if (firstInvalid) {
+                firstInvalid.focus();
+                return;
+            }
+
             if (!/^\d{6}$/.test(data.pincode)) {
                 pinMessage.textContent = "Enter a valid 6-digit PIN code.";
                 pinMessage.className = "error";
+                pincode.classList.add("input-error");
+                pincode.focus();
                 return;
             }
+
             if (!pinVerified || data.pincode !== originalPin) {
-                if (!await verifyPin()) return;
+                if (!await verifyPin()) {
+                    pincode.focus();
+                    return;
+                }
                 data.state = state.value;
             }
+
             saveButton.disabled = true;
             saveButton.textContent = "Saving...";
             try {
@@ -1690,7 +2015,7 @@
                     headers: { "Content-Type": "application/json", "Accept": "application/json" },
                     body: JSON.stringify(data)
                 });
-                const result = await response.json();
+                const result = await parseJsonResponse(response, "Unable to save address.");
                 if (!response.ok || !result.success) throw new Error(result.message || "Unable to save address.");
                 drawer.hide();
                 showNotice(id ? "Address updated successfully." : "Address added successfully.", false, "Address Saved");
@@ -1703,7 +2028,66 @@
             }
         });
 
-        // Interactive Item Stepper & UI-Confirmed Remove
+        // In-Place Checkout Refresh (Zero Page Reload — syncs items, summary & wallet balance eligibility)
+        const refreshCheckoutInPlace = async () => {
+            const previousMethod = getSelectedPaymentMethod();
+            const response = await fetch(window.location.href, {
+                credentials: "same-origin",
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            });
+
+            if (response.redirected) {
+                window.location.href = response.url;
+                return;
+            }
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, "text/html");
+
+            const freshItems = doc.getElementById("checkoutItemsList");
+            const freshTitle = doc.getElementById("itemsSectionTitle");
+            const freshPayments = doc.getElementById("paymentMethodsList");
+            const freshSummaryTop = doc.getElementById("summaryDynamicTop");
+            const freshSummaryTotal = doc.getElementById("summaryTotalRow");
+
+            if (!freshItems || freshItems.querySelectorAll(".order-item-row").length === 0) {
+                window.location.href = "/cart";
+                return;
+            }
+
+            if (checkoutItemsList) checkoutItemsList.innerHTML = freshItems.innerHTML;
+            if (itemsSectionTitle && freshTitle) itemsSectionTitle.textContent = freshTitle.textContent;
+            if (summaryDynamicTop && freshSummaryTop) summaryDynamicTop.innerHTML = freshSummaryTop.innerHTML;
+            if (summaryTotalRow && freshSummaryTotal) summaryTotalRow.innerHTML = freshSummaryTotal.innerHTML;
+
+            if (paymentMethodsList && freshPayments) {
+                paymentMethodsList.innerHTML = freshPayments.innerHTML;
+                const previousRadio = paymentMethodsList.querySelector(`input[name="paymentMethod"][value="${previousMethod}"]`);
+                if (previousRadio && !previousRadio.disabled) {
+                    previousRadio.checked = true;
+                } else {
+                    const fallbackRadio = paymentMethodsList.querySelector('input[name="paymentMethod"][value="COD"]');
+                    if (fallbackRadio) fallbackRadio.checked = true;
+                    if (previousMethod === "WALLET") {
+                        showNotice(
+                            "Wallet balance is insufficient for the updated order total. Switched to Cash on Delivery.",
+                            true,
+                            "Payment Method Updated"
+                        );
+                    }
+                }
+            }
+
+            const freshBadge = doc.querySelector(".cart-badge");
+            const currentBadge = document.querySelector(".cart-badge");
+            if (freshBadge && currentBadge) {
+                currentBadge.textContent = freshBadge.textContent;
+            }
+
+            syncPlaceOrderButton();
+        };
+
+        // Interactive Item Stepper & UI-Confirmed Remove (Zero Reload)
         if (checkoutItemsList) {
             checkoutItemsList.addEventListener("click", async (event) => {
                 const decBtn = event.target.closest(".btn-qty-decrease");
@@ -1732,10 +2116,10 @@
                                 const response = await fetch(`/api/cart/${encodeURIComponent(cartId)}`, {
                                     method: "DELETE", credentials: "same-origin", headers: { "Accept": "application/json" }
                                 });
-                                const result = await response.json();
+                                const result = await parseJsonResponse(response, "Unable to remove product.");
                                 if (!response.ok || !result.success) throw new Error(result.message || "Unable to remove product.");
-                                showNotice("Item removed. Updating summary...", false, "Cart Updated");
-                                setTimeout(() => window.location.reload(), 350);
+                                await refreshCheckoutInPlace();
+                                showNotice("Item removed from checkout.", false, "Cart Updated");
                             } catch (error) {
                                 showNotice(error.message || "Unable to remove product.", true, "Remove Failed");
                                 row.classList.remove("updating");
@@ -1755,9 +2139,9 @@
                         headers: { "Content-Type": "application/json", "Accept": "application/json" },
                         body: JSON.stringify({ quantity: newQty })
                     });
-                    const result = await response.json();
+                    const result = await parseJsonResponse(response, "Unable to update quantity.");
                     if (!response.ok || !result.success) throw new Error(result.message || "Unable to update quantity.");
-                    window.location.reload();
+                    await refreshCheckoutInPlace();
                 } catch (error) {
                     showNotice(error.message || "Unable to update quantity.", true, "Update Failed");
                     row.classList.remove("updating");
@@ -1770,22 +2154,19 @@
             let idempotencyKey = sessionStorage.getItem(storageKey);
 
             if (!idempotencyKey) {
-                idempotencyKey = crypto.randomUUID();
+                idempotencyKey = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+                    ? crypto.randomUUID()
+                    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
                 sessionStorage.setItem(storageKey, idempotencyKey);
             }
 
             return idempotencyKey;
         };
 
-        const restorePlaceOrderButton = (originalContent) => {
-            placeOrderButton.disabled = false;
-            placeOrderButton.innerHTML = originalContent;
-        };
-
-        // Cash on Delivery Flow
-        const placeCodOrder = async (originalContent) => {
+        // Unified Direct Order Flow (COD & WALLET — zero duplication)
+        const placeDirectOrder = async ({ paymentMethod, storageKey, successMessage, errorTitle }) => {
             try {
-                const idempotencyKey = getOrCreateIdempotencyKey("naadanBoxOrderIdempotencyKey");
+                const idempotencyKey = getOrCreateIdempotencyKey(storageKey);
 
                 const response = await fetch("/checkout/place-order", {
                     method: "POST",
@@ -1797,7 +2178,7 @@
                     },
                     body: JSON.stringify({
                         addressId: selectedAddressId,
-                        paymentMethod: "COD"
+                        paymentMethod
                     })
                 });
 
@@ -1806,7 +2187,7 @@
                     return;
                 }
 
-                const result = await response.json();
+                const result = await parseJsonResponse(response, "Unable to place order.");
 
                 if (!response.ok || !result.success) {
                     throw new Error(result.message || "Unable to place order.");
@@ -1816,26 +2197,29 @@
                     throw new Error("Order placed, but unable to open the confirmation page. Please check your orders.");
                 }
 
-                sessionStorage.removeItem("naadanBoxOrderIdempotencyKey");
+                sessionStorage.removeItem(storageKey);
 
                 triggerOrderBurst(placeOrderButton);
-                showNotice("Your order has been placed successfully.", false, "Order Confirmed");
+                showNotice(successMessage, false, "Order Confirmed");
 
                 setTimeout(() => {
                     window.location.href = result.redirectUrl;
                 }, 650);
 
             } catch (error) {
-                showNotice(error.message || "Unable to place order.", true, "Order Failed");
-                restorePlaceOrderButton(originalContent);
+                showNotice(error.message || "Unable to place order.", true, errorTitle);
+                if (paymentMethod === "WALLET") {
+                    refreshCheckoutInPlace().catch(() => {});
+                }
+                syncPlaceOrderButton();
             }
         };
 
         // Online Payment Flow (Razorpay)
-        const placeRazorpayOrder = async (originalContent) => {
+        const placeRazorpayOrder = async () => {
             try {
                 if (typeof window.Razorpay !== "function") {
-                    throw new Error("Online payment is currently unavailable. Please try Cash on Delivery.");
+                    throw new Error("Online payment is currently unavailable. Please try another payment method.");
                 }
 
                 const idempotencyKey = getOrCreateIdempotencyKey("naadanBoxRazorpayOrderIdempotencyKey");
@@ -1854,7 +2238,7 @@
                     })
                 });
 
-                const result = await response.json();
+                const result = await parseJsonResponse(response, "Unable to prepare online payment.");
 
                 if (!response.ok || !result.success) {
                     throw new Error(result.message || "Unable to prepare online payment.");
@@ -1894,7 +2278,10 @@
                                 body: JSON.stringify(paymentResponse)
                             });
 
-                            const verifyResult = await verifyResponse.json();
+                            const verifyResult = await parseJsonResponse(
+                                verifyResponse,
+                                "Payment received, but confirmation is still pending. Please check My Orders."
+                            );
 
                             if (!verifyResponse.ok || !verifyResult.success) {
                                 throw new Error(
@@ -1926,7 +2313,7 @@
                                 true,
                                 "Payment Confirmation"
                             );
-                            restorePlaceOrderButton(originalContent);
+                            syncPlaceOrderButton();
                         }
                     },
 
@@ -1937,7 +2324,7 @@
                                 true,
                                 "Payment Cancelled"
                             );
-                            restorePlaceOrderButton(originalContent);
+                            syncPlaceOrderButton();
                         }
                     },
 
@@ -1954,14 +2341,14 @@
                         "Payment could not be completed. You can try again.";
 
                     showNotice(failureMessage, true, "Payment Failed");
-                    restorePlaceOrderButton(originalContent);
+                    syncPlaceOrderButton();
                 });
 
                 razorpayCheckout.open();
 
             } catch (error) {
                 showNotice(error.message || "Unable to start online payment.", true, "Payment Failed");
-                restorePlaceOrderButton(originalContent);
+                syncPlaceOrderButton();
             }
         };
 
@@ -1972,25 +2359,39 @@
                 return;
             }
 
-            const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value;
+            const paymentMethod = getSelectedPaymentMethod();
 
-            if (!["COD", "Razorpay"].includes(paymentMethod)) {
+            if (!["COD", "Razorpay", "WALLET"].includes(paymentMethod)) {
                 showNotice("Please select a valid payment method.", true, "Payment Required");
                 return;
             }
 
-            const originalContent = placeOrderButton.innerHTML;
             placeOrderButton.disabled = true;
             placeOrderButton.innerHTML = paymentMethod === "Razorpay"
                 ? '<span class="spinner-border spinner-border-sm me-2"></span>Preparing Payment...'
                 : '<span class="spinner-border spinner-border-sm me-2"></span>Placing Order...';
 
             if (paymentMethod === "COD") {
-                await placeCodOrder(originalContent);
+                await placeDirectOrder({
+                    paymentMethod: "COD",
+                    storageKey: "naadanBoxOrderIdempotencyKey",
+                    successMessage: "Your order has been placed successfully.",
+                    errorTitle: "Order Failed"
+                });
                 return;
             }
 
-            await placeRazorpayOrder(originalContent);
+            if (paymentMethod === "WALLET") {
+                await placeDirectOrder({
+                    paymentMethod: "WALLET",
+                    storageKey: "naadanBoxWalletOrderIdempotencyKey",
+                    successMessage: "Your wallet payment was successful.",
+                    errorTitle: "Wallet Payment Failed"
+                });
+                return;
+            }
+
+            await placeRazorpayOrder();
         });
     });
     </script>

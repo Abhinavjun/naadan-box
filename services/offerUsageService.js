@@ -11,17 +11,18 @@ const ValidationError = require("../utils/validationError");
 const reserveOfferUsageService = async(offerId, userId, orderId, session) => {
     
   
-    
-      if (
-        !mongoose.Types.ObjectId.isValid(offerId) ||
-        !mongoose.Types.ObjectId.isValid(userId) ||
-        !mongoose.Types.ObjectId.isValid(orderId)
-    ) {
-        throw new ValidationError({
-            offer: "Invalid offer usage information."
-        });
-    }
-    
+ if (
+    typeof offerId !== "string" ||
+    !/^[a-fA-F0-9]{24}$/.test(offerId.trim()) ||
+    typeof userId !== "string" ||
+    !/^[a-fA-F0-9]{24}$/.test(userId.trim()) ||
+    typeof orderId !== "string" ||
+    !/^[a-fA-F0-9]{24}$/.test(orderId.trim())
+) {
+    throw new ValidationError({
+        offer: "Invalid offer usage information."
+    });
+}
     
     
     
@@ -40,9 +41,9 @@ const reserveOfferUsageService = async(offerId, userId, orderId, session) => {
     
     
       // Convert IDs into ObjectId values.
-    const offerObjectId = new mongoose.Types.ObjectId(offerId);
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-    const orderObjectId = new mongoose.Types.ObjectId(orderId);
+  const offerObjectId = new mongoose.Types.ObjectId(offerId.trim());
+const userObjectId = new mongoose.Types.ObjectId(userId.trim());
+const orderObjectId = new mongoose.Types.ObjectId(orderId.trim());
     
     
     
@@ -72,46 +73,16 @@ const reserveOfferUsageService = async(offerId, userId, orderId, session) => {
                         
                     }
                     
-                    throw new ValidationError ({offer : "This offer usage has already been released"})
-                    
+                    if(existingUsage.status !== "RELEASED") {
+                        throw new ValidationError({offer : "Invalid offer usage status"})
+                    }
                 };
                 
                 
                 
      const currentDate = new Date();
-     
-     const offer = await Offer.findOne({ _id: offerObjectId , isActive : true ,
-        
-        startDate : {$lte : currentDate} , endDate : {$gte : currentDate}
-     })
-     
-     .select("perCustomerUsageLimit totalUsageLimit")
-     .session(session)
-     .lean();
-     
-     
-     if(!offer) {
-        throw new ValidationError({offer : "This offer is no longer available."})
-     }
-     
-     
-     if(offer.perCustomerUsageLimit !== null) {
-        
-        const customerUsageCount = await OfferUsage.countDocuments({offerId : offerObjectId,
-            
-            userId :userObjectId, status : {$in : ["RESERVED", "CONSUMED" ]}
-        })
-        .session(session);
-        
-        
-        if(customerUsageCount >= offer.perCustomerUsageLimit) {
-            throw new ValidationError({offer : "You have reached the usage limit for this offer"});
-            
-        }
-        
-    }
-        
-        const updatedOffer = await Offer.findOneAndUpdate ({ 
+    
+            const updatedOffer = await Offer.findOneAndUpdate ({ 
             
             _id: offerObjectId,
             isActive : true ,
@@ -156,42 +127,78 @@ const reserveOfferUsageService = async(offerId, userId, orderId, session) => {
     }
         
         
-    const [offerUsage] = await OfferUsage.create([{
+
+    if(existingUsage) {
         
-        offerId : offerObjectId ,
-        userId : userObjectId ,
-        orderId : orderObjectId ,
-        status : "RESERVED",
-        reservedAt : new Date()
+        const updatedUsage = await OfferUsage.findOneAndUpdate ({
+            _id : existingUsage._id ,
+            status : "RELEASED"
+        },
+           
+         {$set : {
+            status :"RESERVED", releasedAt : null
+         }
+         
+        },
         
-        
-        
-    }],
+        { new : true , runValidators : true , session}
+  
+          
+    );
     
+    if (!updatedUsage) {
+    throw new ValidationError({
+        offer: "Offer usage could not be reserved again."
+    });
+}
+
+    
+    return updatedUsage;
+    }
+    
+    
+    
+    // create a usage record for the first reservation
+    
+    
+    const [offerUsage] = await OfferUsage.create([{
+        offerId : offerObjectId,
+        userId : userObjectId,
+        orderId :orderObjectId,
+        status :"RESERVED",
+        reservedAt : new Date()
+
+    }],
     {session}
-
-
+    
 );
 
-return offerUsage
-    
+return offerUsage;
+   
         
 };
 
 
 const consumeOfferUsageService = async(offerUsageId , session) => {
     
-    if(!mongoose.Types.ObjectId.isValid(offerUsageId)) {
-        throw new ValidationError({offer : "Invalid offer usage information"})
-        
-    }
+   if (
+    typeof offerUsageId !== "string" ||
+    !/^[a-fA-F0-9]{24}$/.test(offerUsageId.trim())
+) {
+    throw new ValidationError({
+        offer: "Invalid offer usage information."
+    });
+}
+
+
     
     if(!session || typeof session.inTransaction !== "function" || !session.inTransaction()) {
         throw new Error("An active transaction session is required for offer consumption.");
     }
     
-    const usageObjectId = new mongoose.Types.ObjectId(offerUsageId);
-    
+    const usageObjectId = new mongoose.Types.ObjectId(offerUsageId.trim());
+
+
     const offerUsage = await OfferUsage.findById(usageObjectId).session(session);
     
     if(!offerUsage) {
@@ -258,11 +265,14 @@ return updatedUsage;
 const releaseOfferUsageService = async(offerUsageId, session) => {
     
     
-       if (!mongoose.Types.ObjectId.isValid(offerUsageId)) {
-        throw new ValidationError({
-            offer: "Invalid offer usage information."
-        });
-    }
+  if (
+    typeof offerUsageId !== "string" ||
+    !/^[a-fA-F0-9]{24}$/.test(offerUsageId.trim())
+) {
+    throw new ValidationError({
+        offer: "Invalid offer usage information."
+    });
+}
     
     
     
@@ -277,8 +287,7 @@ const releaseOfferUsageService = async(offerUsageId, session) => {
     }
 
     
-    const usageObjectId = new mongoose.Types.ObjectId(offerUsageId);
-    
+    const usageObjectId = new mongoose.Types.ObjectId(offerUsageId.trim());    
     
     const offerUsage = await OfferUsage.findById(usageObjectId) .session(session);
     

@@ -21,27 +21,29 @@ const validateVariant = (variantId) => {
 
  // convert the rupees to paise;
 
-const convertToPaise = (price, fieldName) => {
-    if(typeof price !== "number" || !Number.isFinite(price) || price <=0) {
-        throw new ValidationError({price : `Invalid ${fieldName} found`})
-    };
-    
-    
-    if(Math.round(price*100) !== price*100) {
-        throw new ValidationError({price :`Invalid ${fieldName} precision findOneAndUpdate.`})
+const convertToPaise = (price, fieldName, allowZero = false) => {
+    if (
+        typeof price !== "number" ||
+        !Number.isFinite(price) ||
+        (allowZero ? price < 0 : price <= 0)
+    ) {
+        throw new ValidationError({ price: `Invalid ${fieldName} found` });
     }
-    
-    const priceInPaise = Math.round(price*100);
-    
-    if(!Number.isSafeInteger (priceInPaise)) {
-        throw new ValidationError({price: `${fieldName} exceeds the allowed price limit`});
-        
+
+    if (Math.round(price * 100) !== price * 100) {
+        throw new ValidationError({ price: `Invalid ${fieldName} precision found` });
     }
-    
+
+    const priceInPaise = Math.round(price * 100);
+
+    if (!Number.isSafeInteger(priceInPaise)) {
+        throw new ValidationError({
+            price: `${fieldName} exceeds the allowed price limit`
+        });
+    }
+
     return priceInPaise;
-    
-    
-}
+};
 
 // caluculte the discount in paise
 
@@ -78,7 +80,7 @@ const calculateDiscount = (offer, originalPricePaise, maximumAllowedDiscount) =>
     if(offer.discountType === "PERCENTAGE") {
         
         
-        if(offer.discountValue > 100 || Math.round(offer.discountValue * 100) !== offer.discountValue*100) {
+        if(offer.discountValue > 99 || Math.round(offer.discountValue * 100) !== offer.discountValue*100) {
             throw new ValidationError ({discountValue : "Invalid percentage discout found."});
         }
         
@@ -106,63 +108,6 @@ const calculateDiscount = (offer, originalPricePaise, maximumAllowedDiscount) =>
 
 
 
-
-
-
- const isOfferEligible = (offer, qualifyingAmountPaise , qualifyingQuantity) => {
-    
-    if(qualifyingAmountPaise < offer.minimumPurchaseAmount || qualifyingQuantity < offer.minimumQuantity) {
-        return false;
-    }
-    
-    return true ;
-    
- }
- 
- 
- 
- const getOfferQualifyingValues = (offer , cartItems) => {
-    
-    let qualifyingItems = [];
-    
-    if(offer.offerType === "PRODUCT") {
-    
-        qualifyingItems = cartItems.filter(item => item.variantId?.productId?._id.toString() === 
-          offer.productId.toString()
-    
-    );
-        
-        
-        
-    } else if(offer.offerType === "CATEGORY") {
-        
-        qualifyingItems = cartItems.filter(item => item.variantId?.productId?.categoryId?._id.toString()=== offer.categoryId.toString());
-        
-    } else { 
-        throw new ValidationError ({offerType :"Invalid offer type found."});
-        
-    }
-    
-    const qualifyingAmountPaise = qualifyingItems.reduce((total,item) => {
-        const unitPricePaise = convertToPaise(item.variantId.price,"product price");
-        
-        return total + (unitPricePaise * item.quantity);
-        
-    },0  
-);
-
-
-const qualifyingQuantity = qualifyingItems.reduce((total,item) => total + item.quantity , 0);
-    
- 
-return { qualifyingAmountPaise , qualifyingQuantity};
-
-
- };
- 
- 
- 
- 
  const getActiveOffersForCart = async(cartItems) => {
     if(!Array.isArray(cartItems)) {
         throw new ValidationError({cart :"Invalid cart items found"});
@@ -215,7 +160,7 @@ const offers = await Offer.find({isActive: true ,
     endDate :{$gte :now} ,
     $or : OfferTargets
 }) 
-.select("_id name offerType productId categoryId discountType discountValue minimumPurchaseAmount minimumQuantity createdAt")
+.select("_id name offerType productId categoryId discountType discountValue  createdAt")
 .lean();
 
 return {offers, eligibleCartItems};
@@ -256,79 +201,81 @@ const getProductListingOffersService = async (products) => {
             });
         }
 
-        productIds.set(
-            productId.toString(),
-            productId
-        );
-
-        categoryIds.set(
-            categoryId.toString(),
-            categoryId
-        );
+        productIds.set(productId.toString(), productId);
+        categoryIds.set(categoryId.toString(), categoryId);
     }
 
-    // Prepare the conditions for product and category offers.
-    const offerTargets = [
-        {
-            offerType: "PRODUCT",
-            productId: { $in: [...productIds.values()] }
-        },
-        {
-            offerType: "CATEGORY",
-            categoryId: { $in: [...categoryIds.values()] }
-        }
-    ];
-
-
+    // Fetch applicable active offers in one query.
     const now = new Date();
 
     const offers = await Offer.find({
         isActive: true,
         startDate: { $lte: now },
         endDate: { $gte: now },
-        $or: offerTargets
+        $or: [
+            {
+                offerType: "PRODUCT",
+                productId: { $in: [...productIds.values()] }
+            },
+            {
+                offerType: "CATEGORY",
+                categoryId: { $in: [...categoryIds.values()] }
+            }
+        ]
     })
         .select(
-            "_id name offerType productId categoryId discountType discountValue minimumPurchaseAmount minimumQuantity"
+            "_id name offerType productId categoryId discountType discountValue createdAt"
         )
         .lean();
 
-    // Create a lookup to store offers against each product.
+    // Prepare offer lookup for each product.
     const offersByProduct = new Map();
 
     for (const product of products) {
+        offersByProduct.set(product._id.toString(), []);
+    }
 
-        offersByProduct.set(
-            product._id.toString(),
-            []
+    // Group products by category.
+    const productsByCategory = new Map();
+
+    for (const product of products) {
+
+        const categoryKey = product.categoryId._id.toString();
+
+        if (!productsByCategory.has(categoryKey)) {
+            productsByCategory.set(categoryKey, []);
+        }
+
+        productsByCategory.get(categoryKey).push(
+            product._id.toString()
         );
     }
 
-    // Attach matching product-level and category-level offers.
+    // Attach each offer to its matching product(s).
     for (const offer of offers) {
 
-        for (const product of products) {
+        if (offer.offerType === "PRODUCT") {
 
-            const isProductOffer =
-                offer.offerType === "PRODUCT" &&
-                offer.productId.toString() === product._id.toString();
+            const productKey = offer.productId.toString();
 
-            const isCategoryOffer =
-                offer.offerType === "CATEGORY" &&
-                offer.categoryId.toString() === product.categoryId._id.toString();
+            offersByProduct.get(productKey)?.push(offer);
+        }
 
-            if (isProductOffer || isCategoryOffer) {
+        if (offer.offerType === "CATEGORY") {
 
-                offersByProduct.get(
-                    product._id.toString()
-                ).push(offer);
+            const categoryKey = offer.categoryId.toString();
+
+            const matchingProducts =
+                productsByCategory.get(categoryKey) || [];
+
+            for (const productKey of matchingProducts) {
+                offersByProduct.get(productKey).push(offer);
             }
         }
     }
 
     return offersByProduct;
 };
-
 
 
 
@@ -380,6 +327,88 @@ const selectBestOffer =(offers, originalPricePaise, maximumAllowedDiscount) => {
 
 
 
+const calculateListingVariantOffersService = (variants, offersByProduct) => {
+    
+        if (!Array.isArray(variants) || !(offersByProduct instanceof Map)) {
+        throw new ValidationError({
+            variants: "Invalid variant or offer details found."
+        });
+    }
+    
+    const calculatedVariants = new Map();
+    for(const variant of variants) {
+        
+        const productId = variant.productId?.toString();
+        
+        
+         if (!productId || !mongoose.isValidObjectId(productId)) {
+            throw new ValidationError({
+                variant: "Invalid product details found."
+            });
+         }
+         
+         
+         
+         // get the offfer to this variants product
+         const matchingOffers = offersByProduct.get(productId) || [];
+         
+         
+         // price to paise
+         
+         const originalPricePaise = convertToPaise(variant.price, "originalPrice");
+         
+         const minimumSellingPricePaise = convertToPaise( variant.minimumSellingPrice, "minimum selling price", true);
+         
+         
+             if (minimumSellingPricePaise > originalPricePaise) {
+            throw new ValidationError({
+                price: "Minimum selling price cannot exceed original price."
+            });
+        }
+        
+        
+        const maximumAllowedDiscount = originalPricePaise - minimumSellingPricePaise;
+        
+        const bestOffer = selectBestOffer(matchingOffers,originalPricePaise,maximumAllowedDiscount);
+        
+        const discountAmountPaise = bestOffer ? bestOffer.discountAmount : 0;
+        
+        const finalPricePaise = originalPricePaise - discountAmountPaise;
+        
+         
+        
+        calculatedVariants.set(variant._id.toString(), {
+            
+            variantId : variant._id ,
+            originalPricePaise ,
+            minimumSellingPricePaise,
+            discountAmountPaise,
+            finalPricePaise,
+            
+            discountPercentage : Math.round( (discountAmountPaise / originalPricePaise) * 100),
+            appliedOffer : bestOffer ?
+            
+            { offerId : bestOffer.offer._id ,
+                name : bestOffer.offer.name,
+                offerType : bestOffer.offer.offerType,
+                discountType : bestOffer.offer.discountType,
+                discountValue : bestOffer.offer.discountValue
+            } : null
+            
+        })
+        
+  
+    }
+    
+    return calculatedVariants;
+    
+    
+};
+
+
+
+
+
 const calculateVariantOfferService = async(variantId) => {
     
     const validatedVariantId = validateVariant(variantId);
@@ -417,7 +446,7 @@ const calculateVariantOfferService = async(variantId) => {
     
     const originalPricePaise = convertToPaise (variant.price , "original price");
     
-    const minimumSellingPricePaise = convertToPaise(variant.minimumSellingPrice ,"minimum selling price");
+    const minimumSellingPricePaise = convertToPaise(variant.minimumSellingPrice ,"minimum selling price", true);
     
     
     if(minimumSellingPricePaise > originalPricePaise) {
@@ -455,15 +484,16 @@ const calculateVariantOfferService = async(variantId) => {
     
     
     const[productOffers , categoryOffers] = await Promise.all([
+              
         
         Offer.find({...offerConditions , offerType :"PRODUCT", productId: product._id})
-        .select("_id name offerType discountType discountValue minimumPurchaseAmount minimumQuantity createdAt")
+         .select("_id name offerType discountType discountValue createdAt")
         .lean(),
         
         
         Offer.find({...offerConditions , offerType: "CATEGORY",categoryId: category._id})
 
-        .select("_id name offerType discountType discountValue minimumPurchaseAmount minimumQuantity createdAt")
+        .select("_id name offerType discountType discountValue createdAt")
         .lean()
         
         
@@ -471,15 +501,15 @@ const calculateVariantOfferService = async(variantId) => {
     
     
     
+    
     const offers = [...productOffers, ...categoryOffers];
+
+const bestOffer = selectBestOffer(
+    offers,
+    originalPricePaise,
+    maximumAllowedDiscount
+);
     
-    
-    
-    const eligibleOffers = offers.filter(offer => {
-        return isOfferEligible (offer , originalPricePaise , 1);
-    });
-    
-    const bestOffer = selectBestOffer(eligibleOffers , originalPricePaise , maximumAllowedDiscount);
     
     
     const discountAmount = bestOffer? bestOffer.discountAmount : 0;
@@ -526,7 +556,7 @@ const calculateCartOffersService = async(cartItems) => {
         
         const originalPricePaise = convertToPaise(variant.price, "original price");
         
-        const minimumSellingPricePaise = convertToPaise( variant.minimumSellingPrice ,"minimum selling price");
+        const minimumSellingPricePaise = convertToPaise( variant.minimumSellingPrice ,"minimum selling price", true);
         
         if(minimumSellingPricePaise > originalPricePaise) {
             throw new ValidationError({price : "Minimum selling price cannot exceed original price"});
@@ -547,35 +577,45 @@ const calculateCartOffersService = async(cartItems) => {
             }
             
           return   false;
+          
+          
             
             
         });
+  
         
-        
-        
-const eligibleOffers = matchingOffers.filter(offer => {
 
-    const { qualifyingAmountPaise, qualifyingQuantity } =
-        getOfferQualifyingValues(offer, eligibleCartItems);
-
-    return isOfferEligible(
-        offer,
-        qualifyingAmountPaise,
-        qualifyingQuantity
-    );
-
-});
         
         
-        const bestOffer = selectBestOffer(eligibleOffers,originalPricePaise,maximumAllowedDiscount);
+        
+        
+const bestOffer = selectBestOffer(
+    matchingOffers,
+    originalPricePaise,
+    maximumAllowedDiscount
+);
        
         
         const discountAmountPaise = bestOffer? bestOffer.discountAmount : 0 ;
         
         const finalPricePaise = originalPricePaise - discountAmountPaise;
         
+        
+        
+        
+        const originalItemTotalPaise = originalPricePaise * item.quantity;
+        
+        const itemDiscountPaise = discountAmountPaise * item.quantity;
+        
+        const finalItemTotalPaise = finalPricePaise * item.quantity;
+        
+        
+        
+        
         return  {
             ...item , originalPricePaise , minimumSellingPricePaise , discountAmountPaise , finalPricePaise ,
+            
+            originalItemTotalPaise, itemDiscountPaise , finalItemTotalPaise,
             
             appliedOffer : bestOffer ?{
                 
@@ -607,7 +647,7 @@ const eligibleOffers = matchingOffers.filter(offer => {
 
 
 
-module.exports = {calculateVariantOfferService , calculateCartOffersService , getProductListingOffersService};
+module.exports = {calculateVariantOfferService , calculateCartOffersService , getProductListingOffersService , calculateListingVariantOffersService};
 
 
 

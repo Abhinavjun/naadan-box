@@ -68,10 +68,10 @@ const productVariantSchema = new mongoose.Schema(
             ]
         },
         
- minimumSellingPrice: {
+minimumSellingPrice: {
     type: Number,
     required: true,
-    min: [0.01, "Minimum selling price must be greater than zero"],
+    min: [0, "Minimum selling price cannot be negative"],
     validate: [
         {
             validator: Number.isFinite,
@@ -83,7 +83,6 @@ const productVariantSchema = new mongoose.Schema(
         }
     ]
 },
-
         // VARIANT STATUS
         isActive: {
             type: Boolean,

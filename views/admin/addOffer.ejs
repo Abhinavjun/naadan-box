@@ -112,7 +112,6 @@
         .top-nav-row {
             display: flex;
             align-items: center;
-            justify-content: space-between;
             margin-bottom: 14px;
         }
 
@@ -131,23 +130,6 @@
             color: var(--green);
             transform: translateX(-2px);
         }
-
-        .breadcrumb-trail {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            color: #9A9F99;
-            font-size: 10px;
-            font-weight: 600;
-        }
-
-        .breadcrumb-trail a {
-            color: var(--green);
-            text-decoration: none;
-            font-weight: 700;
-        }
-
-        .breadcrumb-trail a:hover { color: var(--gold); }
 
         .offer-hero {
             text-align: center;
@@ -606,25 +588,13 @@
 
         .form-footer {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-end;
             align-items: center;
-            gap: 16px;
+            gap: 10px;
             margin-top: 20px;
             padding-top: 16px;
             border-top: 1px solid #EEE9DF;
         }
-
-        .footer-note {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            color: var(--muted);
-            font-size: 10px;
-        }
-
-        .footer-note i { color: var(--green); font-size: 12px; }
-
-        .form-actions { display: flex; gap: 8px; }
 
         .form-button {
             min-height: 38px;
@@ -781,7 +751,7 @@
             display: inline-flex;
             gap: 6px;
             align-items: center;
-            margin-bottom: 10px;
+            margin-bottom: 11px;
             padding: 5px 10px;
             border: 1px solid var(--border);
             border-radius: 99px;
@@ -791,10 +761,10 @@
             font-weight: 600;
         }
 
-        .preview-meta-list {
+        .preview-validity {
             display: flex;
-            flex-direction: column;
-            gap: 7px;
+            gap: 8px;
+            align-items: center;
             padding-top: 10px;
             border-top: 1px solid #EEE9DF;
             color: var(--muted);
@@ -802,13 +772,7 @@
             line-height: 1.45;
         }
 
-        .preview-meta-row {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-        }
-
-        .preview-meta-row i {
+        .preview-validity i {
             color: var(--gold);
             font-size: 12px;
             flex-shrink: 0;
@@ -1047,9 +1011,8 @@
             .panel-decoration { display: none; }
             .offer-form { padding: 18px 16px; }
             .form-grid { grid-template-columns: 1fr; }
-            .form-footer { flex-direction: column; align-items: stretch; gap: 12px; }
-            .form-actions { width: 100%; }
-            .form-button { flex: 1; }
+            .form-footer { flex-direction: column-reverse; align-items: stretch; }
+            .form-button { width: 100%; }
             .ui-modal-actions { flex-direction: column-reverse; }
         }
     </style>
@@ -1071,16 +1034,10 @@
         <section class="page-content">
             <!-- TOP NAVIGATION -->
             <div class="top-nav-row">
-                <a href="/admin/offers" class="back-link">
+                <a href="/admin/offers" class="back-link" id="backToOffersLink">
                     <i class="bi bi-arrow-left"></i>
                     Back to Offers
                 </a>
-
-                <div class="breadcrumb-trail">
-                    <a href="/admin/offers">Offers</a>
-                    <i class="bi bi-chevron-right"></i>
-                    <span>Add Offer</span>
-                </div>
             </div>
 
             <!-- HERO (Matches Offers & Categories Pages) -->
@@ -1101,7 +1058,7 @@
                             <div class="header-icon"><i class="bi bi-tag"></i></div>
                             <div>
                                 <h2 class="panel-title">Offer Information</h2>
-                                <div class="panel-subtitle">Set target, discount value, eligibility and validity</div>
+                                <div class="panel-subtitle">Set target, discount value and validity</div>
                             </div>
                         </div>
                         <div class="panel-decoration"><span></span></div>
@@ -1193,7 +1150,7 @@
 
                         <!-- DISCOUNT CONFIGURATION -->
                         <section class="form-section">
-                            <div class="section-heading"><i class="bi bi-percent"></i> Discount & Eligibility</div>
+                            <div class="section-heading"><i class="bi bi-percent"></i> Discount Configuration</div>
                             <div class="target-panel">
                                 <div class="form-grid">
                                     <!-- Custom UI Discount Type Dropdown -->
@@ -1239,40 +1196,6 @@
                                     </div>
                                 </div>
                             </div>
-
-                            <!-- OFFER ELIGIBILITY -->
-                            <div class="form-grid mt-3">
-                                <div class="field-group">
-                                    <label class="field-label" for="minimumPurchaseAmount">Minimum Purchase Amount (₹)</label>
-                                    <input
-                                        type="number"
-                                        id="minimumPurchaseAmount"
-                                        name="minimumPurchaseAmount"
-                                        class="field-control"
-                                        value="0"
-                                        min="0"
-                                        step="0.01"
-                                        placeholder="e.g. 200"
-                                    >
-                                    <div class="field-hint">Enter 0 for no minimum spend requirement.</div>
-                                    <div class="field-error" id="minimumPurchaseAmountError" aria-live="polite"></div>
-                                </div>
-
-                                <div class="field-group">
-                                    <label class="field-label" for="minimumQuantity">Minimum Quantity</label>
-                                    <input
-                                        type="number"
-                                        id="minimumQuantity"
-                                        name="minimumQuantity"
-                                        class="field-control"
-                                        value="1"
-                                        min="1"
-                                        step="1"
-                                    >
-                                    <div class="field-hint">Minimum eligible product units required.</div>
-                                    <div class="field-error" id="minimumQuantityError" aria-live="polite"></div>
-                                </div>
-                            </div>
                         </section>
 
                         <!-- OFFER VALIDITY -->
@@ -1307,16 +1230,10 @@
                         </section>
 
                         <div class="form-footer">
-                            <div class="footer-note">
-                                <i class="bi bi-shield-check"></i>
-                                <span>Offer prices are calculated securely on the server.</span>
-                            </div>
-                            <div class="form-actions">
-                                <button type="button" class="form-button cancel-button" id="cancelButton">Cancel</button>
-                                <button type="submit" class="form-button submit-button" id="submitButton">
-                                    <span id="submitText">Create Offer <i class="bi bi-arrow-right ms-1"></i></span>
-                                </button>
-                            </div>
+                            <button type="button" class="form-button cancel-button" id="cancelButton">Cancel</button>
+                            <button type="submit" class="form-button submit-button" id="submitButton">
+                                <span id="submitText">Create Offer <i class="bi bi-arrow-right ms-1"></i></span>
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -1345,15 +1262,9 @@
                                 <h3 class="preview-name placeholder" id="previewOfferName">Your Offer Name</h3>
                                 <div class="preview-target"><i class="bi bi-bullseye"></i><span id="previewTarget">Choose a target</span></div>
 
-                                <div class="preview-meta-list">
-                                    <div class="preview-meta-row">
-                                        <i class="bi bi-bag-check"></i>
-                                        <span id="previewEligibility">No minimum spend · Min. 1 unit</span>
-                                    </div>
-                                    <div class="preview-meta-row">
-                                        <i class="bi bi-calendar-event"></i>
-                                        <span id="previewValidity">Select the offer start and end dates.</span>
-                                    </div>
+                                <div class="preview-validity">
+                                    <i class="bi bi-calendar-event"></i>
+                                    <span id="previewValidity">Select the offer start and end dates.</span>
                                 </div>
 
                                 <div class="preview-status" id="previewStatus"><i class="bi bi-check-circle-fill"></i><span>Active offer</span></div>
@@ -1426,8 +1337,6 @@
         const targetId = document.getElementById("targetId");
         const discountType = document.getElementById("discountType");
         const discountValue = document.getElementById("discountValue");
-        const minimumPurchaseAmount = document.getElementById("minimumPurchaseAmount");
-        const minimumQuantity = document.getElementById("minimumQuantity");
         const startDate = document.getElementById("startDate");
         const endDate = document.getElementById("endDate");
         const isActive = document.getElementById("isActive");
@@ -1468,8 +1377,6 @@
             target: document.getElementById("targetError"),
             discountType: document.getElementById("discountTypeError"),
             discountValue: document.getElementById("discountValueError"),
-            minimumPurchaseAmount: document.getElementById("minimumPurchaseAmountError"),
-            minimumQuantity: document.getElementById("minimumQuantityError"),
             startDate: document.getElementById("startDateError"),
             endDate: document.getElementById("endDateError")
         };
@@ -1480,8 +1387,6 @@
             target: "targetTrigger",
             discountType: "discountTypeTrigger",
             discountValue: "discountValue",
-            minimumPurchaseAmount: "minimumPurchaseAmount",
-            minimumQuantity: "minimumQuantity",
             startDate: "startDate",
             endDate: "endDate"
         };
@@ -1537,11 +1442,18 @@
                 targetId.value ||
                 discountType.value ||
                 discountValue.value.trim() ||
-                Number(minimumPurchaseAmount.value) !== 0 ||
-                Number(minimumQuantity.value) !== 1 ||
                 startDate.value ||
-                endDate.value
+                endDate.value ||
+                !isActive.checked
             );
+        };
+
+        const handleLeaveAttempt = event => {
+            if (!hasUnsavedChanges()) return;
+            event.preventDefault();
+            discardChangesModal.classList.add("show");
+            discardChangesModal.setAttribute("aria-hidden", "false");
+            requestAnimationFrame(() => stayOnFormBtn.focus());
         };
 
         /* =====================================================
@@ -1742,20 +1654,6 @@
             preview.classList.toggle("placeholder", !value);
         };
 
-        const updateEligibilityPreview = () => {
-            const amount = Number(minimumPurchaseAmount.value);
-            const qty = Number(minimumQuantity.value);
-
-            const amountText = Number.isFinite(amount) && amount > 0
-                ? `Min. spend ₹${amount.toFixed(2)}`
-                : "No minimum spend";
-
-            const validQty = Number.isSafeInteger(qty) && qty >= 1 ? qty : 1;
-            const qtyText = `Min. ${validQty} ${validQty === 1 ? "unit" : "units"}`;
-
-            document.getElementById("previewEligibility").textContent = `${amountText} · ${qtyText}`;
-        };
-
         const updateValidityPreview = () => {
             const start = startDate.value ? formatDate(startDate.value) : "Not selected";
             const end = endDate.value ? formatDate(endDate.value) : "Not selected";
@@ -1791,14 +1689,11 @@
             discountTypeTrigger.classList.remove("has-value");
             discountTypeDropdown.querySelectorAll(".custom-select-option").forEach(o => o.classList.remove("selected"));
 
-            minimumPurchaseAmount.value = "0";
-            minimumQuantity.value = "1";
             isActive.checked = true;
 
             updateTargetOptions();
             updateDiscountInput();
             updateNamePreview();
-            updateEligibilityPreview();
             updateValidityPreview();
             updateStatusPreview();
 
@@ -1880,32 +1775,6 @@
             return true;
         };
 
-        const validateOfferEligibility = () => {
-            clearError("minimumPurchaseAmount");
-            clearError("minimumQuantity");
-
-            const amountValue = minimumPurchaseAmount.value.trim();
-            const amount = Number(amountValue);
-            const quantityValue = minimumQuantity.value.trim();
-            const quantity = Number(quantityValue);
-            let valid = true;
-
-            if (!amountValue || !Number.isFinite(amount) || amount < 0) {
-                setError("minimumPurchaseAmount", "Enter a valid amount of 0 or more.");
-                valid = false;
-            } else if (!/^\d+(\.\d{1,2})?$/.test(amountValue)) {
-                setError("minimumPurchaseAmount", "Amount can have a maximum of 2 decimal places.");
-                valid = false;
-            }
-
-            if (!quantityValue || !Number.isSafeInteger(quantity) || quantity < 1) {
-                setError("minimumQuantity", "Enter a whole number greater than 0.");
-                valid = false;
-            }
-
-            return valid;
-        };
-
         const validateDates = () => {
             clearError("startDate");
             clearError("endDate");
@@ -1935,7 +1804,6 @@
                 validateOfferType(),
                 validateTarget(),
                 validateDiscount(),
-                validateOfferEligibility(),
                 validateDates()
             ];
             return results.every(Boolean);
@@ -1954,8 +1822,6 @@
                 categoryId: "target",
                 discountType: "discountType",
                 discountValue: "discountValue",
-                minimumPurchaseAmount: "minimumPurchaseAmount",
-                minimumQuantity: "minimumQuantity",
                 startDate: "startDate",
                 endDate: "endDate"
             };
@@ -1987,16 +1853,6 @@
             updateDiscountPreview();
         });
 
-        minimumPurchaseAmount.addEventListener("input", () => {
-            clearError("minimumPurchaseAmount");
-            updateEligibilityPreview();
-        });
-
-        minimumQuantity.addEventListener("input", () => {
-            clearError("minimumQuantity");
-            updateEligibilityPreview();
-        });
-
         startDate.addEventListener("change", () => {
             clearError("startDate");
             clearError("endDate");
@@ -2010,12 +1866,12 @@
 
         isActive.addEventListener("change", updateStatusPreview);
 
-        // Cancel Button (UI Modal if unsaved edits exist)
-        document.getElementById("cancelButton").addEventListener("click", () => {
+        // Cancel & Back Navigation (UI Modal if unsaved edits exist)
+        document.getElementById("backToOffersLink").addEventListener("click", handleLeaveAttempt);
+
+        document.getElementById("cancelButton").addEventListener("click", e => {
             if (hasUnsavedChanges()) {
-                discardChangesModal.classList.add("show");
-                discardChangesModal.setAttribute("aria-hidden", "false");
-                requestAnimationFrame(() => stayOnFormBtn.focus());
+                handleLeaveAttempt(e);
             } else {
                 window.location.href = "/admin/offers";
             }
@@ -2058,8 +1914,6 @@
                 offerType: offerType.value,
                 discountType: discountType.value,
                 discountValue: Number(discountValue.value),
-                minimumPurchaseAmount: Number(minimumPurchaseAmount.value),
-                minimumQuantity: Number(minimumQuantity.value),
                 startDate: startDate.value,
                 endDate: endDate.value,
                 isActive: isActive.checked
@@ -2118,7 +1972,6 @@
         updateTargetOptions();
         updateDiscountInput();
         updateNamePreview();
-        updateEligibilityPreview();
         updateValidityPreview();
         updateStatusPreview();
     </script>

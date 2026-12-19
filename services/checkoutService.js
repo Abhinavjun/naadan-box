@@ -1,6 +1,9 @@
 const {   validateCartForCheckoutService} = require("./cartService");
 
 const { getUserAddresses } = require("./addressService");
+
+const { getOrCreateWalletService } = require("./walletService");
+
 const ValidationError = require("../utils/validationError");
 
 
@@ -106,7 +109,8 @@ const calculateCheckoutTotalsService = (cartItems) => {
         
         return {
              ...item ,itemTotal: discountedItemTotalPaise / 100  ,
-             originalItemTotal : originalItemTotalPaise / 100 
+             originalItemTotal : originalItemTotalPaise / 100 ,
+             itemDiscount  : itemDiscountPaise / 100
         };
       
     
@@ -166,16 +170,19 @@ const getcheckoutDataService = async (userId) =>  {
     
     const expectedDelivery = calculateExpectedDeliveryDate();
     
-    const cartItems = await validateCartForCheckoutService(userId, expectedDelivery.latestDelivery);
+    const {cartItems, cartTotals}= await validateCartForCheckoutService(userId, expectedDelivery.latestDelivery);
     
     const addresses = await getUserAddresses(userId);
     
     const checkoutTotals = calculateCheckoutTotalsService(cartItems);
     
+    const wallet = await getOrCreateWalletService(userId);
+    
     return {
         
         ...checkoutTotals,
-        addresses,expectedDelivery
+        addresses,expectedDelivery , 
+        walletBalancePaise : wallet.balancePaise
     };
     
 };

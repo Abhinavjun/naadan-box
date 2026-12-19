@@ -67,7 +67,7 @@
             z-index: 1;
             max-width: 1700px;
             margin: 0 auto;
-            padding: 38px 38px 48px;
+            padding: 34px 38px 48px;
         }
 
         /* =====================================================
@@ -119,15 +119,15 @@
         }
 
         /* =====================================================
-           HERO
+           HERO & TOP ACTION BAR
         ===================================================== */
         .offer-hero {
             text-align: center;
-            margin-bottom: 28px;
+            margin-bottom: 24px;
         }
 
         .offer-eyebrow {
-            margin-bottom: 8px;
+            margin-bottom: 7px;
             color: var(--gold);
             font-size: 9px;
             font-weight: 700;
@@ -144,8 +144,8 @@
         }
 
         .offer-subtitle {
-            max-width: 540px;
-            margin: 8px auto 0;
+            max-width: 520px;
+            margin: 7px auto 0;
             color: var(--muted);
             font-size: 12px;
             line-height: 1.6;
@@ -156,7 +156,7 @@
             align-items: center;
             justify-content: center;
             gap: 7px;
-            margin-top: 14px;
+            margin-top: 13px;
         }
 
         .hero-decoration::before,
@@ -177,37 +177,17 @@
             transform: rotate(45deg);
         }
 
-        /* =====================================================
-           TOP ACTIONS
-        ===================================================== */
         .top-actions {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 15px;
-            margin-bottom: 19px;
-        }
-
-        .intro-note {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            color: var(--muted);
-            font-size: 11px;
-        }
-
-        .intro-note::before {
-            content: "";
-            width: 28px;
-            height: 2px;
-            border-radius: 10px;
-            background: var(--gold);
+            justify-content: flex-end;
+            margin-bottom: 16px;
         }
 
         .add-offer-button {
-            min-width: 135px;
+            min-width: 138px;
             height: 40px;
-            padding: 0 17px;
+            padding: 0 18px;
             border: 0;
             border-radius: 8px;
             background: var(--green);
@@ -217,7 +197,7 @@
             justify-content: center;
             gap: 8px;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: 700;
             text-decoration: none;
             box-shadow: 0 7px 18px rgba(27, 82, 51, .12);
             transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
@@ -233,18 +213,35 @@
         .add-offer-button i { font-size: 14px; }
 
         /* =====================================================
+           UI ERROR BANNER
+        ===================================================== */
+        .offers-error {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 16px;
+            padding: 11px 15px;
+            border: 1px solid #F0CCCC;
+            border-radius: 10px;
+            background: var(--danger-soft);
+            color: var(--danger);
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+
+        /* =====================================================
            INSIGHT BOXES
         ===================================================== */
         .offer-insights {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 14px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         .insight-card {
             position: relative;
-            min-height: 108px;
+            min-height: 104px;
             padding: 17px 19px;
             overflow: hidden;
             background: var(--white);
@@ -279,7 +276,7 @@
             position: relative;
             z-index: 2;
             color: var(--muted);
-            font-size: 8px;
+            font-size: 8.5px;
             font-weight: 700;
             letter-spacing: 1px;
             text-transform: uppercase;
@@ -288,7 +285,7 @@
         .insight-value {
             position: relative;
             z-index: 2;
-            margin-top: 3px;
+            margin-top: 4px;
             color: var(--green);
             font-size: 25px;
             font-weight: 800;
@@ -298,9 +295,9 @@
         .insight-description {
             position: relative;
             z-index: 2;
-            margin-top: 5px;
+            margin-top: 6px;
             color: #9A9F99;
-            font-size: 9px;
+            font-size: 9.5px;
         }
 
         .insight-icon {
@@ -335,9 +332,9 @@
         .offer-toolbar {
             position: relative;
             z-index: 10;
-            min-height: 70px;
-            padding: 13px;
-            margin-bottom: 17px;
+            min-height: 66px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
             display: flex;
             align-items: center;
             flex-wrap: wrap;
@@ -427,7 +424,7 @@
             background: transparent;
             color: #5D6861;
             font-size: 10px;
-            font-weight: 500;
+            font-weight: 600;
             white-space: nowrap;
             display: flex;
             align-items: center;
@@ -449,7 +446,7 @@
             box-shadow: 0 2px 7px rgba(27, 82, 51, .06);
         }
 
-        /* Custom UI Offer Type Dropdown (Replaces Native <select>) */
+        /* Custom UI Offer Type Dropdown (Zero Native <select>) */
         .custom-ui-dropdown {
             position: relative;
             display: inline-block;
@@ -553,7 +550,7 @@
         .showing-count {
             margin-left: auto;
             color: var(--muted);
-            font-size: 10px;
+            font-size: 10.5px;
             white-space: nowrap;
         }
 
@@ -563,7 +560,7 @@
         }
 
         /* =====================================================
-           COLLECTION CARD
+           COLLECTION CARD & TABLE
         ===================================================== */
         .offer-collection {
             position: relative;
@@ -575,71 +572,6 @@
             box-shadow: 0 7px 25px rgba(27, 82, 51, .045);
         }
 
-        .collection-header {
-            min-height: 72px;
-            padding: 16px 21px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid #EEE9DF;
-            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
-        }
-
-        .collection-title-wrap {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .collection-mark {
-            width: 36px;
-            height: 36px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 9px;
-            background: var(--green-soft);
-            color: var(--green);
-            font-size: 16px;
-        }
-
-        .collection-title {
-            margin: 0;
-            color: var(--green);
-            font-size: 16px;
-            font-weight: 800;
-        }
-
-        .collection-subtitle {
-            margin-top: 3px;
-            color: var(--muted);
-            font-size: 9px;
-        }
-
-        .collection-decoration {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .collection-decoration::before {
-            content: "";
-            width: 28px;
-            height: 2px;
-            border-radius: 5px;
-            background: var(--gold);
-        }
-
-        .collection-decoration span {
-            width: 4px;
-            height: 4px;
-            background: var(--gold);
-            transform: rotate(45deg);
-        }
-
-        /* =====================================================
-           TABLE
-        ===================================================== */
         .table-wrapper { width: 100%; overflow-x: auto; }
         .table-wrapper::-webkit-scrollbar { height: 5px; }
         .table-wrapper::-webkit-scrollbar-thumb {
@@ -649,19 +581,19 @@
 
         .offer-table {
             width: 100%;
-            min-width: 1050px;
+            min-width: 1020px;
             margin: 0;
             border-collapse: collapse;
             table-layout: fixed;
         }
 
         .offer-table th {
-            height: 51px;
+            height: 48px;
             padding: 0 15px;
             border-bottom: 1px solid var(--border);
             background: #F4F1E9;
             color: #6D766F;
-            font-size: 8px;
+            font-size: 8.5px;
             font-weight: 700;
             letter-spacing: .9px;
             text-transform: uppercase;
@@ -670,11 +602,11 @@
         }
 
         .offer-table td {
-            height: 78px;
+            height: 76px;
             padding: 10px 15px;
             border-bottom: 1px solid #EEE9DF;
             color: var(--text);
-            font-size: 10px;
+            font-size: 10.5px;
             vertical-align: middle;
         }
 
@@ -685,16 +617,44 @@
         .offer-name {
             overflow: hidden;
             color: var(--green);
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 700;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
-        .offer-id {
+        .offer-id-row {
             margin-top: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .offer-id {
             color: #929990;
-            font-size: 8px;
+            font-size: 8.5px;
+            font-weight: 600;
+        }
+
+        .copy-id-btn {
+            width: 19px;
+            height: 19px;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--cream);
+            color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            transition: .18s ease;
+        }
+
+        .copy-id-btn:hover {
+            background: var(--green-soft);
+            border-color: #C7DBC9;
+            color: var(--green);
         }
 
         .type-badge, .status-badge {
@@ -728,27 +688,29 @@
 
         .target-name {
             color: #59655D;
-            font-size: 10px;
+            font-size: 10.5px;
+            font-weight: 600;
             line-height: 1.45;
             overflow-wrap: anywhere;
         }
 
         .discount-value {
             color: var(--green);
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 800;
             white-space: nowrap;
         }
 
-        .discount-type {
+        .discount-condition {
             margin-top: 3px;
             color: var(--muted);
-            font-size: 8px;
+            font-size: 8.5px;
+            white-space: nowrap;
         }
 
         .date-text {
             color: #59655D;
-            font-size: 9px;
+            font-size: 9.5px;
             line-height: 1.6;
             white-space: nowrap;
         }
@@ -821,7 +783,7 @@
            TABLE FOOTER & PAGINATION
         ===================================================== */
         .table-footer {
-            min-height: 65px;
+            min-height: 60px;
             padding: 0 18px;
             display: flex;
             align-items: center;
@@ -833,7 +795,7 @@
 
         .page-info {
             color: var(--muted);
-            font-size: 9.5px;
+            font-size: 10px;
             white-space: nowrap;
         }
 
@@ -946,12 +908,10 @@
             .admin-main { margin-left: 65px; width: calc(100% - 65px); }
             .offers-content { padding: 20px 12px 30px; }
             .offer-heading { font-size: 25px; }
-            .top-actions { align-items: flex-start; flex-direction: column; }
+            .top-actions { justify-content: flex-start; }
             .offer-search { width: 100%; min-width: 0; }
             .offer-filters { max-width: 100%; overflow-x: auto; }
             .custom-ui-dropdown, .custom-dropdown-trigger { width: 100%; }
-            .collection-header { padding: 15px; }
-            .collection-decoration { display: none; }
             .table-footer { padding: 12px 15px; flex-wrap: wrap; }
         }
     </style>
@@ -977,40 +937,47 @@
                 <div class="offer-eyebrow">Naadan Box Promotions</div>
                 <h2 class="offer-heading">Offers</h2>
                 <p class="offer-subtitle">
-                    Create and manage product and category offers for your Naadan Box customers.
+                    Create and manage product and category promotions for your Naadan Box store.
                 </p>
                 <div class="hero-decoration"><span></span></div>
             </div>
 
-            <!-- TOP ACTIONS -->
+            <!-- TOP ACTION -->
             <div class="top-actions">
-                <div class="intro-note">Offer Collection</div>
                 <a href="/admin/offers/add" class="add-offer-button">
                     <i class="bi bi-plus-lg"></i>
                     Add Offer
                 </a>
             </div>
 
+            <!-- SERVER ERROR BANNER (UI ONLY) -->
+            <% if (typeof error !== "undefined" && error) { %>
+                <div class="offers-error" role="alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span id="serverErrorText"><%= error %></span>
+                </div>
+            <% } %>
+
             <!-- INSIGHT BOXES -->
             <div class="offer-insights">
                 <div class="insight-card">
                     <div class="insight-label">Total Offers</div>
                     <div class="insight-value" id="totalOffers">0</div>
-                    <div class="insight-description">Offers matching your filters</div>
+                    <div class="insight-description">Matching current filters</div>
                     <div class="insight-icon"><i class="bi bi-tags"></i></div>
                 </div>
 
                 <div class="insight-card">
                     <div class="insight-label">Product Offers</div>
                     <div class="insight-value" id="productOffers">0</div>
-                    <div class="insight-description">On this page</div>
+                    <div class="insight-description">Item-level deals on this page</div>
                     <div class="insight-icon"><i class="bi bi-box-seam"></i></div>
                 </div>
 
                 <div class="insight-card">
                     <div class="insight-label">Category Offers</div>
                     <div class="insight-value" id="categoryOffers">0</div>
-                    <div class="insight-description">On this page</div>
+                    <div class="insight-description">Collection deals on this page</div>
                     <div class="insight-icon"><i class="bi bi-grid"></i></div>
                 </div>
             </div>
@@ -1036,8 +1003,8 @@
                 <!-- Segmented Status Filter Tabs -->
                 <div class="offer-filters" role="tablist" aria-label="Filter by offer status">
                     <button type="button" class="offer-filter active" data-status="">All Offers</button>
-                    <button type="button" class="offer-filter" data-status="true">Active</button>
-                    <button type="button" class="offer-filter" data-status="false">Inactive</button>
+                    <button type="button" class="offer-filter" data-status="true">Enabled</button>
+                    <button type="button" class="offer-filter" data-status="false">Disabled</button>
                 </div>
 
                 <!-- Custom UI Offer Type Dropdown -->
@@ -1060,36 +1027,25 @@
                 </div>
 
                 <div class="showing-count">
-                    Showing <strong id="offerStart">0</strong> -
+                    Showing <strong id="offerStart">0</strong> –
                     <strong id="offerEnd">0</strong> of
                     <strong id="offerTotal">0</strong>
                 </div>
             </div>
 
-            <!-- OFFER COLLECTION -->
+            <!-- OFFER COLLECTION TABLE -->
             <div class="offer-collection">
-                <div class="collection-header">
-                    <div class="collection-title-wrap">
-                        <div class="collection-mark"><i class="bi bi-tags"></i></div>
-                        <div>
-                            <h3 class="collection-title">Offer Collection</h3>
-                            <div class="collection-subtitle">Manage your product and category promotions</div>
-                        </div>
-                    </div>
-                    <div class="collection-decoration"><span></span></div>
-                </div>
-
                 <div class="table-wrapper">
                     <table class="offer-table">
                         <thead>
                             <tr>
-                                <th style="width:20%">Offer</th>
-                                <th style="width:10%">Type</th>
+                                <th style="width:21%">Offer</th>
+                                <th style="width:11%">Type</th>
                                 <th style="width:17%">Target</th>
-                                <th style="width:12%">Discount</th>
-                                <th style="width:17%">Validity</th>
-                                <th style="width:12%">Status</th>
-                                <th style="width:12%">Actions</th>
+                                <th style="width:14%">Discount & Rules</th>
+                                <th style="width:16%">Validity</th>
+                                <th style="width:11%">Status</th>
+                                <th style="width:10%">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="offerTableBody">
@@ -1173,6 +1129,7 @@
             if (Number.isNaN(date.getTime())) return "-";
 
             return date.toLocaleDateString("en-IN", {
+                timeZone: "Asia/Kolkata",
                 day: "2-digit",
                 month: "short",
                 year: "numeric"
@@ -1181,15 +1138,29 @@
 
         function formatDiscount(offer) {
             const value = Number(offer.discountValue);
-
             if (!Number.isFinite(value)) return "-";
 
             if (offer.discountType === "PERCENTAGE") {
-                return `${value}%`;
+                return `${value}% OFF`;
             }
 
             // Fixed discounts are stored in paise.
-            return `₹${(value / 100).toFixed(2)}`;
+            return `₹${(value / 100).toFixed(2)} OFF`;
+        }
+
+        function formatOfferConditions(offer) {
+            const parts = [];
+            const minAmountPaise = Number(offer.minimumPurchaseAmount || 0);
+            const minQty = Number(offer.minimumQuantity || 1);
+
+            if (Number.isFinite(minAmountPaise) && minAmountPaise > 0) {
+                parts.push(`Min. ₹${(minAmountPaise / 100).toFixed(0)}`);
+            }
+            if (Number.isFinite(minQty) && minQty > 1) {
+                parts.push(`Min. ${minQty} units`);
+            }
+
+            return parts.length ? parts.join(" · ") : "No minimum condition";
         }
 
         function getTargetName(offer) {
@@ -1202,7 +1173,7 @@
 
         function getOfferStatus(offer) {
             if (!offer.isActive) {
-                return { label: "Inactive", className: "status-inactive" };
+                return { label: "Disabled", className: "status-inactive" };
             }
 
             const now = new Date();
@@ -1345,14 +1316,28 @@
                 const offerStatus = getOfferStatus(offer);
                 const typeClass = offer.offerType === "PRODUCT" ? "type-product" : "type-category";
                 const typeLabel = offer.offerType === "PRODUCT" ? "Product" : "Category";
+                const shortId = String(offer._id || "").slice(-8);
 
                 const startDate = formatDate(offer.startDate);
                 const endDate = offer.endDate ? formatDate(offer.endDate) : "No end date";
 
                 row.innerHTML = `
                     <td>
-                        <div class="offer-name">${escapeHtml(offer.name)}</div>
-                        <div class="offer-id">ID: #${escapeHtml(String(offer._id || "").slice(-8))}</div>
+                        <div class="offer-name" title="${escapeHtml(offer.name)}">${escapeHtml(offer.name)}</div>
+                        <div class="offer-id-row">
+                            <span class="offer-id">#${escapeHtml(shortId)}</span>
+                            ${offer._id ? `
+                                <button
+                                    type="button"
+                                    class="copy-id-btn"
+                                    data-copy-offer-id="${escapeHtml(String(offer._id))}"
+                                    title="Copy Offer ID"
+                                    aria-label="Copy Offer ID"
+                                >
+                                    <i class="bi bi-copy"></i>
+                                </button>
+                            ` : ""}
+                        </div>
                     </td>
 
                     <td>
@@ -1367,9 +1352,7 @@
 
                     <td>
                         <div class="discount-value">${escapeHtml(formatDiscount(offer))}</div>
-                        <div class="discount-type">
-                            ${offer.discountType === "PERCENTAGE" ? "Percentage off" : "Fixed amount off"}
-                        </div>
+                        <div class="discount-condition">${escapeHtml(formatOfferConditions(offer))}</div>
                     </td>
 
                     <td>
@@ -1461,6 +1444,22 @@
             createPageButton('<i class="bi bi-chevron-right"></i>', currentPage + 1, currentPage >= totalPages);
         }
 
+        // One-Click Copy Offer ID (Delegated)
+        offerTableBody.addEventListener("click", async e => {
+            const copyBtn = e.target.closest("[data-copy-offer-id]");
+            if (!copyBtn) return;
+
+            const offerId = copyBtn.dataset.copyOfferId;
+            if (!offerId) return;
+
+            try {
+                await navigator.clipboard.writeText(offerId);
+                showToast(`Offer ID #${offerId.slice(-8)} copied to clipboard.`);
+            } catch {
+                showToast("Unable to copy Offer ID.", true);
+            }
+        });
+
         // Segmented Status Filter Tabs
         document.querySelectorAll(".offer-filter").forEach(button => {
             button.addEventListener("click", () => {
@@ -1519,6 +1518,7 @@
         });
 
         clearSearch.addEventListener("click", () => {
+            clearTimeout(searchTimeout);
             offerSearch.value = "";
             state.search = "";
             state.page = 1;
@@ -1532,6 +1532,11 @@
             if (flashMessage) {
                 showToast(flashMessage);
                 window.history.replaceState({}, "", window.location.pathname);
+            }
+
+            const serverErrorText = document.getElementById("serverErrorText")?.textContent?.trim();
+            if (serverErrorText) {
+                showToast(serverErrorText, true);
             }
 
             loadOffers();

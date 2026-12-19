@@ -111,10 +111,9 @@ const validateMinimumSellingPrice = (value, price) =>{
     const minimumSellingPrice = Number(pricingString);
     
     
-    if(!Number.isFinite(minimumSellingPrice) || minimumSellingPrice < 0.01 || minimumSellingPrice > price) {
-        throw new ValidationError({minimumSellingPrice : "Minimum selling price must be greater than zero and cannot exceed the variant price"})
-        
-    }
+  if(!Number.isFinite(minimumSellingPrice) || minimumSellingPrice < 0 || minimumSellingPrice > price) {
+    throw new ValidationError({minimumSellingPrice : "Minimum selling price cannot be negative or exceed the variant price."})
+}
    
     return minimumSellingPrice;
     

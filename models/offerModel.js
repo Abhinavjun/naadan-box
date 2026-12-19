@@ -50,46 +50,26 @@ const offerSchema = new mongoose.Schema(
                 message: "Discount value must be a valid number"
             }
         },
-        
-        
-        minimumPurchaseAmount: {
-            
-            type :Number ,
-            default :0,
-            min :0
-            
+
+        totalUsageLimit: {
+            type: Number,
+            default: null,
+            min: [1, "Total usage limit must be at least 1"]
         },
+
         
-        minimumQuantity :{
-            type :Number,
-            default :1,
-            min:1
-        },
-        totalUsageLimit :{
-            type : Number,
-            default : null,
-            min:1
-        },
-        
-        usedCount : {
-            type : Number ,
-            default : 0,
-            min: 0
-            
-        },
-        
-        reservedCount: {
+        usedCount: {
     type: Number,
     default: 0,
-    min: 0
+    min: [0, "Used count cannot be negative"]
 },
 
-        perCustomerUsageLimit : {
-            type :Number ,
-            default : null,
-            min:1
-        },
-        
+reservedCount: {
+    type: Number,
+    default: 0,
+    min: [0, "Reserved count cannot be negative"]
+},
+
 
         startDate: {
             type: Date,
@@ -164,52 +144,30 @@ offerSchema.pre("validate", function () {
     }
 
 
-   // Validate discount precision based on discount type.
-if (Number.isFinite(this.discountValue)) {
+    // Validate discount precision based on discount type.
+    if (Number.isFinite(this.discountValue)) {
 
-    if (
-        this.discountType === "FIXED" &&
-        !Number.isSafeInteger(this.discountValue)
-    ) {
-        this.invalidate(
-            "discountValue",
-            "Fixed discount must be stored as a whole number in paise."
-        );
+        if (
+            this.discountType === "FIXED" &&
+            !Number.isSafeInteger(this.discountValue)
+        ) {
+            this.invalidate(
+                "discountValue",
+                "Fixed discount must be stored as a whole number in paise."
+            );
+        }
+
+        if (
+            this.discountType === "PERCENTAGE" &&
+            Math.round(this.discountValue * 100) !== this.discountValue * 100
+        ) {
+            this.invalidate(
+                "discountValue",
+                "Percentage discount cannot have more than two decimal places."
+            );
+        }
     }
 
-    if (
-        this.discountType === "PERCENTAGE" &&
-        Math.round(this.discountValue * 100) !== this.discountValue * 100
-    ) {
-        this.invalidate(
-            "discountValue",
-            "Percentage discount cannot have more than two decimal places."
-        );
-    }
-}
-
-
-    // Validate minimum purchase amount (stored in paise).
-    if (
-        !Number.isSafeInteger(this.minimumPurchaseAmount) ||
-        this.minimumPurchaseAmount < 0
-    ) {
-        this.invalidate(
-            "minimumPurchaseAmount",
-            "Minimum purchase amount must be a non-negative whole amount in paise."
-        );
-    }
-
-    // Validate minimum quantity.
-    if (
-        !Number.isSafeInteger(this.minimumQuantity) ||
-        this.minimumQuantity < 1
-    ) {
-        this.invalidate(
-            "minimumQuantity",
-            "Minimum quantity must be a positive whole number."
-        );
-    }
 
     // Validate total usage limit.
     if (
@@ -225,17 +183,18 @@ if (Number.isFinite(this.discountValue)) {
         );
     }
 
-    
+
     // Validate reserved count.
-if (
-    !Number.isSafeInteger(this.reservedCount) ||
-    this.reservedCount < 0
-) {
-    this.invalidate(
-        "reservedCount",
-        "Reserved count must be a non-negative whole number."
-    );
-}
+    if (
+        !Number.isSafeInteger(this.reservedCount) ||
+        this.reservedCount < 0
+    ) {
+        this.invalidate(
+            "reservedCount",
+            "Reserved count must be a non-negative whole number."
+        );
+    }
+
 
     // Validate used count.
     if (
@@ -248,32 +207,19 @@ if (
         );
     }
 
-    // Validate per-customer usage limit.
-    if (
-        this.perCustomerUsageLimit !== null &&
-        (
-            !Number.isSafeInteger(this.perCustomerUsageLimit) ||
-            this.perCustomerUsageLimit < 1
-        )
-    ) {
-        this.invalidate(
-            "perCustomerUsageLimit",
-            "Per-customer usage limit must be a positive whole number or null."
-        );
-    }
 
     // Used and reserved count cannot exceed total usage limit.
-if (
-    Number.isSafeInteger(this.totalUsageLimit) &&
-    Number.isSafeInteger(this.usedCount) &&
-    Number.isSafeInteger(this.reservedCount) &&
-    this.usedCount + this.reservedCount > this.totalUsageLimit
-) {
-    this.invalidate(
-        "reservedCount",
-        "Used and reserved count cannot exceed the total usage limit."
-    );
-}
+    if (
+        Number.isSafeInteger(this.totalUsageLimit) &&
+        Number.isSafeInteger(this.usedCount) &&
+        Number.isSafeInteger(this.reservedCount) &&
+        this.usedCount + this.reservedCount > this.totalUsageLimit
+    ) {
+        this.invalidate(
+            "reservedCount",
+            "Used and reserved count cannot exceed the total usage limit."
+        );
+    }
 
 
     // Validate offer date range.
@@ -290,8 +236,6 @@ if (
         );
     }
 });
-
-
 
 
 // Indexes for finding applicable offers.

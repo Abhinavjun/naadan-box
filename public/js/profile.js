@@ -1,3 +1,4 @@
+
 console.log("PROFILE JS LOADED");
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -122,6 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ).padStart(2, "0");
 
         return `${year}-${month}-${day}`;
+
     }
 
 
@@ -164,6 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
         dobError.textContent = "";
 
         return true;
+
     }
 
 
@@ -316,10 +319,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 method: "POST",
 
-               headers: {
-    "Content-Type": "application/json",
-    "Accept": "application/json"
-},
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
 
                 body: JSON.stringify({
                     name,
@@ -334,19 +337,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const data = await response.json();
 
 
+            if (response.status === 403 && data.code === "USER_BLOCKED") {
 
+                const accountBlockedModal = document.getElementById("accountBlockedModal");
 
-if (response.status === 403 && data.code === "USER_BLOCKED") {
-    const accountBlockedModal = document.getElementById("accountBlockedModal");
+                if (accountBlockedModal) {
+                    accountBlockedModal.classList.add("show");
+                    accountBlockedModal.setAttribute("aria-hidden", "false");
+                    document.body.style.overflow = "hidden";
+                }
 
-    if (accountBlockedModal) {
-        accountBlockedModal.classList.add("show");
-        accountBlockedModal.setAttribute("aria-hidden", "false");
-        document.body.style.overflow = "hidden";
-    }
-
-    return;
-}
+                return;
+            }
 
 
             // =========================
@@ -496,51 +498,56 @@ if (response.status === 403 && data.code === "USER_BLOCKED") {
     // =========================
 
     nameInput?.addEventListener("input", () => {
-    const name = nameInput.value.trim();
 
-    if (!name) {
-        nameError.textContent = "Name is required.";
-        return;
-    }
+        const name = nameInput.value.trim();
 
-    if (!/^[A-Za-z ]+$/.test(name)) {
-        nameError.textContent = "Name must contain only letters and spaces.";
-        return;
-    }
+        if (!name) {
+            nameError.textContent = "Name is required.";
+            return;
+        }
 
-    if (name.length < 3 || name.length > 50) {
-        nameError.textContent = "Name must be between 3 and 50 characters.";
-        return;
-    }
+        if (!/^[A-Za-z ]+$/.test(name)) {
+            nameError.textContent = "Name must contain only letters and spaces.";
+            return;
+        }
 
-    nameError.textContent = "";
-});
+        if (name.length < 3 || name.length > 50) {
+            nameError.textContent = "Name must be between 3 and 50 characters.";
+            return;
+        }
+
+        nameError.textContent = "";
+
+    });
 
 
     // =========================
     // CLEAR PHONE ERROR
     // =========================
 
-   phoneInput?.addEventListener("input", () => {
-    const phone = phoneInput.value.trim();
+    phoneInput?.addEventListener("input", () => {
 
-    if (!phone) {
+        const phone = phoneInput.value.trim();
+
+        if (!phone) {
+            phoneError.textContent = "";
+            return;
+        }
+
+        if (!/^\d+$/.test(phone)) {
+            phoneError.textContent = "Phone number must contain only digits.";
+            return;
+        }
+
+        if (phone.length !== 10) {
+            phoneError.textContent = "Phone number must contain exactly 10 digits.";
+            return;
+        }
+
         phoneError.textContent = "";
-        return;
-    }
 
-    if (!/^\d+$/.test(phone)) {
-        phoneError.textContent = "Phone number must contain only digits.";
-        return;
-    }
+    });
 
-    if (phone.length !== 10) {
-        phoneError.textContent = "Phone number must contain exactly 10 digits.";
-        return;
-    }
-
-    phoneError.textContent = "";
-});
 
     // =========================
     // CLEAR GENDER ERROR
@@ -578,9 +585,17 @@ if (response.status === 403 && data.code === "USER_BLOCKED") {
 
 
     // =========================
-    // DEFAULT TAB
+    // INITIAL TAB
     // =========================
 
-    showSection("account");
+    // Read the active tab from the server-rendered sidebar.
+    const activeSidebarItem = document.querySelector(
+        ".sidebar-item.active[data-tab]"
+    );
+
+    const initialTab = activeSidebarItem?.dataset.tab || "account";
+
+    // Open the selected tab.
+    showSection(initialTab);
 
 });

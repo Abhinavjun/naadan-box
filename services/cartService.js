@@ -306,6 +306,39 @@ const availableStock = await getAvailableStock(   cartItem.variantId.toString(),
 
 
 
+const calculateCartTotals = (cartItems) => {
+    
+    const availableItems = cartItems.filter( item => item.isAvailable && Number.isSafeInteger(item.quantity) && item.quantity>0 && item.quantity <= item.availableStock);
+    
+    const subtotalPaise = availableItems.reduce((total,item) => total + item.originalItemTotalPaise, 0);
+    
+    const totalDiscountPaise = availableItems.reduce((total, item) => total + item.itemDiscountPaise,0);
+    
+      const totalPaise = subtotalPaise - totalDiscountPaise;
+      
+      
+      
+    if (
+        !Number.isSafeInteger(subtotalPaise) ||
+        !Number.isSafeInteger(totalDiscountPaise) ||
+        !Number.isSafeInteger(totalPaise)
+    ) {
+        throw new ValidationError({
+            cart: "Cart total exceeds the allowed price limit."
+        });
+    }
+      
+      
+      return {
+        subtotalPaise,
+        totalDiscountPaise,
+        totalPaise
+    };
+    
+    
+}
+
+
 const getCartItemsService = async (userId, expectedDeliveryDate = getLatestExpectedDeliveryDate()) => {
 
     //  FETCH CART ITEMS
@@ -361,8 +394,10 @@ for (const item of cartItems) {
 
 const cartItemsWithOffers =
     await calculateCartOffersService(updatedCartItems);
+    
+    const cartTotals = calculateCartTotals(cartItemsWithOffers);
 
-return cartItemsWithOffers;
+return {cartItems : cartItemsWithOffers , cartTotals};
 
 
 };
@@ -374,8 +409,7 @@ return cartItemsWithOffers;
 
 const validateCartForCheckoutService = async (userId , expectedDeliveryDate = getLatestExpectedDeliveryDate()) => {
     
-    const cartItems = await getCartItemsService(userId,expectedDeliveryDate);
-    
+const { cartItems, cartTotals } = await getCartItemsService(userId, expectedDeliveryDate);    
     
     if(!cartItems.length) {
         throw new ValidationError({cart : "Your cart is empty"});
@@ -421,7 +455,7 @@ const validateCartForCheckoutService = async (userId , expectedDeliveryDate = ge
     }
     
     
-    return cartItems;
+    return  {cartItems , cartTotals};
     
 }
 

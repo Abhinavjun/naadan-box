@@ -17,6 +17,7 @@ const cartRoutes = require("./routes/cartRoutes");
 const wishlistRoutes = require("./routes/wishlistRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const returnRoutes = require("./routes/returnRoutes");
+const walletRoutes = require("./routes/walletRoutes");
 
 const razorpayWebhookRoutes = require("./routes/razorpayWebhookRoutes");
 
@@ -207,6 +208,15 @@ app.use(
     "/api/cart",
     cartRoutes
 );
+
+
+// USER WALLET ROUTES
+
+app.use(
+    "/wallet",
+    walletRoutes
+);
+
 
 // USER WISHLIST ROUTES
 

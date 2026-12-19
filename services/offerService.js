@@ -134,7 +134,7 @@ const validateDiscount =  (discountType,discountValueInput) => {
     }
     
     
-    if(discountType === "PERCENTAGE" && discountValue > 100) {
+    if(discountType === "PERCENTAGE" && discountValue > 99) {
         
         throw new ValidationError ({discountValue :"Percentage discount cannot exceed 100%"})
         
@@ -288,6 +288,22 @@ const createOfferService = async(offerData) => {
         throw new ValidationError({offer : "Invalid offer Details"});
     }
     
+    
+    
+    
+     const allowedFields = [ "name", "offerType" , "productId", "categoryId" , "discountType" , "discountValue" , "startDate", "endDate", "totalUsageLimit" ,"isActive"];
+     
+     const receivedFields = Object.keys(offerData);
+     
+     for(const field of receivedFields) {
+        if(!allowedFields.includes(field)) {
+            throw  new ValidationError({[field] : "This field is not allowed"})
+        }
+     }
+    
+    
+    
+    
     const name = validateOfferName (offerData.name);
     
     
@@ -312,57 +328,36 @@ const { productId, categoryId } = validateOfferTarget(
     validateOfferDateRange(startDate, endDate);
     
     
-    const minimumPurchaseAmountInput = offerData.minimumPurchaseAmount === undefined ? 0 : offerData.minimumPurchaseAmount;
-    
-    const minimumPurchaseAmountString = String(minimumPurchaseAmountInput).trim();
-
-    
-
-    if (!/^\d+(\.\d{1,2})?$/.test(minimumPurchaseAmountString)) {
-    throw new ValidationError({
-        minimumPurchaseAmount: "Enter a valid minimum purchase amount with a maximum of 2 decimal places."
-    });
-}
-
-
-
+    let totalUsageLimit = null;
     
     
-    
-    const minimumPurchaseAmount = Number(minimumPurchaseAmountInput);
-    
-    if(!Number.isFinite (minimumPurchaseAmount) || minimumPurchaseAmount <0 || !Number.isSafeInteger(Math.round(minimumPurchaseAmount * 100))) {
+    if(offerData.totalUsageLimit !== undefined && offerData.totalUsageLimit !== null && offerData.totalUsageLimit !== "") {
         
-        throw new ValidationError({minimumPurchaseAmount : "Minimum purchase amount must be a valid non-negative amount."})
         
-    }
-    
-    
-    
-    const minimumPurchaseAmountPaise = Math.round(minimumPurchaseAmount * 100);
-    
-    const minimumQuantityInput  = offerData.minimumQuantity === undefined ?1 : offerData.minimumQuantity;
-    
-    
-      if (
-        (typeof minimumQuantityInput !== "number" &&
-            typeof minimumQuantityInput !== "string") ||
-        (typeof minimumQuantityInput === "string" &&
-            !/^[1-9]\d*$/.test(minimumQuantityInput.trim()))
+                const usageLimitInput = offerData.totalUsageLimit;
+                
+                
+             if (
+        (typeof usageLimitInput !== "number" &&
+            typeof usageLimitInput !== "string") ||
+        (typeof usageLimitInput === "string" &&
+            !/^[1-9]\d*$/.test(usageLimitInput.trim()))
     ) {
         throw new ValidationError({
-            minimumQuantity: "Minimum quantity must be a positive integer."
+            totalUsageLimit: "Usage limit must be a positive whole number."
         });
     }
     
     
-    const minimumQuantity = Number(minimumQuantityInput);
+    totalUsageLimit = Number(usageLimitInput);
     
-    if(!Number.isSafeInteger(minimumQuantity) || minimumQuantity <1) {
-        throw new ValidationError ({minimumQuantity : "Minimum quantity must be a positive integer."});
+    
+    if(!Number.isSafeInteger(totalUsageLimit) || totalUsageLimit <1) {
+        throw new ValidationError({totalUsageLimit : "Usage limit must be a positive whole number."})
     }
     
-    
+                
+    }
     
     
     
@@ -389,8 +384,8 @@ if (offerData.isActive !== undefined) {
     const offer = await Offer.create({name ,
         offerType,
         productId, categoryId ,
-        discountType , discountValue ,
-       minimumPurchaseAmount : minimumPurchaseAmountPaise,minimumQuantity,  startDate , endDate ,
+        discountType , discountValue , totalUsageLimit ,
+        startDate , endDate ,
         isActive
     });
     
@@ -412,18 +407,64 @@ const getOfferService = async(query) => {
     }
     
     
-    const page = query.page === undefined ? 1: Number(query.page);
-    const limit = query.limit === undefined ? 10 :Number(query.limit);
+    const allowedFields = ["page","limit", "search","offerType","isActive"];
     
-    if(!Number.isSafeInteger(page) || page <1) {
-        throw new ValidationError({page : "Page must be a valid positive integer."});
+    const receivedFields = Object.keys(query);
+    
+    for(const field of receivedFields) {
+        if(!allowedFields.includes(field)) {
+            throw new ValidationError({[field] : "This search parameter is not allowed."})
+        }
     }
     
-    if(!Number.isSafeInteger (limit) || limit <1 || limit > 50) {
-        throw new ValidationError({limit : "limit must be between 1 and 50."});
+    
+    // validate the page
+    let page = 1;
+    if(query.page !== undefined) {
+        if ((typeof query.page !== "string" && typeof query.page !=="number") || (typeof query.page === "string" &&  !/^[1-9]\d*$/.test(query.page))) {
+            throw new ValidationError({page :"Page must be a valid positive integer."});
+        }
+    
+    
+    page = Number(query.page);
+    
+    
+      if (!Number.isSafeInteger(page) || page < 1) {
+            throw new ValidationError({
+                page: "Page must be a valid positive integer."
+            });
+        }
+        
     }
     
     
+    // validate the limit
+    
+    let limit = 10;
+    
+    
+    if(query.limit !== undefined) {
+        if( (typeof query.limit !== "string" && typeof query.limit !== "number") || (typeof query.limit === "string" &&  !/^[1-9]\d*$/.test(query.limit) )) {
+            throw new ValidationError ({limit : "Limit must be a valid postive integer."});
+        }
+        
+        limit = Number(query.limit);
+        
+        
+         if (
+            !Number.isSafeInteger(limit) ||
+            limit < 1 ||
+            limit > 50
+        ) {
+            throw new ValidationError({
+                limit: "Limit must be between 1 and 50."
+            });
+        }
+        
+    }
+    
+    
+  
     const filter ={};
     if(query.search !== undefined) {
         
@@ -476,7 +517,17 @@ if(query.isActive !== undefined && query.isActive !== "") {
 }
 
 
+
+// cal the pagination
 const skip =  (page -1) * limit;
+
+if(!Number.isSafeInteger(skip)) {
+    throw new Error({page: "Requested page is too large"});
+    
+}
+
+
+
 
 const [offers , totalOffers] = await Promise.all([ 
     Offer.find(filter)
@@ -494,12 +545,9 @@ const [offers , totalOffers] = await Promise.all([
 
 const totalPages = Math.ceil(totalOffers / limit);
 
-return{offers , pagination : { totalOffers,currentPage : page,totalPages,limit}};
-
-
-
-    
-    
+return{offers , pagination : 
+    { totalOffers,currentPage : page,totalPages,limit}
+};  
 }
 
 const getOfferByIdService = async(offerId) => {
@@ -543,7 +591,8 @@ const updateOfferService = async(offerId, updateData) => {
         
     }
     
-    const allowedFields = ["name" , "offerType", "productId", "categoryId" ,"discountType", "discountValue" , "minimumPurchaseAmount", "minimumQuantity","startDate", "endDate" , "isActive"];
+    const allowedFields = ["name" , "offerType", "productId", "categoryId" ,"discountType", "discountValue" ,"startDate", "endDate" , "isActive", "totalUsageLimit"];
+    
     
     const receivedFields = Object.keys(updateData);
     
@@ -568,6 +617,51 @@ const updateOfferService = async(offerId, updateData) => {
     if(!offer) {
         throw new ValidationError({offerId : "offer not found."});
     }
+    
+    
+    
+    
+    let totalUsageLimit = offer.totalUsageLimit;
+    
+    if(updateData.totalUsageLimit !== undefined) {
+        
+        if(updateData.totalUsageLimit === null || updateData.totalUsageLimit === "") {
+            totalUsageLimit = null;
+        }
+         
+     else {
+        const usageLimitInput = updateData.totalUsageLimit;
+        
+        if(
+            (typeof usageLimitInput !== "number" && typeof usageLimitInput !== "string") || (typeof usageLimitInput === "string" &&  !/^[1-9]\d*$/.test(usageLimitInput.trim())) ) {
+                
+                throw new ValidationError({ totalUsageLimit : "Usage limit must be a positive whole number."})
+            
+            }
+            
+            totalUsageLimit = Number(usageLimitInput);
+            
+            if(!Number.isSafeInteger(totalUsageLimit) || totalUsageLimit <1) {
+                throw new ValidationError({totalUsageLimit : "Usage limit must be a postive whole number."})
+            }
+        
+    }
+    
+    const currentUsage = offer.usedCount  + offer.reservedCount;
+    
+     if(totalUsageLimit !== null && totalUsageLimit < currentUsage) {
+        
+        throw new ValidationError({totalUsageLimit : `Usage limit cannot be less than the ${currentUsage} already used or reserved.`});
+     }
+    }
+    
+    
+    
+    
+    
+    
+    
+    
     
     if(updateData.name !== undefined) {
         offer.name = validateOfferName(updateData.name);
@@ -657,59 +751,6 @@ const updateOfferService = async(offerId, updateData) => {
     
     
     
-    let minimumPurchaseAmountPaise = offer.minimumPurchaseAmount;
-    
-    if(updateData.minimumPurchaseAmount !== undefined) {
-        const minimumPurchaseAmountString = String(updateData.minimumPurchaseAmount).trim();
-        
-         if (!/^\d+(\.\d{1,2})?$/.test(minimumPurchaseAmountString)) {
-        throw new ValidationError({
-            minimumPurchaseAmount: "Enter a valid minimum purchase amount."
-        });
-    }
-
-    
-    const minimumPurchaseAmount = Number(minimumPurchaseAmountString);
-    
-    if(!Number.isFinite(minimumPurchaseAmount) || !Number.isSafeInteger(Math.round(minimumPurchaseAmount * 100))) {
-        throw new ValidationError({minimumPurchaseAmount  : "Enter a valid non-negative amount."})
-    }
-    
-    
-    minimumPurchaseAmountPaise = Math.round(minimumPurchaseAmount * 100);
-        
-        
-    }
-    
-    
-    
-    
-    
-    let minimumQuantity = offer.minimumQuantity;
-
-if (updateData.minimumQuantity !== undefined) {
-    const minimumQuantityString = String(updateData.minimumQuantity).trim();
-
-    if (!/^[1-9]\d*$/.test(minimumQuantityString)) {
-        throw new ValidationError({
-            minimumQuantity: "Minimum quantity must be a positive integer."
-        });
-    }
-
-    minimumQuantity = Number(minimumQuantityString);
-
-    if (!Number.isSafeInteger(minimumQuantity)) {
-        throw new ValidationError({
-            minimumQuantity: "Minimum quantity must be a valid positive integer."
-        });
-    }
-}
-    
-    
-    
-    
-    
-    
     
       // Apply updated values
     offer.offerType = offerType;
@@ -717,8 +758,7 @@ if (updateData.minimumQuantity !== undefined) {
     offer.categoryId = categoryId;
     offer.discountType = discountType;
     offer.discountValue = discountValue;
-    offer.minimumPurchaseAmount = minimumPurchaseAmountPaise;
-    offer.minimumQuantity = minimumQuantity;
+    offer.totalUsageLimit = totalUsageLimit;
     offer.startDate = startDate;
     offer.endDate = endDate;
     offer.isActive = isActive;
@@ -754,18 +794,34 @@ const changeOfferStatusService = async(offerId, isActive) => {
     }
     
     
-    if(isActive) {
-        await validateOfferTargetAvailability (offer.offerType ,offer.productId ?.toString(), offer.categoryId ?.toString());
+    
+    if(offer.isActive === isActive) {
+        return offer;
     }
     
     
+    if(isActive) {
+        const currentDate = new Date();
+        
+        if(currentDate <offer.startDate) {
+            
+            throw new ValidationError({isActive : "This offer cannot be activated before its startDate."});
+            
+        }     
+        
+        if(currentDate > offer.endDate) {
+            throw new ValidationError({isActive : "This offer has expired.Extend the end date before activating it"});
+        }
+        
+        await validateOfferTargetAvailability(offer.offerType , offer.productId?.toString(), offer.categoryId?.toString());
+        
+        
+    }
     
     offer.isActive = isActive;
-    
     await offer.save();
     
     return offer;
-            
         
 };
 

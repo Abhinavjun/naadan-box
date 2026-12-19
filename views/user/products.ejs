@@ -150,15 +150,29 @@
         .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-grow: 1; }
 
         .search-wrapper { position: relative; flex-grow: 1; max-width: 340px; }
-        .search-wrapper i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--brand-gold-soft); font-size: 14px; pointer-events: none; }
+        .search-wrapper > i {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: var(--brand-gold-soft); font-size: 14px; pointer-events: none;
+        }
         .category-input {
-            width: 100%; height: 40px; padding: 0 14px 0 38px;
+            width: 100%; height: 40px; padding: 0 36px 0 38px;
             border: 1px solid rgba(251, 247, 238, 0.22); border-radius: 10px; outline: none;
             background: rgba(255, 255, 255, 0.08); color: #ffffff; font-size: 12.5px; font-weight: 500;
             transition: all 0.2s ease;
         }
         .category-input:focus { border-color: var(--brand-gold-soft); background: rgba(255, 255, 255, 0.14); }
         .category-input::placeholder { color: rgba(251, 247, 238, 0.6); }
+        .category-input::-webkit-search-cancel-button { display: none; }
+
+        .search-clear-btn {
+            position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+            width: 24px; height: 24px; border: none; border-radius: 50%;
+            background: transparent; color: rgba(251, 247, 238, 0.65);
+            display: none; align-items: center; justify-content: center;
+            cursor: pointer; transition: color 0.2s ease;
+        }
+        .search-clear-btn.visible { display: flex; }
+        .search-clear-btn:hover { color: var(--brand-gold-soft); }
 
         /* Custom UI Dropdown Button */
         .custom-dropdown-btn {
@@ -172,7 +186,8 @@
         .custom-dropdown-btn[aria-expanded="true"] {
             border-color: var(--brand-gold-soft); background: rgba(255, 255, 255, 0.14);
         }
-        .custom-dropdown-btn:disabled { opacity: 0.7; cursor: default; }
+        .custom-dropdown-btn:disabled { opacity: 0.78; cursor: default; }
+        .custom-dropdown-btn:disabled i { display: none; }
         .custom-dropdown-btn i { color: var(--brand-gold-soft); font-size: 12px; transition: transform 0.2s; }
         .custom-dropdown-btn[aria-expanded="true"] i { transform: rotate(180deg); }
 
@@ -215,12 +230,21 @@
             box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
             padding: 16px; background: var(--warm-white); min-width: 270px; margin-top: 8px !important;
         }
-        .price-dropdown-content label { font-size: 10px; font-weight: 800; color: var(--muted-text); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display: block; }
+        .price-dropdown-content label {
+            font-size: 10px; font-weight: 800; color: var(--muted-text);
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display: block;
+        }
         .price-inputs { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
         .price-inputs input {
             padding: 0 10px; text-align: center;
             background: var(--background-cream); color: var(--primary-text-dark);
             border: 1px solid var(--border-divider-neutral);
+        }
+        .price-inputs input:focus {
+            background: #ffffff;
+            color: var(--primary-text-dark);
+            border-color: var(--brand-gold);
+            box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
         }
         .price-inputs input::placeholder { color: #8F938C; }
 
@@ -234,13 +258,16 @@
         .cancel-button {
             height: 38px; padding: 0 20px; border-radius: 8px; font-size: 11px; font-weight: 800;
             text-transform: uppercase; letter-spacing: 0.8px;
-            border: 1px solid #DCD6CA; background: transparent; color: var(--primary-text-dark); transition: 0.2s; width: 100%; margin-top: 8px;
+            border: 1px solid #DCD6CA; background: transparent; color: var(--primary-text-dark);
+            transition: 0.2s; width: 100%; margin-top: 8px;
         }
         .cancel-button:hover { border-color: var(--brand-primary-green); color: var(--brand-primary-green); }
 
         .reset-link {
-            color: rgba(251, 247, 238, 0.78); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
-            display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; cursor: pointer; border: none; background: transparent;
+            color: rgba(251, 247, 238, 0.78); font-size: 11px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            display: inline-flex; align-items: center; gap: 5px;
+            transition: 0.2s; cursor: pointer; border: none; background: transparent;
         }
         .reset-link:hover { color: var(--brand-gold-soft); }
 
@@ -249,36 +276,32 @@
         .product-col:nth-child(even) .product-card { transform: rotate(1.2deg); }
 
         .product-card {
-            display: flex; flex-direction: column; height: 100%; text-decoration: none;
+            display: flex; flex-direction: column; height: 100%;
             position: relative; overflow: hidden; background: var(--warm-white);
             border: 2px solid rgba(229, 193, 88, 0.45); border-radius: 20px;
             box-shadow: 0 22px 50px rgba(0, 0, 0, 0.26);
             transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease, border-color 0.3s ease;
         }
-        .product-card:hover {
+        .product-card:hover,
+        .product-card.offer-open {
             transform: rotate(0deg) translateY(-10px) scale(1.03) !important;
             border-color: var(--brand-gold-soft);
             box-shadow: 0 30px 65px rgba(0, 0, 0, 0.38);
-            z-index: 5;
+            z-index: 10;
         }
 
+        .product-img-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
         .product-img-wrapper {
-            position: relative; width: 100%; padding-top: 95%;
+            position: relative; width: 100%; padding-top: 92%;
             background-color: var(--card-background); overflow: hidden;
         }
         .product-img-wrapper img {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             object-fit: cover; transition: transform 0.6s ease;
-        }
-
-        .product-card-link {
-            display: flex;
-            flex-direction: column;
-            flex: 1;
-            height: 100%;
-            min-width: 0;
-            text-decoration: none;
-            color: inherit;
         }
 
         .wishlist-btn {
@@ -320,7 +343,19 @@
             letter-spacing: 1px; text-transform: uppercase;
         }
 
-        .product-info { padding: 16px 18px 18px; display: flex; flex-direction: column; flex-grow: 1; }
+        .product-info {
+            padding: 15px 17px 17px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-width: 0;
+        }
+
+        .product-head-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
 
         .product-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .product-category-text { color: var(--brand-gold); font-size: 9.5px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
@@ -331,7 +366,7 @@
         .diet-non-veg .diet-dot { background: var(--danger-validation-red); box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2); }
 
         .product-title {
-            color: var(--brand-primary-green); font-size: 17px; font-weight: 900;
+            color: var(--brand-primary-green); font-size: 16.5px; font-weight: 900;
             letter-spacing: -0.3px; margin-bottom: 6px; line-height: 1.25; transition: color 0.2s ease;
             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
@@ -340,125 +375,270 @@
         .product-rating { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; color: var(--brand-gold); font-size: 11px; }
         .product-rating span { color: var(--muted-text); font-size: 10.5px; margin-left: 2px; font-weight: 700; }
 
-        /* --- D2C NAADAN BOX OFFER CARDS (MATCHES BRAND PALETTE) --- */
-        .product-offers-container {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+        /* --- COMPACT D2C PROMO TICKET STRIP & FLOATING POPOVER --- */
+        .card-offer-wrap {
+            position: relative;
             margin: 0 0 12px;
         }
 
-        .product-offer-item {
-            overflow: hidden;
-            border: 1.5px solid rgba(229, 193, 88, 0.65);
-            border-radius: 12px;
-            background: var(--card-background);
-            box-shadow: 0 4px 12px rgba(27, 77, 46, 0.06);
-        }
-
-        .product-offer-heading {
+        .offer-strip-toggle {
+            width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 6px;
-            padding: 6px 10px;
-            background: var(--brand-primary-green);
+            padding: 6px 9px;
+            border: 1.5px solid rgba(184, 134, 11, 0.35);
+            border-left: 3px solid var(--brand-gold);
+            border-radius: 9px;
+            background: var(--card-background);
+            color: var(--brand-primary-green);
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease;
+        }
+        .offer-strip-toggle:hover,
+        .offer-strip-toggle[aria-expanded="true"] {
+            background: #F4EEDB;
+            border-color: var(--brand-gold);
         }
 
-        .product-offer-type {
-            display: inline-flex;
+        .offer-strip-left {
+            display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .offer-strip-icon {
+            color: var(--brand-primary-green);
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .offer-strip-chip {
+            padding: 2px 7px;
+            border-radius: 99px;
+            background: var(--brand-primary-green);
             color: var(--brand-gold-soft);
             font-size: 8.5px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .offer-strip-name {
+            color: var(--brand-primary-green);
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .offer-strip-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 2px 6px;
+            border-radius: 99px;
+            background: var(--warm-white);
+            border: 1px solid var(--border-divider-neutral);
+            color: #7A5800;
+            font-size: 8.5px;
+            font-weight: 800;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .offer-strip-more i {
+            font-size: 8px;
+            transition: transform 0.2s ease;
+        }
+        .offer-strip-toggle[aria-expanded="true"] .offer-strip-more i {
+            transform: rotate(180deg);
+        }
+
+        /* Upward Floating Popover (Stays inside card bounds — zero row shift) */
+        .offer-mini-popover {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 7px);
+            left: 0;
+            right: 0;
+            z-index: 15;
+            background: var(--warm-white);
+            border: 1.5px solid rgba(229, 193, 88, 0.7);
+            border-radius: 12px;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.26);
+            overflow: hidden;
+        }
+        .offer-mini-popover.open {
+            display: block;
+            animation: miniPopoverIn 0.16s ease-out;
+        }
+        @keyframes miniPopoverIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .offer-popover-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 10px;
+            background: var(--brand-primary-green);
+            color: var(--brand-gold-soft);
+            font-size: 9px;
             font-weight: 900;
             letter-spacing: 1px;
             text-transform: uppercase;
         }
+        .offer-popover-close {
+            border: none;
+            background: transparent;
+            color: rgba(251, 247, 238, 0.75);
+            font-size: 12px;
+            line-height: 1;
+            padding: 0 2px;
+            cursor: pointer;
+        }
+        .offer-popover-close:hover { color: #ffffff; }
 
-        .product-offer-discount {
-            padding: 2px 8px;
+        .offer-popover-list {
+            max-height: 155px;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .offer-popover-list::-webkit-scrollbar { width: 4px; }
+        .offer-popover-list::-webkit-scrollbar-thumb { background: var(--border-divider-neutral); border-radius: 4px; }
+
+        .offer-popover-item {
+            padding: 7px 8px;
+            background: var(--card-background);
+            border: 1px solid var(--border-divider-neutral);
+            border-left: 3px solid var(--brand-gold);
+            border-radius: 8px;
+        }
+        .offer-popover-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .offer-popover-type {
+            color: var(--muted-text);
+            font-size: 8px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .offer-popover-discount {
+            padding: 1px 6px;
             border-radius: 99px;
-            background: var(--brand-gold-soft);
-            color: var(--brand-hover-green);
-            font-size: 9.5px;
+            background: var(--brand-primary-green);
+            color: var(--brand-gold-soft);
+            font-size: 8.5px;
             font-weight: 900;
-            letter-spacing: 0.4px;
             white-space: nowrap;
         }
-
-        .product-offer-body {
-            padding: 8px 10px 9px;
-        }
-
-        .product-offer-name {
+        .offer-popover-name {
+            margin-top: 2px;
             color: var(--brand-primary-green);
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 800;
-            line-height: 1.3;
+            line-height: 1.25;
             overflow-wrap: anywhere;
         }
-
-        .product-offer-conditions {
+        .offer-popover-conds {
             display: flex;
             flex-wrap: wrap;
             gap: 4px;
-            margin-top: 6px;
+            margin-top: 4px;
         }
-
-        .offer-condition-pill {
+        .offer-cond-pill {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            padding: 2px 8px;
+            gap: 3px;
+            padding: 1px 6px;
             border-radius: 99px;
             background: var(--warm-white);
             border: 1px solid var(--border-divider-neutral);
             color: var(--primary-text-dark);
-            font-size: 8.5px;
-            font-weight: 800;
-        }
-
-        .offer-condition-pill i {
-            color: var(--brand-gold);
-            font-size: 9px;
-        }
-
-        .product-offer-note {
-            display: flex;
-            align-items: flex-start;
-            gap: 5px;
-            padding: 6px 8px;
-            border-radius: 8px;
-            background: rgba(27, 77, 46, 0.05);
-            border: 1px dashed rgba(27, 77, 46, 0.22);
-            color: var(--brand-primary-green);
-            font-size: 9px;
+            font-size: 8px;
             font-weight: 700;
+        }
+        .offer-cond-pill i { color: var(--brand-gold); }
+
+        .offer-popover-note {
+            padding: 6px 9px;
+            border-top: 1px dashed var(--border-divider-neutral);
+            background: var(--background-cream);
+            color: var(--muted-text);
+            font-size: 8.5px;
+            font-weight: 600;
             line-height: 1.35;
         }
 
-        .product-offer-note i {
-            color: var(--brand-gold);
-            flex-shrink: 0;
-            margin-top: 1px;
+        /* --- FOOTER PRICE ROW (BRAND MATCHED) --- */
+        .product-footer-link {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-divider-neutral);
+            text-decoration: none;
+            color: inherit;
         }
 
-        .product-footer { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 12px; border-top: 1px dashed var(--border-divider-neutral); }
-
-        .price-label { color: var(--muted-text); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 2px; }
-        .product-price { color: var(--brand-primary-green); font-size: 20px; font-weight: 900; line-height: 1; letter-spacing: -0.4px; }
+        .price-label {
+            color: var(--muted-text); font-size: 9px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 4px;
+        }
+        .product-price { color: var(--brand-primary-green); font-size: 19.5px; font-weight: 900; line-height: 1; letter-spacing: -0.4px; }
         .product-price.sold-out { color: var(--muted-text); font-size: 15px; }
+        .product-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+        .product-price-original { color: var(--muted-text); font-size: 11.5px; font-weight: 600; text-decoration: line-through; }
+        .product-discount-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.28);
+            border: 1px solid rgba(184, 134, 11, 0.45);
+            color: #7A5800;
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
 
         .card-action-btn {
-            width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+            width: 32px; height: 32px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
             background: var(--brand-primary-green); color: #fff; border-radius: 50%;
             font-size: 14px; transition: all 0.25s ease;
         }
         .product-card:hover .card-action-btn { background: var(--brand-gold); transform: translateX(3px); }
 
-        /* --- LOADING, EMPTY & PAGINATION --- */
+        /* --- LOADING, EMPTY, ERROR & PAGINATION --- */
         .status-container { padding: 4.5rem 2rem; text-align: center; color: var(--background-cream); }
+        .btn-status-action {
+            display: inline-flex; align-items: center; gap: 7px;
+            margin-top: 14px; padding: 9px 20px; border-radius: 10px;
+            background: var(--background-cream); color: var(--brand-primary-green);
+            border: none; font-size: 11px; font-weight: 900;
+            letter-spacing: 0.8px; text-transform: uppercase;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .btn-status-action:hover { background: #ffffff; transform: translateY(-2px); }
+
         .pagination .page-link {
             border: 1px solid rgba(229, 193, 88, 0.35);
             background: rgba(19, 56, 33, 0.72);
@@ -657,7 +837,10 @@
                     <!-- Search -->
                     <div class="search-wrapper">
                         <i class="bi bi-search"></i>
-                        <input type="search" id="searchInput" class="category-input" placeholder="Search our collection..." maxlength="100">
+                        <input type="search" id="searchInput" class="category-input" placeholder="Search our collection..." maxlength="100" autocomplete="off">
+                        <button type="button" id="clearSearchBtn" class="search-clear-btn" aria-label="Clear search">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
                     </div>
 
                     <!-- UI Custom Category Dropdown -->
@@ -676,12 +859,12 @@
 
                     <!-- UI Custom Price Dropdown -->
                     <div class="dropdown" data-bs-auto-close="outside">
-                        <button class="custom-dropdown-btn" type="button" data-bs-toggle="dropdown" style="min-width: 155px;">
-                            <span>Price Range</span>
+                        <button class="custom-dropdown-btn" type="button" data-bs-toggle="dropdown" id="btnPriceDropdown" style="min-width: 150px;">
+                            <span id="lblPrice">Price Range</span>
                             <i class="bi bi-chevron-down"></i>
                         </button>
                         <div class="dropdown-menu price-dropdown-content">
-                            <label>Set your budget (₹)</label>
+                            <label for="minPrice">Set your budget (₹)</label>
                             <div class="price-inputs">
                                 <input type="number" id="minPrice" class="category-input" min="0" placeholder="Min">
                                 <span style="color:var(--muted-text);">-</span>
@@ -760,12 +943,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const fixedCategoryId = <%- JSON.stringify(categoryId || "") %>;
+        const fixedCategoryId = <%- JSON.stringify(categoryId || "").replace(/</g, "\\u003c") %>;
 
         // Elements
         const searchInput = document.getElementById("searchInput");
+        const clearSearchBtn = document.getElementById("clearSearchBtn");
         const minPriceInput = document.getElementById("minPrice");
         const maxPriceInput = document.getElementById("maxPrice");
+        const lblPrice = document.getElementById("lblPrice");
         const productsContainer = document.getElementById("productsContainer");
         const pagination = document.getElementById("pagination");
         const resultCount = document.getElementById("resultCount");
@@ -780,7 +965,7 @@
         let activeSort = "newest";
         let wishlistProductIds = new Set();
 
-        // Top-Center Emerald-Glass Notification (Success & Error — Zero Browser Alerts)
+        // Top-Center Emerald-Glass Notification (Zero Browser Alerts)
         const showNotice = (message, isError = false, title = "") => {
             if (!noticeStack) return;
 
@@ -879,19 +1064,51 @@
             }
         });
 
+        /* --- Helper: Close All Card Offer Popovers --- */
+        const closeAllOfferPopovers = (exceptWrap = null) => {
+            productsContainer.querySelectorAll(".card-offer-wrap").forEach((wrap) => {
+                if (wrap === exceptWrap) return;
+                wrap.querySelector(".offer-mini-popover")?.classList.remove("open");
+                wrap.querySelector(".offer-strip-toggle")?.setAttribute("aria-expanded", "false");
+                wrap.closest(".product-card")?.classList.remove("offer-open");
+            });
+        };
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".card-offer-wrap")) {
+                closeAllOfferPopovers();
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeAllOfferPopovers();
+        });
+
         /* --- UI Custom Dropdown Logic --- */
+        const syncSearchClearBtn = () => {
+            clearSearchBtn?.classList.toggle("visible", Boolean(searchInput.value.trim()));
+        };
+
+        const updatePriceLabel = () => {
+            const min = minPriceInput.value.trim();
+            const max = maxPriceInput.value.trim();
+            if (min && max) lblPrice.textContent = `₹${min} – ₹${max}`;
+            else if (min) lblPrice.textContent = `From ₹${min}`;
+            else if (max) lblPrice.textContent = `Up to ₹${max}`;
+            else lblPrice.textContent = "Price Range";
+        };
 
         // Category Selection
-        document.querySelectorAll('#menuCategory .dropdown-item').forEach(item => {
-            item.addEventListener('click', (e) => {
+        document.querySelectorAll("#menuCategory .dropdown-item").forEach(item => {
+            item.addEventListener("click", (e) => {
                 e.preventDefault();
                 if (fixedCategoryId) return;
-                document.querySelectorAll('#menuCategory .dropdown-item').forEach(i => i.classList.remove('active'));
-                item.classList.add('active');
-                activeCategory = item.getAttribute('data-value');
+                document.querySelectorAll("#menuCategory .dropdown-item").forEach(i => i.classList.remove("active"));
+                item.classList.add("active");
+                activeCategory = item.getAttribute("data-value");
                 const categoryName = item.textContent;
 
-                document.getElementById('lblCategory').textContent = categoryName;
+                document.getElementById("lblCategory").textContent = categoryName;
                 breadcrumbCategory.textContent = categoryName === "All Categories" ? "All Products" : categoryName;
                 pageMainHeading.textContent = categoryName === "All Categories" ? "Discover Our Flavors" : categoryName;
 
@@ -901,21 +1118,21 @@
         });
 
         // Sort Selection
-        document.querySelectorAll('#menuSort .dropdown-item').forEach(item => {
-            item.addEventListener('click', (e) => {
+        document.querySelectorAll("#menuSort .dropdown-item").forEach(item => {
+            item.addEventListener("click", (e) => {
                 e.preventDefault();
-                document.querySelectorAll('#menuSort .dropdown-item').forEach(i => i.classList.remove('active'));
-                item.classList.add('active');
-                activeSort = item.getAttribute('data-value');
-                document.getElementById('lblSort').textContent = item.textContent;
+                document.querySelectorAll("#menuSort .dropdown-item").forEach(i => i.classList.remove("active"));
+                item.classList.add("active");
+                activeSort = item.getAttribute("data-value");
+                document.getElementById("lblSort").textContent = item.textContent;
                 currentPage = 1;
                 loadProducts();
             });
         });
 
         const applyPriceFilters = () => {
-            const min = minPriceInput.value;
-            const max = maxPriceInput.value;
+            const min = minPriceInput.value.trim();
+            const max = maxPriceInput.value.trim();
             if ((min && Number(min) < 0) || (max && Number(max) < 0)) {
                 showNotice("Prices cannot be negative.", true, "Invalid Range");
                 return;
@@ -925,14 +1142,15 @@
                 return;
             }
 
-            const dropdown = bootstrap.Dropdown.getInstance(document.querySelector('.price-dropdown-content').previousElementSibling);
+            updatePriceLabel();
+            const dropdown = bootstrap.Dropdown.getInstance(document.getElementById("btnPriceDropdown"));
             if (dropdown) dropdown.hide();
             currentPage = 1;
             loadProducts();
         };
 
-        document.getElementById('applyPriceBtn').addEventListener('click', applyPriceFilters);
-        document.getElementById('clearPriceBtn').addEventListener('click', () => {
+        document.getElementById("applyPriceBtn").addEventListener("click", applyPriceFilters);
+        document.getElementById("clearPriceBtn").addEventListener("click", () => {
             minPriceInput.value = "";
             maxPriceInput.value = "";
             applyPriceFilters();
@@ -940,131 +1158,154 @@
 
         let searchTimeout = null;
         searchInput.addEventListener("input", () => {
+            syncSearchClearBtn();
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(() => { currentPage = 1; loadProducts(); }, 400);
         });
 
-        document.getElementById("clearAllFilters").addEventListener("click", () => {
+        clearSearchBtn?.addEventListener("click", () => {
+            clearTimeout(searchTimeout);
             searchInput.value = "";
+            syncSearchClearBtn();
+            currentPage = 1;
+            loadProducts();
+            searchInput.focus();
+        });
+
+        const resetAllFilters = () => {
+            clearTimeout(searchTimeout);
+            searchInput.value = "";
+            syncSearchClearBtn();
             minPriceInput.value = "";
             maxPriceInput.value = "";
+            updatePriceLabel();
 
             activeSort = "newest";
-            document.getElementById('lblSort').textContent = "Sort: Recently Added";
-            document.querySelectorAll('#menuSort .dropdown-item').forEach(i => i.classList.remove('active'));
-            document.querySelector('#menuSort .dropdown-item[data-value="newest"]').classList.add('active');
+            document.getElementById("lblSort").textContent = "Sort: Recently Added";
+            document.querySelectorAll("#menuSort .dropdown-item").forEach(i => i.classList.remove("active"));
+            document.querySelector('#menuSort .dropdown-item[data-value="newest"]')?.classList.add("active");
 
             if (!fixedCategoryId) {
                 activeCategory = "";
-                document.getElementById('lblCategory').textContent = "All Categories";
+                document.getElementById("lblCategory").textContent = "All Categories";
                 breadcrumbCategory.textContent = "All Products";
                 pageMainHeading.textContent = "Discover Our Flavors";
-                document.querySelectorAll('#menuCategory .dropdown-item').forEach(i => i.classList.remove('active'));
-                document.querySelector('#menuCategory .dropdown-item[data-value=""]').classList.add('active');
+                document.querySelectorAll("#menuCategory .dropdown-item").forEach(i => i.classList.remove("active"));
+                document.querySelector('#menuCategory .dropdown-item[data-value=""]')?.classList.add("active");
             }
 
             currentPage = 1;
             loadProducts();
+        };
+
+        document.getElementById("clearAllFilters").addEventListener("click", resetAllFilters);
+
+        /* --- Rendering Helpers --- */
+        const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+
+        const formatCurrency = (amount) => Number(amount).toLocaleString("en-IN", {
+            style: "currency",
+            currency: "INR"
         });
 
-        /* --- Rendering Logic --- */
-        const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-
-        // Build D2C offer cards for the product listing card.
-        // Promotional terms are shown here; actual eligibility is calculated in the cart.
-        const createProductOffersHtml = (offers) => {
-            if (!Array.isArray(offers) || offers.length === 0) {
-                return "";
+        const formatOfferDiscount = (offer) => {
+            if (offer.discountType === "PERCENTAGE") {
+                const percentage = Number(offer.discountValue);
+                return Number.isFinite(percentage) && percentage > 0 ? `${percentage}% OFF` : "";
             }
+            if (offer.discountType === "FIXED") {
+                const discountInPaise = Number(offer.discountValue);
+                return Number.isFinite(discountInPaise) && discountInPaise > 0
+                    ? `${formatCurrency(discountInPaise / 100)} OFF`
+                    : "";
+            }
+            return "";
+        };
 
-            const offerCards = offers.map(offer => {
-                const offerType = offer.offerType === "PRODUCT"
+        // Compact single-line promo strip + floating popover (avoids duplicating footer discount & keeps rows aligned)
+        const createProductOffersHtml = (product, hasFooterDiscount) => {
+            if (product.stockStatus === "Sold Out") return "";
+
+            const rawOffers = Array.isArray(product.offers) ? product.offers : [];
+            const validOffers = rawOffers.filter(offer => offer && formatOfferDiscount(offer));
+
+            if (validOffers.length === 0) return "";
+
+            const appliedId = product.appliedOffer?._id ? String(product.appliedOffer._id) : "";
+            const featuredOffer = (appliedId && validOffers.find(o => String(o._id || "") === appliedId)) || validOffers[0];
+            const extraCount = validOffers.length - 1;
+            const featuredDiscount = formatOfferDiscount(featuredOffer);
+            const featuredTitle = featuredOffer.name || (featuredOffer.offerType === "PRODUCT" ? "Product Offer" : "Category Offer");
+            const moreLabel = extraCount > 0 ? `+${extraCount}` : "Terms";
+
+            const popoverItems = validOffers.map(offer => {
+                const typeLabel = offer.offerType === "PRODUCT"
                     ? "Product Offer"
                     : offer.offerType === "CATEGORY"
                         ? "Category Offer"
-                        : "Special Offer";
+                        : "Offer";
 
-                let discountText = "";
+                const discountText = formatOfferDiscount(offer);
+                const conds = [];
+                const minPurchasePaise = Number(offer.minimumPurchaseAmount);
+                const minQty = Number(offer.minimumQuantity);
 
-                if (offer.discountType === "PERCENTAGE") {
-                    const percentage = Number(offer.discountValue);
-                    if (Number.isFinite(percentage) && percentage > 0) {
-                        discountText = `${percentage}% OFF`;
-                    }
-                } else if (offer.discountType === "FIXED") {
-                    const discountInPaise = Number(offer.discountValue);
-                    if (Number.isFinite(discountInPaise) && discountInPaise > 0) {
-                        discountText = `${(discountInPaise / 100).toLocaleString("en-IN", {
-                            style: "currency",
-                            currency: "INR"
-                        })} OFF`;
-                    }
+                if (Number.isFinite(minPurchasePaise) && minPurchasePaise > 0) {
+                    conds.push({ icon: "bi-bag-check", label: `Min. ${formatCurrency(minPurchasePaise / 100)}` });
                 }
-
-                if (!discountText) return "";
-
-                const conditions = [];
-                const minimumPurchaseAmount = Number(offer.minimumPurchaseAmount);
-                const minimumQuantity = Number(offer.minimumQuantity);
-
-                if (Number.isFinite(minimumPurchaseAmount) && minimumPurchaseAmount > 0) {
-                    const formattedAmount = (minimumPurchaseAmount / 100).toLocaleString("en-IN", {
-                        style: "currency",
-                        currency: "INR"
-                    });
-                    conditions.push({
-                        icon: "bi-bag-check",
-                        label: `Min. ${formattedAmount}`
-                    });
-                }
-
-                if (Number.isFinite(minimumQuantity) && minimumQuantity > 1) {
-                    conditions.push({
-                        icon: "bi-box-seam",
-                        label: `Min. ${minimumQuantity} units`
-                    });
+                if (Number.isFinite(minQty) && minQty > 1) {
+                    conds.push({ icon: "bi-box-seam", label: `Min. ${minQty} units` });
                 }
 
                 return `
-                    <div class="product-offer-item">
-                        <div class="product-offer-heading">
-                            <span class="product-offer-type">
-                                <i class="bi bi-tag-fill"></i>
-                                ${escapeHtml(offerType)}
-                            </span>
-                            <span class="product-offer-discount">${escapeHtml(discountText)}</span>
+                    <div class="offer-popover-item">
+                        <div class="offer-popover-row">
+                            <span class="offer-popover-type">${escapeHtml(typeLabel)}</span>
+                            <span class="offer-popover-discount">${escapeHtml(discountText)}</span>
                         </div>
-
-                        ${(offer.name || conditions.length > 0) ? `
-                            <div class="product-offer-body">
-                                ${offer.name ? `
-                                    <div class="product-offer-name">${escapeHtml(offer.name)}</div>
-                                ` : ""}
-
-                                ${conditions.length > 0 ? `
-                                    <div class="product-offer-conditions">
-                                        ${conditions.map(condition => `
-                                            <span class="offer-condition-pill">
-                                                <i class="bi ${condition.icon}"></i>
-                                                ${escapeHtml(condition.label)}
-                                            </span>
-                                        `).join("")}
-                                    </div>
-                                ` : ""}
+                        ${offer.name ? `<div class="offer-popover-name">${escapeHtml(offer.name)}</div>` : ""}
+                        ${conds.length > 0 ? `
+                            <div class="offer-popover-conds">
+                                ${conds.map(c => `<span class="offer-cond-pill"><i class="bi ${c.icon}"></i>${escapeHtml(c.label)}</span>`).join("")}
                             </div>
                         ` : ""}
                     </div>
                 `;
-            }).filter(Boolean).join("");
-
-            if (!offerCards) return "";
+            }).join("");
 
             return `
-                <div class="product-offers-container">
-                    ${offerCards}
-                    <div class="product-offer-note">
-                        <i class="bi bi-info-circle-fill"></i>
-                        <span>Offers cannot be combined. Eligibility is checked in your cart.</span>
+                <div class="card-offer-wrap">
+                    <button
+                        type="button"
+                        class="offer-strip-toggle"
+                        aria-expanded="false"
+                        aria-label="View available offers for ${escapeHtml(product.name)}"
+                    >
+                        <span class="offer-strip-left">
+                            ${hasFooterDiscount
+                                ? `<i class="bi bi-patch-check-fill offer-strip-icon"></i>`
+                                : `<span class="offer-strip-chip">${escapeHtml(featuredDiscount)}</span>`
+                            }
+                            <span class="offer-strip-name">${escapeHtml(featuredTitle)}</span>
+                        </span>
+                        <span class="offer-strip-more">${escapeHtml(moreLabel)} <i class="bi bi-chevron-up"></i></span>
+                    </button>
+
+                    <div class="offer-mini-popover" role="region" aria-label="Offer details">
+                        <div class="offer-popover-head">
+                            <span><i class="bi bi-tag-fill me-1"></i> ${validOffers.length} ${validOffers.length === 1 ? "Offer" : "Offers"}</span>
+                            <button type="button" class="offer-popover-close" aria-label="Close offers">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <div class="offer-popover-list">
+                            ${popoverItems}
+                        </div>
+                        <div class="offer-popover-note">
+                            Best eligible offer auto-applies in cart. Offers don't combine.
+                        </div>
                     </div>
                 </div>
             `;
@@ -1104,12 +1345,19 @@
         };
 
         const showEmpty = () => {
+            const hasFilters = Boolean(
+                searchInput.value.trim() ||
+                minPriceInput.value.trim() ||
+                maxPriceInput.value.trim() ||
+                (!fixedCategoryId && activeCategory)
+            );
             productsContainer.innerHTML = `
                 <div class="col-12">
                     <div class="status-container">
                         <i class="bi bi-basket" style="font-size: 3rem; color: var(--brand-gold-soft);"></i>
                         <h5 class="mt-3" style="color: #ffffff; font-weight:800;">No products found</h5>
-                        <p style="color: rgba(251, 247, 238, 0.72); font-size:13px;">Try adjusting your search or filters.</p>
+                        <p style="color: rgba(251, 247, 238, 0.72); font-size:13px; margin-bottom:0;">Try adjusting your search or filters.</p>
+                        ${hasFilters ? `<button type="button" class="btn-status-action empty-reset-btn"><i class="bi bi-arrow-clockwise"></i> Clear Filters</button>` : ""}
                     </div>
                 </div>`;
             pagination.innerHTML = "";
@@ -1142,6 +1390,7 @@
 
         const createProductCard = (product) => {
             const imageUrl = getProductImage(product);
+            const productUrl = `/product/${encodeURIComponent(product._id)}`;
             const categoryName = product.categoryId?.name || "";
             const isWishlisted = wishlistProductIds.has(String(product._id));
 
@@ -1152,16 +1401,47 @@
                 ? `<div class="diet-indicator diet-non-veg"><div class="diet-dot"></div> Non-Veg</div>`
                 : `<div class="diet-indicator diet-veg"><div class="diet-dot"></div> Veg</div>`;
 
-            let priceHtml = '';
-            let stockBadge = '';
+            let priceHtml = "";
+            let stockBadge = "";
+            let hasDiscount = false;
 
             if (product.stockStatus === "Sold Out") {
                 priceHtml = `<div class="product-price sold-out">Sold Out</div>`;
                 stockBadge = `<div class="sold-out-overlay">Sold Out</div>`;
-            } else if (product.minPrice != null) {
-                const formattedMin = Number(product.minPrice).toLocaleString("en-IN", { style: "currency", currency: "INR" });
-                const label = product.maxPrice != null && Number(product.minPrice) !== Number(product.maxPrice) ? "Starts at" : "Price";
-                priceHtml = `<span class="price-label">${label}</span><div class="product-price">${formattedMin}</div>`;
+            } else if (product.startingPrice != null) {
+                const formattedStartingPrice = formatCurrency(product.startingPrice);
+
+                const label = product.maxPrice != null &&
+                    product.minPrice != null &&
+                    Number(product.minPrice) !== Number(product.maxPrice)
+                    ? "Starts at"
+                    : "Price";
+
+                hasDiscount = product.appliedOffer != null &&
+                    Number(product.discountAmount) > 0 &&
+                    Number(product.originalStartingPrice) > Number(product.startingPrice);
+
+                if (hasDiscount) {
+                    const formattedOriginalPrice = formatCurrency(product.originalStartingPrice);
+                    const discountPercentage = Number(product.discountPercentage);
+                    const discountBadgeText = Number.isFinite(discountPercentage) && discountPercentage > 0
+                        ? `${discountPercentage}% OFF`
+                        : `${formatCurrency(product.discountAmount)} OFF`;
+
+                    priceHtml = `
+                        <span class="price-label">${label}</span>
+                        <div class="product-price-row">
+                            <span class="product-price">${formattedStartingPrice}</span>
+                            <span class="product-price-original">${formattedOriginalPrice}</span>
+                            <span class="product-discount-badge">${escapeHtml(discountBadgeText)}</span>
+                        </div>
+                    `;
+                } else {
+                    priceHtml = `
+                        <span class="price-label">${label}</span>
+                        <div class="product-price">${formattedStartingPrice}</div>
+                    `;
+                }
             } else {
                 priceHtml = `<div class="product-price">Unavailable</div>`;
             }
@@ -1169,7 +1449,7 @@
             const rating = Number(product.averageRating);
             const reviewCount = Number(product.reviewCount) || 0;
             const ratingText = Number.isFinite(rating) && rating > 0 ? rating.toFixed(1) : "New";
-            const offersHtml = createProductOffersHtml(product.offers);
+            const offersHtml = createProductOffersHtml(product, hasDiscount);
 
             return `
                 <div class="col-12 col-sm-6 col-lg-4 col-xl-3 product-col">
@@ -1185,7 +1465,7 @@
                             <i class="bi ${isWishlisted ? "bi-heart-fill" : "bi-heart"}"></i>
                         </button>
 
-                        <a href="/product/${encodeURIComponent(product._id)}" class="product-card-link">
+                        <a href="${productUrl}" class="product-img-link">
                             <div class="product-img-wrapper">
                                 ${stockBadge}
                                 ${imageUrl
@@ -1194,8 +1474,10 @@
                                     : `<div class="product-image-fallback"><i class="bi bi-image"></i></div>`
                                 }
                             </div>
+                        </a>
 
-                            <div class="product-info">
+                        <div class="product-info">
+                            <a href="${productUrl}" class="product-head-link">
                                 <div class="product-meta">
                                     <span class="product-category-text">${escapeHtml(categoryName || "Naadan Box")}</span>
                                     ${dietIndicator}
@@ -1205,25 +1487,61 @@
 
                                 <div class="product-rating">
                                     <i class="bi bi-star-fill"></i>
-                                    <span>${ratingText} ${reviewCount > 0 ? `(${reviewCount})` : ''}</span>
+                                    <span>${ratingText} ${reviewCount > 0 ? `(${reviewCount})` : ""}</span>
                                 </div>
+                            </a>
 
-                                ${offersHtml}
+                            ${offersHtml}
 
-                                <div class="product-footer">
-                                    <div>${priceHtml}</div>
-                                    <div class="card-action-btn">
-                                        <i class="bi bi-arrow-right"></i>
-                                    </div>
+                            <a href="${productUrl}" class="product-footer-link" aria-label="View ${escapeHtml(product.name)}">
+                                <div>${priceHtml}</div>
+                                <div class="card-action-btn">
+                                    <i class="bi bi-arrow-right"></i>
                                 </div>
-                            </div>
-                        </a>
+                            </a>
+                        </div>
                     </div>
                 </div>
             `;
         };
 
+        /* --- Delegated Grid Interactions --- */
         productsContainer.addEventListener("click", async (e) => {
+            // Retry on error state
+            if (e.target.closest(".retry-products-btn")) {
+                loadProducts();
+                return;
+            }
+
+            // Reset filters on empty state
+            if (e.target.closest(".empty-reset-btn")) {
+                resetAllFilters();
+                return;
+            }
+
+            // Offer popover toggle
+            const offerToggle = e.target.closest(".offer-strip-toggle");
+            if (offerToggle) {
+                const wrap = offerToggle.closest(".card-offer-wrap");
+                const popover = wrap?.querySelector(".offer-mini-popover");
+                const card = wrap?.closest(".product-card");
+                const willOpen = !popover?.classList.contains("open");
+                closeAllOfferPopovers(wrap);
+                if (popover && card) {
+                    popover.classList.toggle("open", willOpen);
+                    offerToggle.setAttribute("aria-expanded", String(willOpen));
+                    card.classList.toggle("offer-open", willOpen);
+                }
+                return;
+            }
+
+            // Offer popover close button
+            if (e.target.closest(".offer-popover-close")) {
+                closeAllOfferPopovers();
+                return;
+            }
+
+            // Wishlist button
             const button = e.target.closest(".wishlist-btn");
             if (!button) return;
 
@@ -1323,6 +1641,7 @@
         const loadProducts = async () => {
             if (currentRequest) currentRequest.abort();
             currentRequest = new AbortController();
+            closeAllOfferPopovers();
             showLoading();
 
             const params = new URLSearchParams();
@@ -1348,7 +1667,8 @@
 
                 const products = result.data?.products || [];
                 const pageInfo = result.data?.pagination;
-                resultCount.textContent = `${pageInfo.totalProducts} ITEMS`;
+                const totalProducts = Number(pageInfo?.totalProducts ?? products.length);
+                resultCount.textContent = `${totalProducts} ${totalProducts === 1 ? "ITEM" : "ITEMS"}`;
 
                 if (products.length === 0) { showEmpty(); return; }
 
@@ -1357,7 +1677,16 @@
 
             } catch (error) {
                 if (error.name === "AbortError") return;
-                productsContainer.innerHTML = `<div class="col-12"><div class="status-container"><p style="color:#ff8a93;">Connection Error</p></div></div>`;
+                resultCount.textContent = "UNAVAILABLE";
+                productsContainer.innerHTML = `
+                    <div class="col-12">
+                        <div class="status-container">
+                            <i class="bi bi-wifi-off" style="font-size: 2.6rem; color: #ff8a93;"></i>
+                            <h5 class="mt-3" style="color: #ffffff; font-weight:800;">Unable to load products</h5>
+                            <p style="color: rgba(251, 247, 238, 0.72); font-size:13px; margin-bottom:0;">Please check your connection and try again.</p>
+                            <button type="button" class="btn-status-action retry-products-btn"><i class="bi bi-arrow-clockwise"></i> Try Again</button>
+                        </div>
+                    </div>`;
                 pagination.innerHTML = "";
                 showNotice("Unable to load products. Please check your connection.", true, "Connection Error");
             }
@@ -1366,13 +1695,14 @@
         // Initialize Fixed Category
         if (fixedCategoryId) {
             activeCategory = fixedCategoryId;
-            document.getElementById('btnCategory').disabled = true;
+            document.getElementById("btnCategory").disabled = true;
 
-            const activeLink = document.querySelector(`#menuCategory .dropdown-item[data-value="${fixedCategoryId}"]`);
+            const activeLink = Array.from(document.querySelectorAll("#menuCategory .dropdown-item"))
+                .find(item => item.dataset.value === fixedCategoryId);
             if (activeLink) {
-                document.querySelectorAll('#menuCategory .dropdown-item').forEach(i => i.classList.remove('active'));
-                activeLink.classList.add('active');
-                document.getElementById('lblCategory').textContent = activeLink.textContent;
+                document.querySelectorAll("#menuCategory .dropdown-item").forEach(i => i.classList.remove("active"));
+                activeLink.classList.add("active");
+                document.getElementById("lblCategory").textContent = activeLink.textContent;
                 breadcrumbCategory.textContent = activeLink.textContent;
                 pageMainHeading.textContent = activeLink.textContent;
             }
@@ -1380,15 +1710,19 @@
 
         // Initialize from URL parameters
         const initialParams = new URLSearchParams(window.location.search);
-        if (initialParams.has("search")) searchInput.value = initialParams.get("search");
+        if (initialParams.has("search")) {
+            searchInput.value = initialParams.get("search");
+            syncSearchClearBtn();
+        }
         if (initialParams.has("sortBy")) {
             const requestedSort = initialParams.get("sortBy");
-            const activeLink = document.querySelector(`#menuSort .dropdown-item[data-value="${requestedSort}"]`);
+            const activeLink = Array.from(document.querySelectorAll("#menuSort .dropdown-item"))
+                .find(item => item.dataset.value === requestedSort);
             if (activeLink) {
-                document.querySelectorAll('#menuSort .dropdown-item').forEach(i => i.classList.remove('active'));
-                activeLink.classList.add('active');
+                document.querySelectorAll("#menuSort .dropdown-item").forEach(i => i.classList.remove("active"));
+                activeLink.classList.add("active");
                 activeSort = requestedSort;
-                document.getElementById('lblSort').textContent = activeLink.textContent;
+                document.getElementById("lblSort").textContent = activeLink.textContent;
             }
         }
 

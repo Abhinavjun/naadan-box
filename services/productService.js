@@ -8,7 +8,7 @@ const InventoryBatch = require("../models/inventoryBatchModel");
 const ValidationError = require("../utils/validationError");
 
 
-const {getProductListingOffersService} = require("./offerCalculationService");
+const {getProductListingOffersService, calculateListingVariantOffersService} = require("./offerCalculationService");
 
 
 
@@ -978,7 +978,11 @@ const getPublicProductsService = async (filters = {}) => {
 
     // 15. PREPARE PRODUCT LIST
     const productList = [];
-
+    
+    const availableVariantsByProduct = new Map();
+    
+    const availableVariantsForPricing = [];
+    
     for (const product of products) {
 
         const category = categoryById.get(
@@ -1001,6 +1005,13 @@ const getPublicProductsService = async (filters = {}) => {
                 ) > 0;
             }
         );
+        
+        const productKey =String(product._id);
+        
+        availableVariantsByProduct.set(productKey , availableVariants);
+        
+        availableVariantsForPricing.push(...availableVariants);
+        
 
         const availablePrices = availableVariants.map(
             variant => variant.price
@@ -1052,6 +1063,80 @@ const getPublicProductsService = async (filters = {}) => {
                 : "Sold Out"
         });
     }
+    
+    
+    //fetch offers for all in stock products
+    
+    const availableProducts = productList.filter(product => product.isInStock);
+    
+   const offersByProduct = await getProductListingOffersService(
+    availableProducts
+);
+
+const calculatedVariants = calculateListingVariantOffersService(
+    availableVariantsForPricing,
+    offersByProduct
+);
+    
+
+for (const product of productList) {
+    if(!product.isInStock) {
+        
+        product.originalStartingPrice = null;
+        product.startingPrice = null;
+        product.discountAmount = 0;
+        product.discountPercentage = 0;
+        product.appliedOffer = null;
+        
+        continue;
+        
+    }
+    
+    const availableVariants = availableVariantsByProduct.get(product._id.toString()) || [];
+    
+  const variantsWithOffers = availableVariants.map(variant => {
+
+    const calculatedVariant = calculatedVariants.get(
+        variant._id.toString()
+    );
+
+    if (!calculatedVariant) {
+        throw new Error("Unable to calculate product variant prices.");
+    }
+
+    return calculatedVariant;
+});
+    
+    
+
+    const cheapestVariant = variantsWithOffers.reduce((cheapest, current) => {
+        return current.finalPricePaise < cheapest.finalPricePaise ? current : cheapest;
+    });
+    
+          
+      // Convert paise into whole rupees for product listing display
+product.originalStartingPrice = Math.round(
+    cheapestVariant.originalPricePaise / 100
+);
+
+product.startingPrice = Math.round(
+    cheapestVariant.finalPricePaise / 100
+);
+
+product.discountAmount = Math.round(
+    cheapestVariant.discountAmountPaise / 100
+);
+
+    product.discountPercentage =
+        cheapestVariant.discountPercentage;
+
+    product.appliedOffer =
+        cheapestVariant.appliedOffer;
+    
+    
+    
+}
+
 
     // 16. APPLY PRICE FILTERS USING STARTING PRICE
     let filteredProducts = productList;
@@ -1197,22 +1282,9 @@ const getPublicProductsService = async (filters = {}) => {
     );
     
     
-    
-    const availableProducts = paginatedProducts.filter(product => product.isInStock);
-    
-    const offersByProduct = await getProductListingOffersService(availableProducts);
-    
-    
-    const productsWithOffers = paginatedProducts.map(product => {
-        return {
-            ...product , offers : offersByProduct.get(product._id.toString())  ||[]
-            
-        };
-    });
-    
 
 return {
-    products: productsWithOffers,
+    products: paginatedProducts,
 
     pagination: {
         currentPage: page,
@@ -1274,7 +1346,7 @@ const offers = offersByProduct.get(
         productId: product._id,
         isActive: true
     })
-        .select("variantName price")
+        .select("productId variantName price minimumSellingPrice")
         .sort({ price: 1, _id: 1 })
         .lean();
 
@@ -1285,6 +1357,7 @@ const offers = offersByProduct.get(
         };
     }
 
+const variantOfferMap = calculateListingVariantOffersService(variants,offersByProduct);
 
 
     const today = new Date();
@@ -1340,9 +1413,44 @@ const offers = offersByProduct.get(
         const availableStock = stockMap.get(
             variant._id.toString()
         ) || 0;
+        
+        
+        const offerPricing = variantOfferMap.get(variant._id.toString());
+        
+        if(!offerPricing) {
+            throw new Error("Unable to calculate variant pricing.")
+        }
+        
 
         return {
             ...variant,
+            
+            
+           // Exact prices in rupees
+        originalPrice: offerPricing.originalPricePaise / 100,
+        finalPrice: offerPricing.finalPricePaise / 100,
+        discountAmount: offerPricing.discountAmountPaise / 100,
+  
+        
+        
+        
+         // Rounded prices for customer-facing display
+        displayOriginalPrice: Math.round(
+            offerPricing.originalPricePaise / 100
+        ),
+
+        displayFinalPrice: Math.round(
+            offerPricing.finalPricePaise / 100
+        ),
+
+        displayDiscountAmount: Math.round(
+            offerPricing.discountAmountPaise / 100
+        ),
+
+        discountPercentage: offerPricing.discountPercentage,
+        appliedOffer: offerPricing.appliedOffer,
+
+            
             availableStock,
             stockStatus: availableStock > 0
                 ? "In Stock"
