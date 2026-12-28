@@ -1,6 +1,8 @@
 <%
     const items = Array.isArray(cartItems) ? cartItems : [];
     const savedAddresses = Array.isArray(addresses) ? addresses : [];
+    const coupons = Array.isArray(availableCoupons) ? availableCoupons : [];
+    const activeCouponCode = typeof couponCode === "string" ? couponCode : "";
     const MAX_CART_QUANTITY = 10;
     const safeWalletBalancePaise = Number.isSafeInteger(walletBalancePaise) && walletBalancePaise >= 0
         ? walletBalancePaise
@@ -16,7 +18,6 @@
         });
     };
 
-    // Supports Cloudinary image objects and legacy local image paths.
     const getImageUrl = (image) => {
         if (!image) return "";
 
@@ -64,7 +65,6 @@
     const numericProductDiscount = Number(productDiscount || 0);
     const numericCouponDiscount = Number(couponDiscount || 0);
     const numericTotalDiscount = Number(totalDiscount || 0);
-    const showTotalDiscountRow = numericProductDiscount > 0 && numericCouponDiscount > 0;
 %>
 
 <!DOCTYPE html>
@@ -75,9 +75,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= pageTitle || "Checkout | Naadan Box" %></title>
 
-    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
     <style>
@@ -96,7 +94,7 @@
             --warm-white: #FFFEFA;
         }
 
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -129,8 +127,7 @@
         /* --- SINGLE-SCREEN VIEWPORT (DESKTOP) --- */
         .page-wrapper {
             position: relative;
-            height: calc(100vh - 68px);
-            overflow: hidden;
+            min-height: calc(100vh - 68px);
             background-color: var(--brand-primary-green);
             background-image:
                 linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
@@ -142,16 +139,16 @@
         .content-layer {
             position: relative;
             z-index: 2;
-            height: 100%;
+            flex: 1;
             display: flex;
             flex-direction: column;
-            padding-top: 14px;
-            padding-bottom: 16px;
+            padding-top: 16px;
+            padding-bottom: 32px;
         }
 
         /* --- FLOATING AMBIENT FOOD & SPICE MOTION --- */
         .floating-food-bg {
-            position: absolute;
+            position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 1;
@@ -160,24 +157,22 @@
         .float-food-item {
             position: absolute;
             font-size: 26px;
-            opacity: 0.14;
+            opacity: 0.12;
             filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
             user-select: none;
             animation: driftFood 14s ease-in-out infinite;
         }
-        .food-1 { top: 8%; left: 3%; font-size: 30px; animation-duration: 13s; }
-        .food-2 { top: 26%; right: 4%; font-size: 34px; animation-duration: 16s; animation-delay: -3s; }
-        .food-3 { top: 58%; left: 2%; font-size: 24px; animation-duration: 15s; animation-delay: -6s; }
-        .food-4 { bottom: 14%; right: 3%; font-size: 28px; animation-duration: 14s; animation-delay: -2s; }
-        .food-5 { bottom: 6%; left: 48%; font-size: 26px; animation-duration: 17s; animation-delay: -5s; }
+        .food-1 { top: 10%; left: 2.5%; font-size: 28px; animation-duration: 13s; }
+        .food-2 { top: 30%; right: 3%; font-size: 32px; animation-duration: 16s; animation-delay: -3s; }
+        .food-3 { bottom: 18%; left: 2.5%; font-size: 24px; animation-duration: 15s; animation-delay: -6s; }
+        .food-4 { bottom: 10%; right: 3%; font-size: 26px; animation-duration: 14s; animation-delay: -2s; }
 
         @keyframes driftFood {
             0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
-            33% { transform: translate(10px, -18px) rotate(10deg) scale(1.06); }
-            66% { transform: translate(-8px, -8px) rotate(-8deg) scale(0.96); }
+            33% { transform: translate(10px, -16px) rotate(9deg) scale(1.05); }
+            66% { transform: translate(-8px, -8px) rotate(-7deg) scale(0.96); }
         }
 
-        /* Order Placed Spice Burst Particles */
         .food-particle {
             position: fixed;
             z-index: 9998;
@@ -193,17 +188,16 @@
             100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(var(--rot)); }
         }
 
-        /* --- COMPACT TOP BAR --- */
+        /* --- TOP BAR & CHEF CONCIERGE --- */
         .checkout-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
-            padding-bottom: 10px;
-            margin-bottom: 13px;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
             border-bottom: 1px solid rgba(251, 247, 238, 0.14);
-            flex-shrink: 0;
         }
         .store-breadcrumb {
             display: inline-flex; align-items: center; gap: 7px;
@@ -224,6 +218,43 @@
             margin: 0;
             line-height: 1;
         }
+
+        .checkout-top-right {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .checkout-chef-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            background: rgba(19, 56, 33, 0.88);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            border-radius: 99px;
+            padding: 4px 14px 4px 5px;
+            color: var(--background-cream);
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .checkout-chef-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 40%, #FFFEFA 0%, #F4EBD6 100%);
+            border: 1.5px solid var(--brand-gold-soft);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .checkout-chef-avatar svg { width: 30px; height: 28px; display: block; transition: transform 0.25s ease; }
+        .checkout-chef-pill.is-cheer svg { animation: chefCheer 0.45s ease-in-out 2; }
+        .checkout-chef-pill.is-oops svg { transform: rotate(-10deg); }
+        @keyframes chefCheer { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
         .secure-pill {
             display: inline-flex; align-items: center; gap: 7px;
             color: var(--brand-gold-soft); font-size: 10px; font-weight: 800;
@@ -235,45 +266,35 @@
 
         /* --- MAIN 2-COLUMN WORKSPACE --- */
         .checkout-workspace {
-            flex: 1;
-            min-height: 0;
             display: grid;
             grid-template-columns: 1.45fr 1fr;
             gap: 18px;
-            align-items: stretch;
+            align-items: start;
         }
 
-        /* Left Column: Stacked Compact Cards */
         .checkout-left-col {
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            min-height: 0;
+            gap: 12px;
+            min-width: 0;
         }
 
         .checkout-section {
             background: var(--warm-white);
-            border: 2px solid rgba(229, 193, 88, 0.45);
+            border: 1.5px solid rgba(229, 193, 88, 0.45);
             border-radius: 16px;
-            padding: 12px 17px;
+            padding: 15px 18px;
             box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
         }
-        .section-items { flex: 1; }
-        .section-address { flex: 1.2; }
-        .section-payment { flex: 0 0 auto; }
 
         .section-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 16px;
-            padding-bottom: 8px;
-            margin-bottom: 10px;
+            padding-bottom: 9px;
+            margin-bottom: 12px;
             border-bottom: 1px dashed var(--border-divider-neutral);
-            flex-shrink: 0;
         }
         .section-step {
             display: block;
@@ -293,54 +314,23 @@
             letter-spacing: -0.2px;
         }
 
-        /* Spacious Add Address Button */
         .btn-add-address {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            min-height: 34px;
-            padding: 7px 15px;
-            background: var(--background-cream);
-            color: var(--brand-primary-green);
-            border: 1.5px solid rgba(27, 77, 46, 0.28);
-            border-radius: 9px;
-            font-size: 10.5px;
-            font-weight: 900;
-            letter-spacing: 0.7px;
-            text-transform: uppercase;
-            white-space: nowrap;
-            flex-shrink: 0;
-            transition: all 0.2s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            min-height: 34px; padding: 7px 15px;
+            background: var(--background-cream); color: var(--brand-primary-green);
+            border: 1.5px solid rgba(27, 77, 46, 0.28); border-radius: 9px;
+            font-size: 10.5px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase;
+            white-space: nowrap; transition: all 0.2s ease;
         }
         .btn-add-address:hover {
-            background: var(--brand-primary-green);
-            border-color: var(--brand-primary-green);
-            color: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 14px rgba(27, 77, 46, 0.16);
+            background: var(--brand-primary-green); border-color: var(--brand-primary-green);
+            color: #ffffff; transform: translateY(-1px);
         }
 
-        /* Internal Scrollable Areas */
-        .order-items-list,
-        .address-list-wrap {
-            overflow-y: auto;
-            padding-right: 4px;
-            flex: 1;
-            min-height: 0;
-        }
-        .order-items-list::-webkit-scrollbar,
-        .address-list-wrap::-webkit-scrollbar { width: 4px; }
-        .order-items-list::-webkit-scrollbar-thumb,
-        .address-list-wrap::-webkit-scrollbar-thumb { background: var(--border-divider-neutral); border-radius: 4px; }
-
-        /* --- 01 / EDITABLE ORDER ITEMS & D2C OFFER BADGES --- */
+        /* --- 01 / ORDER ITEMS --- */
         .order-item-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 8px 2px;
-            border-bottom: 1px dashed rgba(224, 218, 207, 0.85);
+            display: flex; align-items: center; gap: 12px;
+            padding: 9px 2px; border-bottom: 1px dashed rgba(224, 218, 207, 0.85);
             transition: opacity 0.2s ease;
         }
         .order-item-row:first-child { padding-top: 0; }
@@ -348,99 +338,45 @@
         .order-item-row.updating { opacity: 0.45; pointer-events: none; }
 
         .item-thumb {
-            width: 50px; height: 50px; flex-shrink: 0;
+            width: 52px; height: 52px; flex-shrink: 0;
             border-radius: 10px; overflow: hidden;
-            background: var(--card-background);
-            border: 1px solid var(--border-divider-neutral);
+            background: var(--card-background); border: 1px solid var(--border-divider-neutral);
             display: flex; align-items: center; justify-content: center;
         }
         .item-thumb img { width: 100%; height: 100%; object-fit: cover; }
 
         .item-info { flex: 1; min-width: 0; }
         .item-name {
-            color: var(--brand-primary-green);
-            font-size: 13.5px; font-weight: 900; margin: 0 0 3px;
+            color: var(--brand-primary-green); font-size: 13.5px; font-weight: 900;
+            margin: 0 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .item-meta-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 3px; }
+        .item-variant-pill {
+            display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 99px;
+            background: var(--card-background); border: 1px solid var(--border-divider-neutral);
+            color: var(--primary-text-dark); font-size: 9.5px; font-weight: 700;
+        }
+        .item-offer-label {
+            display: inline-flex; align-items: center; gap: 4px; max-width: 190px;
+            padding: 2px 9px; border-radius: 99px;
+            background: var(--brand-primary-green); border: 1px solid rgba(229, 193, 88, 0.55);
+            color: var(--brand-gold-soft); font-size: 8.5px; font-weight: 900;
+            letter-spacing: 0.6px; text-transform: uppercase;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-
-        .item-meta-line {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 3px;
-        }
-
-        .item-variant-pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 1px 8px;
-            border-radius: 99px;
-            background: var(--card-background);
-            border: 1px solid var(--border-divider-neutral);
-            color: var(--primary-text-dark);
-            font-size: 9.5px;
-            font-weight: 700;
-        }
-
-        /* Signature Naadan Box Offer Pill */
-        .item-offer-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            max-width: 190px;
-            padding: 2px 9px;
-            border-radius: 99px;
-            background: var(--brand-primary-green);
-            border: 1px solid rgba(229, 193, 88, 0.55);
-            color: var(--brand-gold-soft);
-            font-size: 8.5px;
-            font-weight: 900;
-            letter-spacing: 0.6px;
-            text-transform: uppercase;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .item-offer-label i { font-size: 9px; flex-shrink: 0; }
-
-        .item-pricing {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 6px;
-            font-size: 11.5px;
-            line-height: 1.3;
-        }
-        .item-original-price {
-            color: var(--muted-text);
-            text-decoration: line-through;
-            font-weight: 600;
-        }
-        .item-discounted-price {
-            color: var(--brand-primary-green);
-            font-weight: 900;
-        }
+        .item-pricing { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11.5px; }
+        .item-original-price { color: var(--muted-text); text-decoration: line-through; font-weight: 600; }
+        .item-discounted-price { color: var(--brand-primary-green); font-weight: 900; }
         .item-savings-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            padding: 1px 8px;
-            border-radius: 99px;
-            background: rgba(229, 193, 88, 0.22);
-            border: 1px solid rgba(184, 134, 11, 0.38);
-            color: #7A5800;
-            font-size: 9.5px;
-            font-weight: 800;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 99px;
+            background: rgba(229, 193, 88, 0.22); border: 1px solid rgba(184, 134, 11, 0.38);
+            color: #7A5800; font-size: 9.5px; font-weight: 800; white-space: nowrap;
         }
-        .item-savings-pill i { color: var(--brand-gold); font-size: 9px; }
 
         .item-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
         .qty-stepper {
             display: inline-flex; align-items: center; height: 28px;
-            background: var(--background-cream);
-            border: 1.5px solid var(--border-divider-neutral);
+            background: var(--background-cream); border: 1.5px solid var(--border-divider-neutral);
             border-radius: 7px; overflow: hidden;
         }
         .qty-stepper button {
@@ -448,35 +384,21 @@
             color: var(--brand-primary-green); font-size: 13px;
             display: flex; align-items: center; justify-content: center;
         }
-        .qty-stepper button:hover:not(:disabled) { background: var(--card-background); color: var(--brand-gold); }
         .qty-stepper button:disabled { color: #ccc; cursor: not-allowed; }
         .qty-stepper span { min-width: 22px; text-align: center; font-size: 12px; font-weight: 900; }
-
-        .item-remove-btn {
-            border: none; background: transparent; color: var(--muted-text);
-            font-size: 14px; padding: 3px; cursor: pointer; transition: color 0.2s;
-        }
+        .item-remove-btn { border: none; background: transparent; color: var(--muted-text); font-size: 14px; padding: 3px; cursor: pointer; }
         .item-remove-btn:hover { color: var(--danger-validation-red); }
-
-        .item-total-price {
-            min-width: 74px; text-align: right;
-            color: var(--brand-primary-green); font-size: 14px; font-weight: 900; white-space: nowrap;
-        }
+        .item-total-price { min-width: 74px; text-align: right; color: var(--brand-primary-green); font-size: 14px; font-weight: 900; white-space: nowrap; }
 
         /* --- 02 / DELIVERY ADDRESS --- */
         .address-list-wrap { display: flex; flex-direction: column; gap: 9px; }
         .address-row-card {
-            display: flex; align-items: flex-start; gap: 12px;
-            padding: 10px 13px;
-            background: var(--background-cream);
-            border: 1.5px solid var(--border-divider-neutral);
+            display: flex; align-items: flex-start; gap: 12px; padding: 10px 13px;
+            background: var(--background-cream); border: 1.5px solid var(--border-divider-neutral);
             border-radius: 10px; cursor: pointer; transition: all 0.2s ease;
         }
         .address-row-card:hover { border-color: var(--brand-gold); background: #ffffff; }
-        .address-row-card.selected {
-            border-color: var(--brand-primary-green); background: #ffffff;
-            box-shadow: 0 4px 14px rgba(27, 77, 46, 0.08);
-        }
+        .address-row-card.selected { border-color: var(--brand-primary-green); background: #ffffff; box-shadow: 0 4px 14px rgba(27, 77, 46, 0.08); }
         .address-radio { width: 15px; height: 15px; margin-top: 2px; accent-color: var(--brand-primary-green); flex-shrink: 0; }
         .address-content { flex: 1; min-width: 0; }
         .address-top-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
@@ -495,490 +417,214 @@
         .address-icon-btn {
             background: var(--warm-white); border: 1px solid var(--border-divider-neutral);
             color: var(--brand-primary-green); border-radius: 6px; padding: 4px 8px; font-size: 11px;
-            transition: all 0.2s ease;
         }
         .address-icon-btn:hover { border-color: var(--brand-gold); color: var(--brand-gold); }
         .address-icon-btn.danger:hover { border-color: var(--danger-validation-red); color: var(--danger-validation-red); }
 
         .address-empty-box {
-            padding: 16px; text-align: center;
-            background: var(--background-cream); border: 1.5px dashed var(--border-divider-neutral); border-radius: 10px;
+            padding: 16px; text-align: center; background: var(--background-cream);
+            border: 1.5px dashed var(--border-divider-neutral); border-radius: 10px;
         }
         .address-empty-box i { color: var(--brand-gold); font-size: 22px; }
         .address-empty-box h6 { color: var(--brand-primary-green); font-weight: 900; font-size: 13px; margin: 5px 0 3px; text-transform: uppercase; }
         .address-empty-box p { color: var(--muted-text); font-size: 11.5px; margin-bottom: 10px; }
 
-        /* --- 03 / PAYMENT METHOD (COD, ONLINE & WALLET) --- */
-        .payment-methods-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
+        /* --- 03 / PAYMENT METHOD --- */
+        .payment-methods-list { display: flex; flex-direction: column; gap: 7px; }
         .payment-row {
-            display: flex; align-items: center; gap: 11px;
-            padding: 7px 12px;
-            border: 1.5px solid var(--border-divider-neutral);
-            background: var(--background-cream);
-            border-radius: 10px; cursor: pointer;
-            transition: all 0.2s ease;
+            display: flex; align-items: center; gap: 11px; padding: 9px 13px;
+            border: 1.5px solid var(--border-divider-neutral); background: var(--background-cream);
+            border-radius: 10px; cursor: pointer; transition: all 0.2s ease;
         }
         .payment-row:not(.is-disabled):hover,
-        .payment-row:has(input:checked) {
-            border-color: var(--brand-primary-green);
-            background: #ffffff;
-            box-shadow: 0 4px 12px rgba(27, 77, 46, 0.08);
-        }
-        .payment-row.is-disabled {
-            background: #F4F0E7;
-            border-color: var(--border-divider-neutral);
-            opacity: 0.78;
-            cursor: not-allowed;
-        }
+        .payment-row:has(input:checked) { border-color: var(--brand-primary-green); background: #ffffff; box-shadow: 0 4px 12px rgba(27, 77, 46, 0.08); }
+        .payment-row.is-disabled { background: #F4F0E7; opacity: 0.78; cursor: not-allowed; }
         .payment-row input { width: 15px; height: 15px; accent-color: var(--brand-primary-green); flex-shrink: 0; }
-        .payment-row input:disabled { cursor: not-allowed; }
         .payment-icon {
-            width: 30px; height: 30px; border-radius: 8px;
-            background: var(--brand-primary-green);
-            display: flex; align-items: center; justify-content: center;
-            color: var(--brand-gold-soft); font-size: 13.5px; flex-shrink: 0;
+            width: 30px; height: 30px; border-radius: 8px; background: var(--brand-primary-green);
+            display: flex; align-items: center; justify-content: center; color: var(--brand-gold-soft); font-size: 13.5px; flex-shrink: 0;
         }
-        .payment-row.is-disabled .payment-icon {
-            background: #8B938D;
-            color: rgba(255, 255, 255, 0.85);
-        }
+        .payment-row.is-disabled .payment-icon { background: #8B938D; color: rgba(255, 255, 255, 0.85); }
         .payment-meta { flex: 1; min-width: 0; }
-        .payment-row strong { display: block; color: var(--brand-primary-green); font-size: 12.5px; font-weight: 900; line-height: 1.25; }
-        .payment-row.is-disabled strong { color: #56615A; }
-        .payment-row small { display: block; color: var(--muted-text); font-size: 10.5px; line-height: 1.3; }
-
+        .payment-row strong { display: block; color: var(--brand-primary-green); font-size: 12.5px; font-weight: 900; }
+        .payment-row small { display: block; color: var(--muted-text); font-size: 10.5px; }
         .payment-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 3px 9px;
-            border-radius: 99px;
-            font-size: 9.5px;
-            font-weight: 900;
-            letter-spacing: 0.3px;
-            white-space: nowrap;
-            flex-shrink: 0;
+            display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px;
+            font-size: 9.5px; font-weight: 900; white-space: nowrap; flex-shrink: 0;
         }
-        .payment-pill.wallet-ok {
-            background: rgba(229, 193, 88, 0.22);
-            border: 1px solid rgba(184, 134, 11, 0.42);
-            color: var(--brand-primary-green);
-        }
-        .payment-pill.wallet-low {
-            background: rgba(220, 53, 69, 0.1);
-            border: 1px solid rgba(220, 53, 69, 0.3);
-            color: var(--danger-validation-red);
-        }
+        .payment-pill.wallet-ok { background: rgba(229, 193, 88, 0.22); border: 1px solid rgba(184, 134, 11, 0.42); color: var(--brand-primary-green); }
+        .payment-pill.wallet-low { background: rgba(220, 53, 69, 0.1); border: 1px solid rgba(220, 53, 69, 0.3); color: var(--danger-validation-red); }
 
         /* --- RIGHT COLUMN: EMERALD-GLASS SUMMARY --- */
         .luxury-summary-card {
-            background: rgba(19, 56, 33, 0.9);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            color: #FBF7EE;
-            border: 2px solid rgba(229, 193, 88, 0.45);
-            border-radius: 18px;
-            padding: 22px 24px;
-            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.32);
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            overflow: hidden;
+            position: sticky; top: 88px;
+            background: rgba(19, 56, 33, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            color: #FBF7EE; border: 2px solid rgba(229, 193, 88, 0.45); border-radius: 18px;
+            padding: 22px 24px; box-shadow: 0 24px 55px rgba(0, 0, 0, 0.32); overflow: hidden;
         }
         .luxury-summary-card::before {
-            content: "";
-            position: absolute; top: 0; left: 24px; width: 52px; height: 3px;
+            content: ""; position: absolute; top: 0; left: 24px; width: 52px; height: 3px;
             background: var(--brand-gold-soft); border-radius: 0 0 6px 6px;
         }
-
-        .summary-head-row {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-        .summary-eyebrow {
-            display: block; color: var(--brand-gold-soft); font-size: 9.5px;
-            font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 3px;
-        }
-        .summary-heading {
-            color: #ffffff; font-size: 20px; font-weight: 900;
-            text-transform: uppercase; letter-spacing: -0.4px; margin: 0;
-        }
+        .summary-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+        .summary-eyebrow { display: block; color: var(--brand-gold-soft); font-size: 9.5px; font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 3px; }
+        .summary-heading { color: #ffffff; font-size: 20px; font-weight: 900; text-transform: uppercase; margin: 0; }
         .summary-savings-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 10px;
-            border-radius: 99px;
-            background: rgba(229, 193, 88, 0.16);
-            border: 1px solid rgba(229, 193, 88, 0.45);
-            color: var(--brand-gold-soft);
-            font-size: 10px;
-            font-weight: 800;
-            white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px;
+            background: rgba(229, 193, 88, 0.16); border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft); font-size: 10px; font-weight: 800; white-space: nowrap;
         }
-
-        .summary-ledger {
-            padding-bottom: 14px; margin-bottom: 14px;
-            border-bottom: 1px dashed rgba(251, 247, 238, 0.18);
-        }
-        .summary-line {
-            display: flex; justify-content: space-between; align-items: center; gap: 12px;
-            margin-bottom: 9px; font-size: 12.5px; color: rgba(251, 247, 238, 0.8);
-        }
+        .summary-ledger { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px dashed rgba(251, 247, 238, 0.18); }
+        .summary-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 9px; font-size: 12.5px; color: rgba(251, 247, 238, 0.8); }
         .summary-line:last-child { margin-bottom: 0; }
         .summary-line strong { color: #ffffff; font-weight: 700; }
         .summary-line strong.gold-val { color: var(--brand-gold-soft); }
-
         .summary-meta-strip {
-            display: flex; flex-direction: column; gap: 6px;
-            padding: 10px 12px; margin-bottom: 14px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(251, 247, 238, 0.14);
+            display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; margin-bottom: 14px;
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(251, 247, 238, 0.14);
             border-radius: 10px; font-size: 11.5px; color: rgba(251, 247, 238, 0.85);
         }
         .summary-meta-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .summary-meta-item i { color: var(--brand-gold-soft); margin-right: 6px; }
         .summary-meta-item strong { color: #ffffff; font-weight: 700; }
 
-        .summary-total-row {
-            display: flex; justify-content: space-between; align-items: baseline;
-            margin-bottom: 16px;
-        }
-        .summary-total-row span {
-            font-size: 11.5px; font-weight: 800; text-transform: uppercase;
-            letter-spacing: 1.2px; color: rgba(251, 247, 238, 0.85);
-        }
-        .summary-total-row strong {
-            font-size: 26px; font-weight: 900; color: var(--brand-gold-soft); letter-spacing: -0.6px;
-        }
+        .summary-total-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+        .summary-total-row span { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(251, 247, 238, 0.85); }
+        .summary-total-row strong { font-size: 26px; font-weight: 900; color: var(--brand-gold-soft); letter-spacing: -0.6px; }
 
         .btn-place-order {
-            width: 100%; min-height: 48px;
-            display: flex; justify-content: center; align-items: center; gap: 9px;
-            background: var(--background-cream); color: var(--brand-primary-green);
-            border: none; border-radius: 10px;
+            width: 100%; min-height: 48px; display: flex; justify-content: center; align-items: center; gap: 9px;
+            background: var(--background-cream); color: var(--brand-primary-green); border: none; border-radius: 10px;
             font-size: 12px; font-weight: 900; letter-spacing: 1.3px; text-transform: uppercase;
             box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24); transition: all 0.22s ease;
         }
         .btn-place-order:hover:not(:disabled) { background: #ffffff; transform: translateY(-2px); }
-        .btn-place-order:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
-
+        .btn-place-order:disabled { opacity: 0.45; cursor: not-allowed; }
         .summary-back-link {
-            display: flex; justify-content: center; align-items: center; gap: 6px;
-            margin-top: 12px; color: rgba(251, 247, 238, 0.78);
-            text-decoration: none; font-size: 10.5px; font-weight: 800;
-            text-transform: uppercase; letter-spacing: 0.9px; transition: color 0.2s;
+            display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 12px;
+            color: rgba(251, 247, 238, 0.78); text-decoration: none; font-size: 10.5px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.9px;
         }
         .summary-back-link:hover { color: var(--brand-gold-soft); }
 
-        /* --- SHARED BUTTONS --- */
+        /* --- COUPON SECTION --- */
+        .checkout-coupon-section {
+            margin: 0 0 16px; padding: 13px; border: 1px solid rgba(229, 193, 88, 0.35);
+            border-radius: 11px; background: rgba(255, 255, 255, 0.055);
+        }
+        .checkout-coupon-title { color: #ffffff; font-size: 12px; font-weight: 900; margin: 0 0 9px; }
+        .checkout-coupon-input { min-width: 0; border: 1px solid rgba(229, 193, 88, 0.45); font-size: 12px; text-transform: uppercase; }
+        .checkout-coupon-message { min-height: 17px; font-size: 11px; }
+        .checkout-coupon-message.error { color: #ff9fa8; }
+        .checkout-coupon-message.success { color: #9be0ae; }
+        .available-coupon-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(251, 247, 238, 0.12); }
+        .available-coupon-code { color: var(--brand-gold-soft); font-size: 11px; font-weight: 900; letter-spacing: 0.6px; }
+        .available-coupon-description { color: rgba(251, 247, 238, 0.68); font-size: 10px; }
+        .coupon-use-button { flex-shrink: 0; padding: 4px 9px; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+        .applied-coupon-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 9px; border-top: 1px solid rgba(251, 247, 238, 0.12); }
+        .applied-coupon-label { color: #9be0ae; font-size: 11px; font-weight: 800; overflow-wrap: anywhere; }
+
+        /* --- SHARED BUTTONS & DRAWER --- */
         .btn-brand {
-            background: var(--brand-primary-green); color: #fff;
-            border: 1px solid var(--brand-primary-green); border-radius: 8px;
-            padding: 8px 16px; font-size: 10.5px; font-weight: 900;
-            letter-spacing: 0.8px; text-transform: uppercase; transition: all 0.2s ease;
+            background: var(--brand-primary-green); color: #fff; border: 1px solid var(--brand-primary-green);
+            border-radius: 8px; padding: 8px 16px; font-size: 10.5px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase;
         }
         .btn-brand:hover:not(:disabled) { background: var(--brand-hover-green); color: #fff; }
-        .btn-brand:disabled { opacity: 0.55; cursor: not-allowed; }
-
         .btn-outline-brand {
-            background: transparent; color: var(--brand-primary-green);
-            border: 1.5px solid var(--border-divider-neutral); border-radius: 8px;
-            padding: 6px 13px; font-size: 10px; font-weight: 800;
-            letter-spacing: 0.7px; text-transform: uppercase; transition: all 0.2s ease;
+            background: transparent; color: var(--brand-primary-green); border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 8px; padding: 6px 13px; font-size: 10px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
         }
         .btn-outline-brand:hover { border-color: var(--brand-primary-green); background: var(--brand-primary-green); color: #fff; }
 
-        /* --- SLIDE-OUT ADDRESS FORM DRAWER --- */
-        .naadan-drawer {
-            background: var(--background-cream);
-            width: min(100vw, 460px) !important;
-            border-left: 2px solid rgba(229, 193, 88, 0.45);
-        }
+        .naadan-drawer { background: var(--background-cream); width: min(100vw, 460px) !important; border-left: 2px solid rgba(229, 193, 88, 0.45); }
         .naadan-drawer .offcanvas-header {
             background-color: var(--brand-primary-green);
-            background-image:
-                linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
-            background-size: 32px 32px;
-            padding: 20px 24px; color: #ffffff;
+            background-image: linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px; padding: 20px 24px; color: #ffffff;
         }
-        .naadan-drawer .offcanvas-header .btn-close { filter: invert(1) grayscale(100%) brightness(200%); opacity: 0.8; }
+        .naadan-drawer .offcanvas-header .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
         .naadan-drawer .offcanvas-title { color: #ffffff; font-size: 18px; font-weight: 900; text-transform: uppercase; }
         .naadan-drawer .offcanvas-body { padding: 20px 24px 32px; }
-
-        .address-form-section-title {
-            color: var(--brand-gold); font-size: 10px; font-weight: 900;
-            letter-spacing: 1.5px; text-transform: uppercase;
-            margin: 14px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border-divider-neutral);
-        }
-        .address-form-label {
-            display: block; color: var(--muted-text); font-size: 10px; font-weight: 800;
-            letter-spacing: 0.7px; text-transform: uppercase; margin-bottom: 5px;
-        }
-        .address-form-input, .address-form-textarea {
-            width: 100%; color: var(--primary-text-dark); background: var(--warm-white);
-            border: 1px solid var(--border-divider-neutral); border-radius: 8px; font-size: 12.5px; padding: 9px 11px;
-        }
+        .address-form-section-title { color: var(--brand-gold); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; margin: 14px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border-divider-neutral); }
+        .address-form-label { display: block; color: var(--muted-text); font-size: 10px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase; margin-bottom: 5px; }
+        .address-form-input, .address-form-textarea { width: 100%; color: var(--primary-text-dark); background: var(--warm-white); border: 1px solid var(--border-divider-neutral); border-radius: 8px; font-size: 12.5px; padding: 9px 11px; }
         .address-form-input { height: 40px; }
         .address-form-textarea { min-height: 68px; resize: vertical; }
-        .address-form-input:focus, .address-form-textarea:focus {
-            background: #fff; border-color: var(--brand-gold); box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.1); outline: none;
-        }
-        .address-form-input.input-error,
-        .address-form-textarea.input-error,
-        .drawer-select-trigger.input-error {
-            border-color: var(--danger-validation-red);
-            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.08);
-        }
+        .address-form-input.input-error, .address-form-textarea.input-error, .drawer-select-trigger.input-error { border-color: var(--danger-validation-red); }
         .address-form-input[readonly] { background: #F2EFE7; }
         .address-error { display: block; min-height: 14px; margin-top: 3px; color: var(--danger-validation-red); font-size: 10.5px; font-weight: 600; }
         #pincodeMessage { display: block; min-height: 14px; margin-top: 3px; font-size: 10.5px; font-weight: 700; }
         #pincodeMessage.error { color: var(--danger-validation-red); }
         #pincodeMessage.success { color: var(--brand-primary-green); }
 
-        /* --- CUSTOM UI DROPDOWNS INSIDE DRAWER (ZERO NATIVE <select>) --- */
-        .drawer-select-wrap {
-            position: relative;
-            width: 100%;
-        }
+        .drawer-select-wrap { position: relative; width: 100%; }
         .drawer-select-trigger {
-            width: 100%;
-            height: 40px;
-            padding: 0 11px;
-            background: var(--warm-white);
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 8px;
-            color: var(--muted-text);
-            font-size: 12.5px;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            text-align: left;
-            cursor: pointer;
-            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+            width: 100%; height: 40px; padding: 0 11px; background: var(--warm-white);
+            border: 1px solid var(--border-divider-neutral); border-radius: 8px; color: var(--muted-text);
+            font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; cursor: pointer;
         }
-        .drawer-select-trigger.has-value {
-            color: var(--primary-text-dark);
-            font-weight: 600;
-        }
-        .drawer-select-trigger:hover,
-        .drawer-select-wrap.open .drawer-select-trigger,
-        .drawer-select-trigger:focus {
-            background: #ffffff;
-            border-color: var(--brand-gold);
-            box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.1);
-            outline: none;
-        }
-        .drawer-select-trigger i {
-            color: var(--brand-gold);
-            font-size: 11px;
-            transition: transform 0.2s ease;
-        }
-        .drawer-select-wrap.open .drawer-select-trigger i {
-            transform: rotate(180deg);
-        }
+        .drawer-select-trigger.has-value { color: var(--primary-text-dark); font-weight: 600; }
         .drawer-select-menu {
-            position: absolute;
-            top: calc(100% + 5px);
-            left: 0;
-            right: 0;
-            padding: 6px;
-            background: var(--warm-white);
-            border: 1.5px solid var(--border-divider-neutral);
-            border-radius: 10px;
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
-            display: none;
-            flex-direction: column;
-            gap: 3px;
-            z-index: 40;
+            position: absolute; top: calc(100% + 5px); left: 0; right: 0; padding: 6px;
+            background: var(--warm-white); border: 1.5px solid var(--border-divider-neutral); border-radius: 10px;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18); display: none; flex-direction: column; gap: 3px; z-index: 40;
         }
-        .drawer-select-wrap.open .drawer-select-menu {
-            display: flex;
-            animation: drawerMenuPop 0.15s ease-out;
-        }
-        @keyframes drawerMenuPop {
-            from { opacity: 0; transform: translateY(-4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .drawer-select-search {
-            width: 100%;
-            height: 34px;
-            padding: 0 10px;
-            margin-bottom: 3px;
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 7px;
-            background: var(--background-cream);
-            color: var(--primary-text-dark);
-            font-size: 12px;
-            outline: none;
-        }
-        .drawer-select-search:focus {
-            background: #ffffff;
-            border-color: var(--brand-gold);
-        }
-        .drawer-select-options {
-            max-height: 190px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-        .drawer-select-option {
-            width: 100%;
-            padding: 7px 10px;
-            border: none;
-            border-radius: 6px;
-            background: transparent;
-            color: var(--primary-text-dark);
-            font-size: 12px;
-            font-weight: 600;
-            text-align: left;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .drawer-select-option:hover {
-            background: var(--card-background);
-            color: var(--brand-primary-green);
-        }
-        .drawer-select-option.selected {
-            background: rgba(27, 77, 46, 0.1);
-            color: var(--brand-primary-green);
-            font-weight: 800;
-        }
-        .drawer-select-option.selected::after {
-            content: "\F26A";
-            font-family: "bootstrap-icons";
-            color: var(--brand-primary-green);
-            font-size: 12px;
-        }
-        .drawer-select-empty {
-            padding: 8px 10px;
-            color: var(--muted-text);
-            font-size: 11.5px;
-            text-align: center;
-        }
+        .drawer-select-wrap.open .drawer-select-menu { display: flex; }
+        .drawer-select-search { width: 100%; height: 34px; padding: 0 10px; margin-bottom: 3px; border: 1px solid var(--border-divider-neutral); border-radius: 7px; background: var(--background-cream); font-size: 12px; }
+        .drawer-select-options { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+        .drawer-select-option { width: 100%; padding: 7px 10px; border: none; border-radius: 6px; background: transparent; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+        .drawer-select-option:hover, .drawer-select-option.selected { background: var(--card-background); color: var(--brand-primary-green); font-weight: 800; }
+        .default-address-option { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; background: var(--warm-white); border: 1px solid var(--border-divider-neutral); border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
 
-        .default-address-option {
-            display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px;
-            background: var(--warm-white); border: 1px solid var(--border-divider-neutral);
-            border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-        }
-        .default-address-option input { accent-color: var(--brand-primary-green); }
-
-        /* --- MATCHING D2C CONFIRMATION MODAL --- */
-        .naadan-modal .modal-content {
-            background: var(--warm-white); border: 2px solid rgba(229, 193, 88, 0.55);
-            border-radius: 20px; overflow: hidden; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
-        }
+        /* --- CONFIRM MODAL & TOP-CENTER NOTIFICATIONS --- */
+        .naadan-modal .modal-content { background: var(--warm-white); border: 2px solid rgba(229, 193, 88, 0.55); border-radius: 20px; overflow: hidden; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36); }
         .naadan-modal-banner {
             background-color: var(--brand-primary-green);
-            background-image:
-                linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
-            background-size: 32px 32px;
-            padding: 18px 20px 26px; text-align: center; position: relative;
+            background-image: linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px; padding: 18px 20px 26px; text-align: center; position: relative;
         }
-        .naadan-modal-banner .btn-close { position: absolute; top: 14px; right: 14px; filter: invert(1) grayscale(100%) brightness(200%); opacity: 0.75; }
-        .naadan-modal-medallion {
-            width: 58px; height: 58px; margin: 4px auto 0; border-radius: 14px;
-            background: rgba(255, 135, 135, 0.16); border: 1.5px solid rgba(255, 135, 135, 0.55);
-            display: flex; align-items: center; justify-content: center; color: #ff8787; font-size: 24px;
-        }
+        .naadan-modal-banner .btn-close { position: absolute; top: 14px; right: 14px; filter: invert(1) grayscale(100%) brightness(200%); }
+        .naadan-modal-medallion { width: 58px; height: 58px; margin: 4px auto 0; border-radius: 14px; background: rgba(255, 135, 135, 0.16); border: 1.5px solid rgba(255, 135, 135, 0.55); display: flex; align-items: center; justify-content: center; color: #ff8787; font-size: 24px; }
         .naadan-modal .modal-body { padding: 24px 30px 30px; text-align: center; }
         .naadan-modal-eyebrow { display: block; color: var(--brand-gold); font-size: 9.5px; font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 6px; }
-        .naadan-modal-title { color: var(--brand-primary-green); font-size: 21px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.4px; margin-bottom: 8px; }
+        .naadan-modal-title { color: var(--brand-primary-green); font-size: 21px; font-weight: 900; text-transform: uppercase; margin-bottom: 8px; }
         .naadan-modal-copy { color: var(--muted-text); font-size: 13.5px; line-height: 1.65; margin-bottom: 24px; }
         .naadan-modal-actions { display: flex; gap: 10px; justify-content: center; }
-        .btn-modal-danger {
-            background: var(--danger-validation-red); color: #fff; border: none; border-radius: 10px;
-            padding: 10px 22px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase;
-        }
-        .btn-modal-danger:hover:not(:disabled) { background: #bb2d3b; color: #fff; }
-        .btn-modal-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-modal-danger { background: var(--danger-validation-red); color: #fff; border: none; border-radius: 10px; padding: 10px 22px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; }
 
-        /* --- MATCHING D2C EMERALD-GLASS TOP-CENTER NOTIFICATIONS --- */
         .naadan-notice-stack {
-            position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
-            z-index: 1150; display: flex; flex-direction: column; align-items: center;
-            gap: 10px; width: min(92vw, 430px); pointer-events: none;
+            position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 1150;
+            display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(92vw, 430px); pointer-events: none;
         }
         .naadan-notice {
             position: relative; overflow: hidden; pointer-events: auto; width: 100%;
-            background: rgba(19, 56, 33, 0.96); backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            color: #ffffff; border: 1.5px solid rgba(229, 193, 88, 0.55); border-radius: 14px;
-            padding: 14px 16px 16px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
-            display: flex; align-items: center; gap: 13px;
-            opacity: 0; transform: translateY(-16px) scale(0.96);
-            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            background: rgba(19, 56, 33, 0.96); backdrop-filter: blur(14px); color: #ffffff;
+            border: 1.5px solid rgba(229, 193, 88, 0.55); border-radius: 14px; padding: 14px 16px 16px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32); display: flex; align-items: center; gap: 13px;
+            opacity: 0; transform: translateY(-16px) scale(0.96); transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
         .naadan-notice.notice-error { background: rgba(112, 22, 34, 0.96); border-color: rgba(255, 135, 135, 0.6); }
-        .naadan-notice-icon {
-            width: 36px; height: 36px; border-radius: 10px;
-            background: rgba(229, 193, 88, 0.16); color: var(--brand-gold-soft);
-            display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0;
-        }
+        .naadan-notice-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(229, 193, 88, 0.16); color: var(--brand-gold-soft); display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
         .naadan-notice.notice-error .naadan-notice-icon { background: rgba(255, 135, 135, 0.16); color: #ff8787; }
         .naadan-notice-body { flex: 1; min-width: 0; }
         .naadan-notice-title { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: 1.8px; text-transform: uppercase; color: var(--brand-gold-soft); margin-bottom: 2px; }
         .naadan-notice.notice-error .naadan-notice-title { color: #ff9fa8; }
-        .naadan-notice-text { display: block; font-size: 13px; font-weight: 600; color: #ffffff; line-height: 1.4; }
+        .naadan-notice-text { display: block; font-size: 13px; font-weight: 600; line-height: 1.4; }
         .naadan-notice-close { border: none; background: transparent; color: rgba(251, 247, 238, 0.65); font-size: 14px; padding: 4px; cursor: pointer; }
-        .naadan-notice-close:hover { color: #ffffff; }
-        .naadan-notice-progress {
-            position: absolute; bottom: 0; left: 0; height: 3px; width: 100%;
-            background: var(--brand-gold-soft); transform-origin: left;
-            animation: noticeShrink var(--duration, 3200ms) linear forwards;
-        }
+        .naadan-notice-progress { position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; background: var(--brand-gold-soft); transform-origin: left; animation: noticeShrink var(--duration, 3200ms) linear forwards; }
         .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
         @keyframes noticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-        @media (prefers-reduced-motion: reduce) {
-            .float-food-item, .naadan-notice-progress { animation: none; }
-            .naadan-notice, .btn-place-order { transition: none; }
-        }
-
-        /* --- RESPONSIVE FALLBACK FOR TABLET, MOBILE & SHORT SCREENS --- */
-        @media (max-width: 991.98px), (max-height: 680px) {
-            .page-wrapper {
-                height: auto;
-                min-height: calc(100vh - 68px);
-                overflow: visible;
-            }
-            .content-layer {
-                height: auto;
-                padding-bottom: 40px;
-            }
-            .order-items-list,
-            .address-list-wrap {
-                overflow: visible;
-            }
-        }
         @media (max-width: 991.98px) {
-            .checkout-workspace {
-                grid-template-columns: 1fr;
-            }
+            .checkout-workspace { grid-template-columns: 1fr; }
+            .luxury-summary-card { position: static; }
         }
         @media (max-width: 576px) {
             .order-item-row { flex-wrap: wrap; gap: 10px; }
-            .item-actions { width: 100%; justify-content: space-between; padding-left: 62px; }
+            .item-actions { width: 100%; justify-content: space-between; padding-left: 64px; }
             .payment-row { flex-wrap: wrap; }
             .float-food-item { display: none; }
-            .naadan-notice-stack { top: 72px; }
         }
     </style>
 </head>
@@ -987,47 +633,65 @@
 
     <%- include("partials/userHeader") %>
 
-    <!-- D2C EMERALD-GLASS TOP-CENTER NOTIFICATION STACK -->
     <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
 
     <div class="page-wrapper">
-        <!-- Subtle Floating Kerala Food & Spices -->
         <div class="floating-food-bg" aria-hidden="true">
             <span class="float-food-item food-1">🍛</span>
             <span class="float-food-item food-2">🌶️</span>
             <span class="float-food-item food-3">🌿</span>
             <span class="float-food-item food-4">🥥</span>
-            <span class="float-food-item food-5">🧄</span>
         </div>
 
         <main class="container content-layer">
 
-            <!-- Compact Top Bar -->
+            <!-- Top Bar -->
             <div class="checkout-top">
                 <div>
                     <div class="store-breadcrumb">
                         <a href="/">Home</a>
                         <i class="bi bi-chevron-right"></i>
-                        <a href="/cart">My Cart</a>
+                        <a href="/api/cart/page">My Cart</a>
                         <i class="bi bi-chevron-right"></i>
                         <span>Checkout</span>
                     </div>
                     <h1 class="checkout-heading">Checkout</h1>
                 </div>
-                <div class="secure-pill">
-                    <i class="bi bi-shield-check"></i>
-                    Secure Checkout
+
+                <div class="checkout-top-right">
+                    <div class="checkout-chef-pill" id="checkoutChefPill" aria-hidden="true">
+                        <span class="checkout-chef-avatar">
+                            <svg viewBox="0 0 100 96" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                                <path d="M18,96 C18,72 32,64 50,64 C68,64 82,72 82,96 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2.4"/>
+                                <path d="M38,65 Q50,74 62,65 L63,71 Q50,80 37,71 Z" fill="#1B4D2E"/>
+                                <rect x="30" y="30" width="40" height="38" rx="18" fill="#A06B47" stroke="#133821" stroke-width="2.4"/>
+                                <path d="M32,27 C25,25 25,13 35,12 C38,4 46,3 50,8 C54,3 62,4 65,12 C75,13 75,25 68,27 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2.2"/>
+                                <rect x="30" y="23" width="40" height="10" rx="3.5" fill="#FFFEFA" stroke="#133821" stroke-width="2.2"/>
+                                <rect x="31.5" y="28.2" width="37" height="3" fill="#E5C158"/>
+                                <circle cx="42" cy="49" r="2.7" fill="#1F1814"/>
+                                <circle cx="58" cy="49" r="2.7" fill="#1F1814"/>
+                                <path d="M50,55 C45,53 38,55 34,59 C38,58.5 44,58 50,56.5 C56,58 62,58.5 66,59 C62,55 55,53 50,55 Z" fill="#1F1814"/>
+                                <path d="M43,61 Q50,65 57,61" fill="none" stroke="#5A2C1B" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <span id="checkoutChefMsg">Ready to pack your box!</span>
+                    </div>
+
+                    <div class="secure-pill">
+                        <i class="bi bi-shield-check"></i>
+                        Secure Checkout
+                    </div>
                 </div>
             </div>
 
-            <!-- Single-Screen 2-Column Workspace -->
+            <!-- 2-Column Workspace -->
             <div class="checkout-workspace">
 
-                <!-- LEFT COLUMN: ITEMS, ADDRESS, PAYMENT -->
+                <!-- LEFT COLUMN -->
                 <div class="checkout-left-col">
 
                     <!-- 01 / YOUR ITEMS -->
-                    <section class="checkout-section section-items">
+                    <section class="checkout-section">
                         <div class="section-head">
                             <div>
                                 <span class="section-step">01 / Order Review</span>
@@ -1044,7 +708,6 @@
                                     const product = variant?.productId;
                                     const image = product?.images?.[0] || product?.image1;
 
-                                    // All checkout prices and item totals are calculated by the backend.
                                     const originalUnitPrice = item.originalPricePaise / 100;
                                     const discountedUnitPrice = item.finalPricePaise / 100;
                                     const hasOfferDiscount = Number.isSafeInteger(item.discountAmountPaise)
@@ -1072,7 +735,6 @@
 
                                         <div class="item-info">
                                             <h3 class="item-name"><%= product?.name || "Unavailable Product" %></h3>
-
                                             <div class="item-meta-line">
                                                 <% if (variant?.name || variant?.variantName) { %>
                                                     <span class="item-variant-pill"><%= variant?.name || variant?.variantName %></span>
@@ -1083,7 +745,6 @@
                                                     </span>
                                                 <% } %>
                                             </div>
-
                                             <div class="item-pricing">
                                                 <% if (hasOfferDiscount) { %>
                                                     <span class="item-original-price">₹<%= formatPrice(originalUnitPrice) %></span>
@@ -1099,34 +760,17 @@
 
                                         <div class="item-actions">
                                             <div class="qty-stepper">
-                                                <button
-                                                    type="button"
-                                                    class="btn-qty-decrease"
-                                                    aria-label="Decrease quantity"
-                                                    <%= item.quantity <= 1 ? "disabled" : "" %>
-                                                >
+                                                <button type="button" class="btn-qty-decrease" aria-label="Decrease quantity" <%= item.quantity <= 1 ? "disabled" : "" %>>
                                                     <i class="bi bi-dash"></i>
                                                 </button>
                                                 <span><%= item.quantity %></span>
-                                                <button
-                                                    type="button"
-                                                    class="btn-qty-increase"
-                                                    aria-label="Increase quantity"
-                                                    <%= item.quantity >= maxQty ? "disabled" : "" %>
-                                                >
+                                                <button type="button" class="btn-qty-increase" aria-label="Increase quantity" <%= item.quantity >= maxQty ? "disabled" : "" %>>
                                                     <i class="bi bi-plus"></i>
                                                 </button>
                                             </div>
-
-                                            <button
-                                                type="button"
-                                                class="item-remove-btn"
-                                                title="Remove item"
-                                                aria-label="Remove <%= product?.name || 'item' %>"
-                                            >
+                                            <button type="button" class="item-remove-btn" title="Remove item" aria-label="Remove <%= product?.name || 'item' %>">
                                                 <i class="bi bi-trash3"></i>
                                             </button>
-
                                             <div class="item-total-price">₹<%= formatPrice(itemTotal) %></div>
                                         </div>
                                     </div>
@@ -1136,7 +780,7 @@
                     </section>
 
                     <!-- 02 / DELIVERY ADDRESS -->
-                    <section class="checkout-section section-address" id="deliveryAddressSection">
+                    <section class="checkout-section" id="deliveryAddressSection">
                         <div class="section-head">
                             <div>
                                 <span class="section-step">02 / Delivery</span>
@@ -1146,12 +790,11 @@
                                 <i class="bi bi-plus-lg"></i> Add Address
                             </button>
                         </div>
-
                         <div id="addressList" class="address-list-wrap"></div>
                     </section>
 
                     <!-- 03 / PAYMENT METHOD -->
-                    <section class="checkout-section section-payment">
+                    <section class="checkout-section">
                         <div class="section-head">
                             <div>
                                 <span class="section-step">03 / Payment</span>
@@ -1162,9 +805,7 @@
                         <div class="payment-methods-list" id="paymentMethodsList">
                             <label class="payment-row">
                                 <input type="radio" name="paymentMethod" value="COD" checked>
-                                <div class="payment-icon">
-                                    <i class="bi bi-cash-stack"></i>
-                                </div>
+                                <div class="payment-icon"><i class="bi bi-cash-stack"></i></div>
                                 <div class="payment-meta">
                                     <strong>Cash on Delivery</strong>
                                     <small>Pay in cash or UPI when your order arrives.</small>
@@ -1173,35 +814,19 @@
 
                             <label class="payment-row">
                                 <input type="radio" name="paymentMethod" value="Razorpay">
-                                <div class="payment-icon">
-                                    <i class="bi bi-credit-card"></i>
-                                </div>
+                                <div class="payment-icon"><i class="bi bi-credit-card"></i></div>
                                 <div class="payment-meta">
                                     <strong>Online Payment</strong>
                                     <small>UPI, debit card, credit card or net banking.</small>
                                 </div>
                             </label>
 
-                            <label
-                                class="payment-row <%= isWalletSufficient ? '' : 'is-disabled' %>"
-                                aria-disabled="<%= isWalletSufficient ? 'false' : 'true' %>"
-                            >
-                                <input
-                                    type="radio"
-                                    name="paymentMethod"
-                                    value="WALLET"
-                                    <%= isWalletSufficient ? "" : "disabled" %>
-                                >
-                                <div class="payment-icon">
-                                    <i class="bi bi-wallet2"></i>
-                                </div>
+                            <label class="payment-row <%= isWalletSufficient ? '' : 'is-disabled' %>" aria-disabled="<%= isWalletSufficient ? 'false' : 'true' %>">
+                                <input type="radio" name="paymentMethod" value="WALLET" <%= isWalletSufficient ? "" : "disabled" %>>
+                                <div class="payment-icon"><i class="bi bi-wallet2"></i></div>
                                 <div class="payment-meta">
                                     <strong>Naadan Box Wallet</strong>
-                                    <small>
-                                        <%= isWalletSufficient
-                                            ? "Pay the full order amount instantly."
-                                            : "Insufficient balance for this order." %>
-                                    </small>
+                                    <small><%= isWalletSufficient ? "Pay the full order amount instantly." : "Insufficient balance for this order." %></small>
                                 </div>
                                 <span class="payment-pill <%= isWalletSufficient ? 'wallet-ok' : 'wallet-low' %>">
                                     ₹<%= formatPrice(walletBalance) %><%= isWalletSufficient ? "" : " · Low" %>
@@ -1212,7 +837,7 @@
 
                 </div>
 
-                <!-- RIGHT COLUMN: EMERALD-GLASS ORDER SUMMARY -->
+                <!-- RIGHT COLUMN: EMERALD-GLASS SUMMARY -->
                 <aside class="luxury-summary-card">
                     <div id="summaryDynamicTop">
                         <div class="summary-head-row">
@@ -1244,12 +869,6 @@
                                     <strong class="gold-val">− ₹<%= formatPrice(couponDiscount) %></strong>
                                 </div>
                             <% } %>
-                            <% if (showTotalDiscountRow) { %>
-                                <div class="summary-line">
-                                    <span>Total Discount</span>
-                                    <strong class="gold-val">− ₹<%= formatPrice(totalDiscount) %></strong>
-                                </div>
-                            <% } %>
                             <div class="summary-line">
                                 <span>Shipping Charge</span>
                                 <strong class="<%= isFreeShipping ? 'gold-val' : '' %>">
@@ -1263,9 +882,7 @@
                                 <span><i class="bi bi-truck"></i>Estimated Delivery</span>
                                 <strong>
                                     <% if (earliestDelivery && latestDelivery) { %>
-                                        <%= earliestDelivery.toLocaleDateString("en-IN", deliveryDateOptions) %>
-                                        –
-                                        <%= latestDelivery.toLocaleDateString("en-IN", deliveryDateOptions) %>
+                                        <%= earliestDelivery.toLocaleDateString("en-IN", deliveryDateOptions) %> – <%= latestDelivery.toLocaleDateString("en-IN", deliveryDateOptions) %>
                                     <% } else { %>
                                         2–3 Days
                                     <% } %>
@@ -1280,25 +897,75 @@
                         </div>
                     </div>
 
+                    <section class="checkout-coupon-section" id="checkoutCouponSection" data-applied-coupon-code="<%= activeCouponCode %>">
+                        <h3 class="checkout-coupon-title"><i class="bi bi-ticket-perforated me-1"></i> Apply a coupon</h3>
+
+                        <div class="d-flex gap-2">
+                            <input
+                                type="text"
+                                id="couponCodeInput"
+                                class="form-control checkout-coupon-input"
+                                placeholder="Enter coupon code"
+                                maxlength="30"
+                                autocomplete="off"
+                                value="<%= activeCouponCode %>"
+                                <%= activeCouponCode ? "disabled" : "" %>
+                            >
+                            <button type="button" class="btn btn-warning coupon-use-button" id="applyCouponButton" <%= activeCouponCode ? "disabled" : "" %>>
+                                Apply
+                            </button>
+                        </div>
+
+                        <div id="couponMessage" class="checkout-coupon-message mt-2" aria-live="polite"></div>
+
+                        <% if (activeCouponCode) { %>
+                            <div class="applied-coupon-row" id="appliedCouponRow">
+                                <span class="applied-coupon-label">
+                                    <i class="bi bi-check-circle-fill me-1"></i> <%= activeCouponCode %> applied
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-danger coupon-use-button" id="removeCouponButton">Remove</button>
+                            </div>
+                        <% } %>
+
+                        <div id="availableCouponsSection" class="mt-3">
+                            <p class="text-white-50 small mb-2">Available coupons</p>
+                            <% if (coupons.length > 0) { %>
+                                <% coupons.forEach((coupon) => { %>
+                                    <div class="available-coupon-row">
+                                        <div>
+                                            <div class="available-coupon-code"><%= coupon.code %></div>
+                                            <div class="available-coupon-description">
+                                                <% if (coupon.discountType === "PERCENTAGE") { %>
+                                                    <%= coupon.discountValue %>% discount
+                                                <% } else { %>
+                                                    ₹<%= formatPrice(coupon.discountValue / 100) %> discount
+                                                <% } %>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-light coupon-use-button use-coupon-btn" data-coupon-code="<%= coupon.code %>" <%= activeCouponCode ? "disabled" : "" %>>
+                                            Use
+                                        </button>
+                                    </div>
+                                <% }); %>
+                            <% } else { %>
+                                <p class="text-white-50 small mb-0">No available coupons for this cart.</p>
+                            <% } %>
+                        </div>
+                    </section>
+
                     <div>
                         <div class="summary-total-row" id="summaryTotalRow">
                             <span>Total Payable</span>
                             <strong>₹<%= formatPrice(finalAmount) %></strong>
                         </div>
 
-                        <button
-                            type="button"
-                            class="btn-place-order"
-                            id="placeOrderButton"
-                            <%= savedAddresses.length === 0 || items.length === 0 ? "disabled" : "" %>
-                        >
+                        <button type="button" class="btn-place-order" id="placeOrderButton" <%= savedAddresses.length === 0 || items.length === 0 ? "disabled" : "" %>>
                             <i class="bi bi-bag-check"></i>
                             <span>Place Order</span>
                         </button>
 
-                        <a href="/cart" class="summary-back-link">
-                            <i class="bi bi-arrow-left"></i>
-                            Return to Cart
+                        <a href="/api/cart/page" class="summary-back-link">
+                            <i class="bi bi-arrow-left"></i> Return to Cart
                         </a>
                     </div>
                 </aside>
@@ -1308,7 +975,7 @@
         </main>
     </div>
 
-    <!-- SLIDE-OUT ADD / EDIT ADDRESS DRAWER (ZERO NATIVE <select>) -->
+    <!-- SLIDE-OUT ADD / EDIT ADDRESS DRAWER -->
     <div class="offcanvas offcanvas-end naadan-drawer" tabindex="-1" id="addressDrawer">
         <div class="offcanvas-header">
             <div>
@@ -1350,29 +1017,15 @@
                 </div>
                 <span id="pincodeMessage" aria-live="polite"></span>
 
-                <!-- Custom UI State Dropdown -->
                 <label class="address-form-label mt-2" id="addressStateLabel">State</label>
                 <div class="drawer-select-wrap" id="stateDropdown">
                     <input type="hidden" id="addressState" value="">
-                    <button
-                        type="button"
-                        class="drawer-select-trigger"
-                        id="addressStateTrigger"
-                        aria-labelledby="addressStateLabel"
-                        aria-haspopup="listbox"
-                        aria-expanded="false"
-                    >
+                    <button type="button" class="drawer-select-trigger" id="addressStateTrigger" aria-labelledby="addressStateLabel" aria-haspopup="listbox" aria-expanded="false">
                         <span id="addressStateText">Select State</span>
                         <i class="bi bi-chevron-down"></i>
                     </button>
                     <div class="drawer-select-menu" role="listbox">
-                        <input
-                            type="text"
-                            class="drawer-select-search"
-                            id="stateSearchInput"
-                            placeholder="Search state..."
-                            autocomplete="off"
-                        >
+                        <input type="text" class="drawer-select-search" id="stateSearchInput" placeholder="Search state..." autocomplete="off">
                         <div class="drawer-select-options" id="stateOptionsList"></div>
                     </div>
                 </div>
@@ -1380,18 +1033,10 @@
 
                 <div class="row g-2 mt-2">
                     <div class="col-6">
-                        <!-- Custom UI Address Type Dropdown -->
                         <label class="address-form-label" id="addressTypeLabel">Address Type</label>
                         <div class="drawer-select-wrap" id="addressTypeDropdown">
                             <input type="hidden" id="addressType" value="Home">
-                            <button
-                                type="button"
-                                class="drawer-select-trigger has-value"
-                                id="addressTypeTrigger"
-                                aria-labelledby="addressTypeLabel"
-                                aria-haspopup="listbox"
-                                aria-expanded="false"
-                            >
+                            <button type="button" class="drawer-select-trigger has-value" id="addressTypeTrigger" aria-labelledby="addressTypeLabel" aria-haspopup="listbox" aria-expanded="false">
                                 <span id="addressTypeText">Home</span>
                                 <i class="bi bi-chevron-down"></i>
                             </button>
@@ -1470,18 +1115,53 @@
         const paymentMethodsList = document.getElementById("paymentMethodsList");
         const summaryDynamicTop = document.getElementById("summaryDynamicTop");
         const summaryTotalRow = document.getElementById("summaryTotalRow");
+        const checkoutCouponSection = document.getElementById("checkoutCouponSection");
         const noticeStack = document.getElementById("noticeStack");
+        const chefPill = document.getElementById("checkoutChefPill");
+        const chefMsg = document.getElementById("checkoutChefMsg");
 
-        // Safe JSON response parser (avoids raw SyntaxError on HTML error pages)
+        let chefTimer = null;
+        const setChefMood = (message, mood = "") => {
+            if (chefMsg && message) chefMsg.textContent = message;
+            if (!chefPill) return;
+            chefPill.classList.remove("is-cheer", "is-oops");
+            if (mood) {
+                void chefPill.offsetWidth;
+                chefPill.classList.add(mood);
+            }
+            clearTimeout(chefTimer);
+            if (mood) {
+                chefTimer = setTimeout(() => {
+                    chefPill.classList.remove("is-cheer", "is-oops");
+                    if (chefMsg) chefMsg.textContent = "Ready to pack your box!";
+                }, 2400);
+            }
+        };
+
         const parseJsonResponse = async (response, fallbackMessage = "Unexpected server response. Please try again.") => {
             const contentType = response.headers.get("content-type") || "";
-            if (!contentType.includes("application/json")) {
-                throw new Error(fallbackMessage);
-            }
+            if (!contentType.includes("application/json")) throw new Error(fallbackMessage);
             return response.json();
         };
 
-        // Custom Drawer Dropdowns (State & Address Type)
+        const getAppliedCouponCode = () => checkoutCouponSection?.dataset.appliedCouponCode?.trim() || "";
+
+        const getApiErrorMessage = (result, fallbackMessage) => {
+            if (typeof result?.message === "string" && result.message.trim()) return result.message;
+            if (result?.errors && typeof result.errors === "object") {
+                const firstError = Object.values(result.errors).find((m) => typeof m === "string" && m.trim());
+                if (firstError) return firstError;
+            }
+            return fallbackMessage;
+        };
+
+        const setCouponMessage = (message, isError = false) => {
+            const messageElement = document.getElementById("couponMessage");
+            if (!messageElement) return;
+            messageElement.textContent = message;
+            messageElement.className = `checkout-coupon-message mt-2 ${isError ? "error" : "success"}`;
+        };
+
         const INDIAN_STATES = [
             "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Delhi",
             "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand",
@@ -1496,7 +1176,6 @@
         const addressStateText = document.getElementById("addressStateText");
         const stateSearchInput = document.getElementById("stateSearchInput");
         const stateOptionsList = document.getElementById("stateOptionsList");
-
         const addressTypeDropdown = document.getElementById("addressTypeDropdown");
         const addressTypeTrigger = document.getElementById("addressTypeTrigger");
         const addressTypeText = document.getElementById("addressTypeText");
@@ -1529,18 +1208,11 @@
         const renderStateOptions = (query = "") => {
             stateOptionsList.innerHTML = "";
             const q = query.toLowerCase().trim();
-            const filtered = q
-                ? INDIAN_STATES.filter((s) => s.toLowerCase().includes(q))
-                : INDIAN_STATES;
-
+            const filtered = q ? INDIAN_STATES.filter((s) => s.toLowerCase().includes(q)) : INDIAN_STATES;
             if (!filtered.length) {
-                const empty = document.createElement("div");
-                empty.className = "drawer-select-empty";
-                empty.textContent = "No matching state found";
-                stateOptionsList.appendChild(empty);
+                stateOptionsList.innerHTML = '<div class="drawer-select-empty">No matching state found</div>';
                 return;
             }
-
             filtered.forEach((stateName) => {
                 const btn = document.createElement("button");
                 btn.type = "button";
@@ -1596,8 +1268,6 @@
         });
 
         document.addEventListener("click", () => closeDrawerDropdowns());
-
-        // Intercept Escape while a custom dropdown is open so the drawer itself stays open
         addressDrawerEl.addEventListener("keydown", (e) => {
             if (e.key === "Escape" && (stateDropdown.classList.contains("open") || addressTypeDropdown.classList.contains("open"))) {
                 e.preventDefault();
@@ -1605,14 +1275,9 @@
                 closeDrawerDropdowns();
             }
         }, true);
-
-        addressDrawerEl.addEventListener("hidden.bs.offcanvas", () => {
-            closeDrawerDropdowns();
-        });
-
+        addressDrawerEl.addEventListener("hidden.bs.offcanvas", () => closeDrawerDropdowns());
         renderStateOptions();
 
-        // Reusable D2C Confirmation Modal
         const confirmModalEl = document.getElementById("naadanConfirmModal");
         const confirmModal = new bootstrap.Modal(confirmModalEl);
         const confirmModalEyebrow = document.getElementById("confirmModalEyebrow");
@@ -1636,20 +1301,10 @@
             const callback = onConfirmCallback;
             confirmModalActionBtn.disabled = true;
             confirmModalActionBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Please wait...';
-            try {
-                await callback();
-            } finally {
-                confirmModal.hide();
-                onConfirmCallback = null;
-            }
+            try { await callback(); } finally { confirmModal.hide(); onConfirmCallback = null; }
         });
+        confirmModalEl.addEventListener("hidden.bs.modal", () => { confirmModalActionBtn.disabled = false; onConfirmCallback = null; });
 
-        confirmModalEl.addEventListener("hidden.bs.modal", () => {
-            confirmModalActionBtn.disabled = false;
-            onConfirmCallback = null;
-        });
-
-        // Celebratory Spice & Curry Burst on Order Success
         const triggerOrderBurst = (sourceButton) => {
             if (!sourceButton || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
             const rect = sourceButton.getBoundingClientRect();
@@ -1678,10 +1333,8 @@
         let originalPin = "";
         let pinRequest = 0;
 
-        // D2C Emerald-Glass Top-Center Notification (No Browser Alerts)
         const showNotice = (message, isError = false, title = "") => {
             if (!noticeStack) return;
-
             const duration = isError ? 4200 : 3200;
             const notice = document.createElement("div");
             notice.className = `naadan-notice ${isError ? "notice-error" : ""}`;
@@ -1690,21 +1343,16 @@
 
             const iconWrap = document.createElement("div");
             iconWrap.className = "naadan-notice-icon";
-            iconWrap.innerHTML = isError
-                ? '<i class="bi bi-exclamation-circle-fill"></i>'
-                : '<i class="bi bi-check2-circle"></i>';
+            iconWrap.innerHTML = isError ? '<i class="bi bi-exclamation-circle-fill"></i>' : '<i class="bi bi-check2-circle"></i>';
 
             const body = document.createElement("div");
             body.className = "naadan-notice-body";
-
             const heading = document.createElement("span");
             heading.className = "naadan-notice-title";
             heading.textContent = title || (isError ? "Notice" : "Naadan Box");
-
             const text = document.createElement("span");
             text.className = "naadan-notice-text";
             text.textContent = message;
-
             body.append(heading, text);
 
             const closeBtn = document.createElement("button");
@@ -1720,22 +1368,18 @@
                 notice.classList.remove("show");
                 setTimeout(() => notice.remove(), 280);
             };
-
             closeBtn.addEventListener("click", dismiss);
             notice.append(iconWrap, body, closeBtn, progress);
             noticeStack.appendChild(notice);
-
             requestAnimationFrame(() => notice.classList.add("show"));
             setTimeout(dismiss, duration);
         };
 
         const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
-            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
         })[char]);
 
-        const getSelectedPaymentMethod = () => {
-            return document.querySelector('input[name="paymentMethod"]:checked')?.value || "COD";
-        };
+        const getSelectedPaymentMethod = () => document.querySelector('input[name="paymentMethod"]:checked')?.value || "COD";
 
         const syncPlaceOrderButton = () => {
             if (!placeOrderButton) return;
@@ -1754,6 +1398,10 @@
         paymentMethodsList?.addEventListener("change", (event) => {
             if (event.target.matches('input[name="paymentMethod"]')) {
                 syncPlaceOrderButton();
+                const val = event.target.value;
+                if (val === "WALLET") setChefMood("Wallet credits ready!", "is-cheer");
+                else if (val === "Razorpay") setChefMood("Instant UPI & card checkout!", "is-cheer");
+                else setChefMood("Pay at your doorstep!", "");
             }
         });
 
@@ -1898,12 +1546,14 @@
                 pinMessage.textContent = `PIN verified — ${result.city}, ${result.state}`;
                 pinMessage.className = "success";
                 pincode.classList.remove("input-error");
+                setChefMood(`Route verified: ${result.city}!`, "is-cheer");
                 return true;
             } catch (error) {
                 if (request === pinRequest) {
                     pinMessage.textContent = error.message;
                     pinMessage.className = "error";
                     pincode.classList.add("input-error");
+                    setChefMood("Check that PIN code!", "is-oops");
                 }
                 return false;
             }
@@ -1933,7 +1583,6 @@
 
         document.getElementById("btnAddAddress").addEventListener("click", openAddForm);
 
-        // Clear inline field errors on edit
         fullName.addEventListener("input", () => setFieldError(fullName, "addressFullNameError", ""));
         phone.addEventListener("input", () => {
             phone.value = phone.value.replace(/\D/g, "").slice(0, 10);
@@ -1985,10 +1634,7 @@
                 if (msg && !firstInvalid) firstInvalid = el;
             });
 
-            if (firstInvalid) {
-                firstInvalid.focus();
-                return;
-            }
+            if (firstInvalid) { firstInvalid.focus(); return; }
 
             if (!/^\d{6}$/.test(data.pincode)) {
                 pinMessage.textContent = "Enter a valid 6-digit PIN code.";
@@ -1999,10 +1645,7 @@
             }
 
             if (!pinVerified || data.pincode !== originalPin) {
-                if (!await verifyPin()) {
-                    pincode.focus();
-                    return;
-                }
+                if (!await verifyPin()) { pincode.focus(); return; }
                 data.state = state.value;
             }
 
@@ -2018,9 +1661,11 @@
                 const result = await parseJsonResponse(response, "Unable to save address.");
                 if (!response.ok || !result.success) throw new Error(result.message || "Unable to save address.");
                 drawer.hide();
+                setChefMood("Address saved!", "is-cheer");
                 showNotice(id ? "Address updated successfully." : "Address added successfully.", false, "Address Saved");
                 await loadAddresses(result.address?._id || id || null);
             } catch (error) {
+                setChefMood("Couldn't save address!", "is-oops");
                 showNotice(error.message || "Unable to save address.", true, "Save Failed");
             } finally {
                 saveButton.disabled = false;
@@ -2028,18 +1673,13 @@
             }
         });
 
-        // In-Place Checkout Refresh (Zero Page Reload — syncs items, summary & wallet balance eligibility)
         const refreshCheckoutInPlace = async () => {
             const previousMethod = getSelectedPaymentMethod();
             const response = await fetch(window.location.href, {
                 credentials: "same-origin",
                 headers: { "X-Requested-With": "XMLHttpRequest" }
             });
-
-            if (response.redirected) {
-                window.location.href = response.url;
-                return;
-            }
+            if (response.redirected) { window.location.href = response.url; return; }
 
             const html = await response.text();
             const doc = new DOMParser().parseFromString(html, "text/html");
@@ -2049,9 +1689,10 @@
             const freshPayments = doc.getElementById("paymentMethodsList");
             const freshSummaryTop = doc.getElementById("summaryDynamicTop");
             const freshSummaryTotal = doc.getElementById("summaryTotalRow");
+            const freshCouponSection = doc.getElementById("checkoutCouponSection");
 
             if (!freshItems || freshItems.querySelectorAll(".order-item-row").length === 0) {
-                window.location.href = "/cart";
+                window.location.href = "/api/cart/page";
                 return;
             }
 
@@ -2059,6 +1700,10 @@
             if (itemsSectionTitle && freshTitle) itemsSectionTitle.textContent = freshTitle.textContent;
             if (summaryDynamicTop && freshSummaryTop) summaryDynamicTop.innerHTML = freshSummaryTop.innerHTML;
             if (summaryTotalRow && freshSummaryTotal) summaryTotalRow.innerHTML = freshSummaryTotal.innerHTML;
+            if (checkoutCouponSection && freshCouponSection) {
+                checkoutCouponSection.innerHTML = freshCouponSection.innerHTML;
+                checkoutCouponSection.dataset.appliedCouponCode = freshCouponSection.dataset.appliedCouponCode || "";
+            }
 
             if (paymentMethodsList && freshPayments) {
                 paymentMethodsList.innerHTML = freshPayments.innerHTML;
@@ -2069,31 +1714,70 @@
                     const fallbackRadio = paymentMethodsList.querySelector('input[name="paymentMethod"][value="COD"]');
                     if (fallbackRadio) fallbackRadio.checked = true;
                     if (previousMethod === "WALLET") {
-                        showNotice(
-                            "Wallet balance is insufficient for the updated order total. Switched to Cash on Delivery.",
-                            true,
-                            "Payment Method Updated"
-                        );
+                        showNotice("Wallet balance is insufficient for the updated order total. Switched to Cash on Delivery.", true, "Payment Method Updated");
                     }
                 }
             }
 
             const freshBadge = doc.querySelector(".cart-badge");
             const currentBadge = document.querySelector(".cart-badge");
-            if (freshBadge && currentBadge) {
-                currentBadge.textContent = freshBadge.textContent;
-            }
-
+            if (freshBadge && currentBadge) currentBadge.textContent = freshBadge.textContent;
             syncPlaceOrderButton();
         };
 
-        // Interactive Item Stepper & UI-Confirmed Remove (Zero Reload)
+        if (checkoutCouponSection) {
+            checkoutCouponSection.addEventListener("click", async (event) => {
+                const applyButton = event.target.closest("#applyCouponButton");
+                const useButton = event.target.closest(".use-coupon-btn");
+                const removeButton = event.target.closest("#removeCouponButton");
+                if (!applyButton && !useButton && !removeButton) return;
+
+                if (removeButton) {
+                    removeButton.disabled = true;
+                    try {
+                        const response = await fetch("/checkout/remove-coupon", { method: "POST", credentials: "same-origin", headers: { "Accept": "application/json" } });
+                        const result = await parseJsonResponse(response, "Unable to remove coupon.");
+                        if (!response.ok || !result.success) throw new Error(getApiErrorMessage(result, "Unable to remove coupon."));
+                        await refreshCheckoutInPlace();
+                        setChefMood("Coupon removed", "");
+                        showNotice(result.message || "Coupon removed successfully.", false, "Coupon Removed");
+                    } catch (error) {
+                        setCouponMessage(error.message || "Unable to remove coupon.", true);
+                        removeButton.disabled = false;
+                    }
+                    return;
+                }
+
+                const couponInput = document.getElementById("couponCodeInput");
+                const couponCode = useButton ? (useButton.dataset.couponCode || "").trim() : (couponInput?.value || "").trim();
+                if (!couponCode) { setCouponMessage("Please enter or select a coupon code.", true); couponInput?.focus(); return; }
+
+                const actionButton = applyButton || useButton;
+                actionButton.disabled = true;
+                try {
+                    const response = await fetch("/checkout/apply-coupon", {
+                        method: "POST", credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                        body: JSON.stringify({ couponCode })
+                    });
+                    const result = await parseJsonResponse(response, "Unable to apply coupon.");
+                    if (!response.ok || !result.success) throw new Error(getApiErrorMessage(result, "Unable to apply coupon."));
+                    await refreshCheckoutInPlace();
+                    setChefMood("Nice savings applied!", "is-cheer");
+                    showNotice(result.message || "Coupon applied successfully.", false, "Coupon Applied");
+                } catch (error) {
+                    setCouponMessage(error.message || "Unable to apply coupon.", true);
+                    setChefMood("Coupon didn't match!", "is-oops");
+                    actionButton.disabled = false;
+                }
+            });
+        }
+
         if (checkoutItemsList) {
             checkoutItemsList.addEventListener("click", async (event) => {
                 const decBtn = event.target.closest(".btn-qty-decrease");
                 const incBtn = event.target.closest(".btn-qty-increase");
                 const remBtn = event.target.closest(".item-remove-btn");
-
                 if (!decBtn && !incBtn && !remBtn) return;
 
                 const row = event.target.closest(".order-item-row");
@@ -2113,9 +1797,7 @@
                         onConfirm: async () => {
                             row.classList.add("updating");
                             try {
-                                const response = await fetch(`/api/cart/${encodeURIComponent(cartId)}`, {
-                                    method: "DELETE", credentials: "same-origin", headers: { "Accept": "application/json" }
-                                });
+                                const response = await fetch(`/api/cart/${encodeURIComponent(cartId)}`, { method: "DELETE", credentials: "same-origin", headers: { "Accept": "application/json" } });
                                 const result = await parseJsonResponse(response, "Unable to remove product.");
                                 if (!response.ok || !result.success) throw new Error(result.message || "Unable to remove product.");
                                 await refreshCheckoutInPlace();
@@ -2131,7 +1813,6 @@
 
                 const newQty = incBtn ? currentQty + 1 : currentQty - 1;
                 if (newQty < 1 || newQty > maxQty) return;
-
                 row.classList.add("updating");
                 try {
                     const response = await fetch(`/api/cart/${encodeURIComponent(cartId)}`, {
@@ -2149,218 +1830,125 @@
             });
         }
 
-        // Create or reuse a separate idempotency key for each payment method.
         const getOrCreateIdempotencyKey = (storageKey) => {
-            let idempotencyKey = sessionStorage.getItem(storageKey);
-
-            if (!idempotencyKey) {
-                idempotencyKey = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+            let key = sessionStorage.getItem(storageKey);
+            if (!key) {
+                key = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
                     ? crypto.randomUUID()
                     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-                sessionStorage.setItem(storageKey, idempotencyKey);
+                sessionStorage.setItem(storageKey, key);
             }
-
-            return idempotencyKey;
+            return key;
         };
 
-        // Unified Direct Order Flow (COD & WALLET — zero duplication)
         const placeDirectOrder = async ({ paymentMethod, storageKey, successMessage, errorTitle }) => {
             try {
                 const idempotencyKey = getOrCreateIdempotencyKey(storageKey);
-
                 const response = await fetch("/checkout/place-order", {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Accept": "application/json",
-                        "Idempotency-Key": idempotencyKey
-                    },
-                    body: JSON.stringify({
-                        addressId: selectedAddressId,
-                        paymentMethod
-                    })
+                    method: "POST", credentials: "same-origin",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json", "Idempotency-Key": idempotencyKey },
+                    body: JSON.stringify({ addressId: selectedAddressId, paymentMethod, couponCode: getAppliedCouponCode() || null })
                 });
-
-                if (response.redirected) {
-                    window.location.href = response.url;
-                    return;
-                }
-
+                if (response.redirected) { window.location.href = response.url; return; }
                 const result = await parseJsonResponse(response, "Unable to place order.");
-
-                if (!response.ok || !result.success) {
-                    throw new Error(result.message || "Unable to place order.");
-                }
-
-                if (typeof result.redirectUrl !== "string" || !result.redirectUrl) {
-                    throw new Error("Order placed, but unable to open the confirmation page. Please check your orders.");
-                }
+                if (!response.ok || !result.success) throw new Error(result.message || "Unable to place order.");
+                if (typeof result.redirectUrl !== "string" || !result.redirectUrl) throw new Error("Order placed, but unable to open the confirmation page.");
 
                 sessionStorage.removeItem(storageKey);
-
                 triggerOrderBurst(placeOrderButton);
+                setChefMood("Order confirmed!", "is-cheer");
                 showNotice(successMessage, false, "Order Confirmed");
-
-                setTimeout(() => {
-                    window.location.href = result.redirectUrl;
-                }, 650);
-
+                setTimeout(() => { window.location.href = result.redirectUrl; }, 650);
             } catch (error) {
+                setChefMood("Couldn't place order", "is-oops");
                 showNotice(error.message || "Unable to place order.", true, errorTitle);
-                if (paymentMethod === "WALLET") {
-                    refreshCheckoutInPlace().catch(() => {});
-                }
+                if (paymentMethod === "WALLET") refreshCheckoutInPlace().catch(() => {});
                 syncPlaceOrderButton();
             }
         };
 
-        // Online Payment Flow (Razorpay)
         const placeRazorpayOrder = async () => {
             try {
-                if (typeof window.Razorpay !== "function") {
-                    throw new Error("Online payment is currently unavailable. Please try another payment method.");
-                }
-
+                if (typeof window.Razorpay !== "function") throw new Error("Online payment is currently unavailable.");
                 const idempotencyKey = getOrCreateIdempotencyKey("naadanBoxRazorpayOrderIdempotencyKey");
-
-                const response = await fetch("/orders/razorpay/create", {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Accept": "application/json",
-                        "Idempotency-Key": idempotencyKey
-                    },
-                    body: JSON.stringify({
-                        addressId: selectedAddressId,
-                        paymentMethod: "Razorpay"
-                    })
+                const response = await fetch("/checkout/create-razorpay-order", {
+                    method: "POST", credentials: "same-origin",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json", "Idempotency-Key": idempotencyKey },
+                    body: JSON.stringify({ addressId: selectedAddressId, paymentMethod: "Razorpay", couponCode: getAppliedCouponCode() || null })
                 });
-
                 const result = await parseJsonResponse(response, "Unable to prepare online payment.");
-
                 if (!response.ok || !result.success) {
-                    throw new Error(result.message || "Unable to prepare online payment.");
+                    const sessionExpired = result.errors?.order === "This payment session has expired. Please start checkout again";
+                    if (sessionExpired) sessionStorage.removeItem("naadanBoxRazorpayOrderIdempotencyKey");
+                    throw new Error(result.errors?.order || result.message || "Unable to prepare online payment.");
                 }
 
-                if (
-                    typeof result.keyId !== "string" ||
-                    !result.keyId ||
-                    typeof result.razorpayOrderId !== "string" ||
-                    !result.razorpayOrderId ||
-                    !Number.isSafeInteger(result.amount) ||
-                    result.amount <= 0 ||
-                    result.currency !== "INR" ||
-                    typeof result.orderId !== "string" ||
-                    !result.orderId
-                ) {
-                    throw new Error("Invalid payment information received. Please try again.");
-                }
+                let paymentFailed = false;
 
-                const checkoutOptions = {
+                const checkout = new window.Razorpay({
                     key: result.keyId,
                     amount: result.amount,
                     currency: result.currency,
                     name: "Naadan Box",
                     description: `Payment for order ${result.orderId}`,
                     order_id: result.razorpayOrderId,
-
                     handler: async (paymentResponse) => {
                         try {
                             const verifyResponse = await fetch("/orders/razorpay/verify", {
-                                method: "POST",
-                                credentials: "same-origin",
-                                headers: {
-                                    "Content-Type": "application/json",
-                                    "Accept": "application/json"
-                                },
+                                method: "POST", credentials: "same-origin",
+                                headers: { "Content-Type": "application/json", "Accept": "application/json" },
                                 body: JSON.stringify(paymentResponse)
                             });
-
-                            const verifyResult = await parseJsonResponse(
-                                verifyResponse,
-                                "Payment received, but confirmation is still pending. Please check My Orders."
-                            );
-
-                            if (!verifyResponse.ok || !verifyResult.success) {
-                                throw new Error(
-                                    verifyResult.message ||
-                                    "Payment received, but confirmation is still pending. Please check My Orders."
-                                );
+                            const verifyResult = await parseJsonResponse(verifyResponse, "Payment confirmation pending.");
+                            if (!verifyResponse.ok || !verifyResult.success || verifyResult.paymentStatus !== "Paid" || !verifyResult.redirectUrl) {
+                                throw new Error(verifyResult.message || "Payment confirmation pending. Please check My Orders.");
                             }
-
-                            if (
-                                verifyResult.paymentStatus !== "Paid" ||
-                                typeof verifyResult.redirectUrl !== "string" ||
-                                !verifyResult.redirectUrl
-                            ) {
-                                throw new Error("Payment confirmation is pending. Please check My Orders.");
-                            }
-
                             sessionStorage.removeItem("naadanBoxRazorpayOrderIdempotencyKey");
-
                             triggerOrderBurst(placeOrderButton);
+                            setChefMood("Payment verified!", "is-cheer");
                             showNotice("Your payment was successful.", false, "Payment Confirmed");
-
-                            setTimeout(() => {
-                                window.location.href = verifyResult.redirectUrl;
-                            }, 650);
-
+                            setTimeout(() => { window.location.href = verifyResult.redirectUrl; }, 650);
                         } catch (error) {
-                            showNotice(
-                                error.message || "Unable to confirm payment. Please check My Orders.",
-                                true,
-                                "Payment Confirmation"
-                            );
+                            showNotice(error.message || "Unable to confirm payment.", true, "Payment Confirmation");
                             syncPlaceOrderButton();
                         }
                     },
-
                     modal: {
                         ondismiss: () => {
-                            showNotice(
-                                "Payment was not completed. You can retry using the same pending payment session.",
-                                true,
-                                "Payment Cancelled"
-                            );
+                            if (paymentFailed) {
+                                window.location.href = `/orders/${encodeURIComponent(result.orderId)}/failure`;
+                                return;
+                            }
+
+                            showNotice("Payment was not completed. You can retry using the same pending payment session.", true, "Payment Cancelled");
                             syncPlaceOrderButton();
                         }
                     },
+                    theme: { color: "#1B4D2E" }
+                });
 
-                    theme: {
-                        color: "#1B4D2E"
-                    }
-                };
+                checkout.on("payment.failed", (failure) => {
+                    paymentFailed = true;
 
-                const razorpayCheckout = new window.Razorpay(checkoutOptions);
-
-                razorpayCheckout.on("payment.failed", (paymentFailure) => {
-                    const failureMessage =
-                        paymentFailure?.error?.description ||
-                        "Payment could not be completed. You can try again.";
-
-                    showNotice(failureMessage, true, "Payment Failed");
+                    showNotice(failure?.error?.description || "Payment could not be completed.", true, "Payment Failed");
                     syncPlaceOrderButton();
                 });
 
-                razorpayCheckout.open();
-
+                checkout.open();
             } catch (error) {
+                setChefMood("Payment hiccup!", "is-oops");
                 showNotice(error.message || "Unable to start online payment.", true, "Payment Failed");
                 syncPlaceOrderButton();
             }
         };
 
-        // Place Order
         placeOrderButton?.addEventListener("click", async () => {
             if (!selectedAddressId) {
+                setChefMood("Pick a delivery spot!", "is-oops");
                 showNotice("Please select a delivery address.", true, "Address Required");
                 return;
             }
-
             const paymentMethod = getSelectedPaymentMethod();
-
             if (!["COD", "Razorpay", "WALLET"].includes(paymentMethod)) {
                 showNotice("Please select a valid payment method.", true, "Payment Required");
                 return;
@@ -2372,29 +1960,16 @@
                 : '<span class="spinner-border spinner-border-sm me-2"></span>Placing Order...';
 
             if (paymentMethod === "COD") {
-                await placeDirectOrder({
-                    paymentMethod: "COD",
-                    storageKey: "naadanBoxOrderIdempotencyKey",
-                    successMessage: "Your order has been placed successfully.",
-                    errorTitle: "Order Failed"
-                });
+                await placeDirectOrder({ paymentMethod: "COD", storageKey: "naadanBoxOrderIdempotencyKey", successMessage: "Your order has been placed successfully.", errorTitle: "Order Failed" });
                 return;
             }
-
             if (paymentMethod === "WALLET") {
-                await placeDirectOrder({
-                    paymentMethod: "WALLET",
-                    storageKey: "naadanBoxWalletOrderIdempotencyKey",
-                    successMessage: "Your wallet payment was successful.",
-                    errorTitle: "Wallet Payment Failed"
-                });
+                await placeDirectOrder({ paymentMethod: "WALLET", storageKey: "naadanBoxWalletOrderIdempotencyKey", successMessage: "Your wallet payment was successful.", errorTitle: "Wallet Payment Failed" });
                 return;
             }
-
             await placeRazorpayOrder();
         });
     });
     </script>
-
 </body>
 </html>

@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coupons - Naadan Box</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           NAADAN BOX ADMIN PALETTE (Matches Offers & Admin)
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+        }
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, input, a { font: inherit; }
+        button { cursor: pointer; }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .coupons-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1700px;
+            margin: 0 auto;
+            padding: 34px 38px 48px;
+        }
+
+        /* =====================================================
+           BOTANICAL BACKGROUND
+        ===================================================== */
+        .coupon-leaf {
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 100% 0 100% 0;
+        }
+
+        .coupon-leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            background: rgba(213, 216, 199, .32);
+            transform: rotate(-34deg);
+        }
+
+        .coupon-leaf-right::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 145px;
+            left: 110px;
+            top: -27px;
+            background: rgba(190, 181, 145, .22);
+            transform: rotate(-20deg);
+        }
+
+        .coupon-leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            background: rgba(218, 218, 203, .25);
+            transform: rotate(43deg);
+        }
+
+        .coupon-leaf-small {
+            width: 90px;
+            height: 38px;
+            right: 100px;
+            bottom: 25px;
+            background: rgba(218, 218, 203, .18);
+            transform: rotate(28deg);
+        }
+
+        /* =====================================================
+           HERO & TOP ACTION BAR
+        ===================================================== */
+        .coupon-hero {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .coupon-eyebrow {
+            margin-bottom: 7px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .coupon-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .coupon-subtitle {
+            max-width: 520px;
+            margin: 7px auto 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .hero-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 13px;
+        }
+
+        .hero-decoration::before,
+        .hero-decoration::after {
+            content: "";
+            width: 34px;
+            height: 2px;
+            border-radius: 10px;
+            background: var(--gold);
+        }
+
+        .hero-decoration::after {
+            height: 1px;
+            background: #D9CDA9;
+        }
+
+        .hero-decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-bottom: 16px;
+        }
+
+        .add-coupon-button {
+            min-width: 145px;
+            height: 40px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 7px 18px rgba(27, 82, 51, .12);
+            transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+        }
+
+        .add-coupon-button:hover {
+            background: var(--green-dark);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(27, 82, 51, .17);
+        }
+
+        .add-coupon-button i { font-size: 14px; }
+
+        /* =====================================================
+           INSIGHT CARDS
+        ===================================================== */
+        .coupon-insights {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .insight-card {
+            position: relative;
+            min-height: 104px;
+            padding: 17px 19px;
+            overflow: hidden;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .insight-card::before {
+            content: "";
+            position: absolute;
+            left: 19px;
+            top: 0;
+            width: 32px;
+            height: 3px;
+            border-radius: 0 0 5px 5px;
+            background: var(--gold);
+        }
+
+        .insight-card::after {
+            content: "";
+            position: absolute;
+            width: 82px;
+            height: 82px;
+            right: -32px;
+            top: -33px;
+            background: rgba(218, 218, 203, .38);
+            border-radius: 50%;
+        }
+
+        .insight-label {
+            position: relative;
+            z-index: 2;
+            color: var(--muted);
+            font-size: 8.5px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .insight-value {
+            position: relative;
+            z-index: 2;
+            margin-top: 5px;
+            color: var(--green);
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .insight-description {
+            position: relative;
+            z-index: 2;
+            margin-top: 6px;
+            color: #9A9F99;
+            font-size: 9.5px;
+        }
+
+        .insight-icon {
+            position: absolute;
+            right: 17px;
+            bottom: 15px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 14px;
+            z-index: 2;
+        }
+
+        .insight-card:nth-child(2) .insight-icon {
+            background: #F4F0DE;
+            color: var(--gold);
+        }
+
+        .insight-card:nth-child(3) .insight-icon {
+            background: var(--gold-soft);
+            color: #96731C;
+        }
+
+        /* =====================================================
+           FILTER / SEARCH TOOLBAR (Custom UI Controls)
+        ===================================================== */
+        .coupon-toolbar {
+            position: relative;
+            z-index: 10;
+            min-height: 66px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .coupon-search {
+            position: relative;
+            width: 260px;
+            min-width: 220px;
+            height: 40px;
+        }
+
+        .coupon-search > i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            z-index: 2;
+            color: #7E8981;
+            font-size: 14px;
+            transform: translateY(-50%);
+            pointer-events: none;
+        }
+
+        .coupon-search input {
+            width: 100%;
+            height: 100%;
+            padding: 0 38px 0 39px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+
+        .coupon-search input:hover { border-color: #D6CCB8; }
+
+        .coupon-search input:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .coupon-search input::placeholder { color: #8A918B; }
+        .coupon-search input::-webkit-search-cancel-button { display: none; }
+
+        .clear-search {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            background: transparent;
+            color: #8A918B;
+            transform: translateY(-50%);
+            z-index: 3;
+        }
+
+        .clear-search:hover { color: var(--danger); }
+
+        .coupon-filters {
+            height: 40px;
+            padding: 3px;
+            display: flex;
+            align-items: center;
+            background: #F1EEE5;
+            border: 1px solid #E7E1D6;
+            border-radius: 8px;
+        }
+
+        .coupon-filter {
+            height: 32px;
+            min-width: 78px;
+            padding: 0 13px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #5D6861;
+            font-size: 10px;
+            font-weight: 600;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: .2s ease;
+        }
+
+        .coupon-filter:first-child { min-width: 92px; }
+
+        .coupon-filter:hover {
+            color: var(--green);
+            background: rgba(255, 255, 255, .55);
+        }
+
+        .coupon-filter.active {
+            background: #fff;
+            color: var(--green);
+            font-weight: 700;
+            box-shadow: 0 2px 7px rgba(27, 82, 51, .06);
+        }
+
+        /* Custom UI Discount Type Dropdown (Zero Native <select>) */
+        .custom-ui-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .custom-dropdown-trigger {
+            height: 40px;
+            min-width: 170px;
+            padding: 0 13px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            background: #F9F7F1;
+            color: #5D6861;
+            font-size: 10.5px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: .2s ease;
+        }
+
+        .custom-dropdown-trigger:hover,
+        .custom-ui-dropdown.open .custom-dropdown-trigger {
+            border-color: #CDBB7C;
+            background: #fff;
+            color: var(--green);
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .custom-dropdown-trigger i {
+            color: var(--gold);
+            font-size: 11px;
+            transition: transform .2s ease;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-trigger i {
+            transform: rotate(180deg);
+        }
+
+        .custom-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            min-width: 185px;
+            padding: 5px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 14px 34px rgba(27, 82, 51, .14);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 40;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-menu {
+            display: flex;
+            animation: menuFadeIn .15s ease-out;
+        }
+
+        @keyframes menuFadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .custom-dropdown-item {
+            width: 100%;
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text);
+            font-size: 10.5px;
+            font-weight: 600;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: .15s ease;
+        }
+
+        .custom-dropdown-item:hover {
+            background: var(--cream);
+            color: var(--green);
+        }
+
+        .custom-dropdown-item.active {
+            background: var(--green-soft);
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .custom-dropdown-item.active::after {
+            content: "\F26A";
+            font-family: "bootstrap-icons";
+            color: var(--green);
+            font-size: 12px;
+        }
+
+        /* =====================================================
+           TABLE
+        ===================================================== */
+        .coupon-collection {
+            position: relative;
+            z-index: 3;
+            overflow: hidden;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 7px 25px rgba(27, 82, 51, .045);
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .table-wrapper::-webkit-scrollbar { height: 5px; }
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: #D8D1C1;
+            border-radius: 10px;
+        }
+
+        .coupon-table {
+            width: 100%;
+            min-width: 1080px;
+            margin: 0;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .coupon-table th {
+            height: 48px;
+            padding: 0 14px;
+            border-bottom: 1px solid var(--border);
+            background: #F4F1E9;
+            color: #6D766F;
+            font-size: 8.5px;
+            font-weight: 700;
+            letter-spacing: .9px;
+            text-transform: uppercase;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .coupon-table td {
+            min-height: 76px;
+            padding: 14px 14px;
+            border-bottom: 1px solid #EEE9DF;
+            color: var(--text);
+            font-size: 10.5px;
+            vertical-align: middle;
+        }
+
+        .coupon-table tbody tr { transition: background .18s ease; }
+        .coupon-table tbody tr:hover { background: #FCFAF5; }
+        .coupon-table tbody tr:last-child td { border-bottom: 0; }
+
+        .coupon-code {
+            color: var(--green);
+            font-size: 11.5px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .coupon-id-row {
+            margin-top: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .coupon-id {
+            color: #929990;
+            font-size: 8.5px;
+            font-weight: 600;
+        }
+
+        .copy-id-btn {
+            width: 19px;
+            height: 19px;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--cream);
+            color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            transition: .18s ease;
+        }
+
+        .copy-id-btn:hover {
+            background: var(--green-soft);
+            border-color: #C7DBC9;
+            color: var(--green);
+        }
+
+        .discount-value {
+            color: var(--green);
+            font-size: 11.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .date-text {
+            color: #59655D;
+            font-size: 9.5px;
+            line-height: 1.7;
+            white-space: nowrap;
+        }
+
+        .status-badge,
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 24px;
+            padding: 0 10px;
+            border-radius: 13px;
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: .35px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-active {
+            background: #E2F2E5;
+            color: #34744A;
+            border: 1px solid #D2E8D6;
+        }
+
+        .status-inactive {
+            background: #FBE6E6;
+            color: #B74A4A;
+            border: 1px solid #F1D2D2;
+        }
+
+        .status-scheduled {
+            background: #EAF1FA;
+            color: #45658E;
+            border: 1px solid #D5E2F4;
+        }
+
+        .status-expired {
+            background: #F0EEE9;
+            color: #77766F;
+            border: 1px solid #E2DFD7;
+        }
+
+        .type-percentage {
+            background: #EAF1FA;
+            color: #45658E;
+            border: 1px solid #D5E2F4;
+        }
+
+        .type-fixed {
+            background: #F5EFDC;
+            color: #8A6B20;
+            border: 1px solid #E7D9A9;
+        }
+
+        .coupon-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 8px;
+        }
+
+        .action-button {
+            min-height: 33px;
+            padding: 0 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid #E7D9A9;
+            border-radius: 8px;
+            background: var(--gold-soft);
+            color: #806A27;
+            font-size: 9.5px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: .2s ease;
+        }
+
+        .action-button:hover {
+            background: #EFE0AE;
+            color: #5F4C14;
+            transform: translateY(-1px);
+        }
+
+        .action-button.toggle-button {
+            border-color: #D5E2D4;
+            background: var(--green-soft);
+            color: var(--green);
+        }
+
+        .action-button.toggle-button:hover {
+            background: #DCEBDD;
+        }
+
+        .action-button.toggle-button.deactivate {
+            border-color: #F1D2D2;
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .action-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading and empty states */
+        .empty-state,
+        .loading-state {
+            padding: 60px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .empty-state i {
+            display: block;
+            margin-bottom: 12px;
+            color: #BFC3BC;
+            font-size: 32px;
+        }
+
+        .empty-state h3 {
+            margin: 0 0 5px;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .empty-state p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .loading-spinner {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto 12px;
+            border: 2px solid #E4DDD1;
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Pagination */
+        .table-footer {
+            min-height: 60px;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-top: 1px solid #EEE9DF;
+            background: #FFFDF8;
+        }
+
+        .page-info {
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .pagination-controls {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .page-button {
+            width: 31px;
+            height: 31px;
+            min-width: 31px;
+            padding: 0;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #5D6861;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .page-button:hover:not(:disabled) {
+            background: #F0EDE4;
+            color: var(--green);
+        }
+
+        .page-button.active {
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(27, 82, 51, .12);
+        }
+
+        .page-button:disabled {
+            color: #B8BBB6;
+            cursor: not-allowed;
+        }
+
+        /* =====================================================
+           CUSTOM UI CONFIRMATION MODAL (No Browser Confirm)
+        ===================================================== */
+        .coupon-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 4100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(24, 38, 30, .46);
+            backdrop-filter: blur(3px);
+        }
+
+        .coupon-modal-backdrop.show {
+            display: flex;
+        }
+
+        .coupon-modal-card {
+            width: min(100%, 400px);
+            padding: 24px 24px 22px;
+            border-radius: 14px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            box-shadow: 0 22px 54px rgba(27, 82, 51, .22);
+            animation: modalPop .18s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .coupon-modal-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: var(--green-soft);
+            color: var(--green);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+
+        .coupon-modal-icon.danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .coupon-modal-title {
+            margin: 0 0 6px;
+            color: var(--green);
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .coupon-modal-text {
+            margin: 0 0 20px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .coupon-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .coupon-modal-cancel,
+        .coupon-modal-confirm {
+            height: 38px;
+            padding: 0 16px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 0;
+            transition: .18s ease;
+        }
+
+        .coupon-modal-cancel {
+            background: var(--cream-dark);
+            color: var(--text);
+        }
+
+        .coupon-modal-cancel:hover:not(:disabled) {
+            background: #E7E1D3;
+        }
+
+        .coupon-modal-confirm {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .coupon-modal-confirm:hover:not(:disabled) {
+            background: var(--green-dark);
+        }
+
+        .coupon-modal-confirm.danger {
+            background: var(--danger);
+        }
+
+        .coupon-modal-confirm.danger:hover:not(:disabled) {
+            background: #B34545;
+        }
+
+        .coupon-modal-cancel:disabled,
+        .coupon-modal-confirm:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        /* =====================================================
+           TOP-CENTERED UI TOAST
+        ===================================================== */
+        .coupon-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            z-index: 4200;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 260px;
+            max-width: min(92vw, 400px);
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            border: 1px solid rgba(201, 155, 37, .45);
+            box-shadow: 0 12px 32px rgba(27, 82, 51, .22);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .coupon-toast.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .coupon-toast i {
+            font-size: 15px;
+            color: var(--gold-soft);
+            flex-shrink: 0;
+        }
+
+        .coupon-toast.error {
+            background: var(--white);
+            color: var(--danger);
+            border: 1px solid #E5CACA;
+            box-shadow: 0 12px 32px rgba(201, 84, 84, .14);
+        }
+
+        .coupon-toast.error i { color: var(--danger); }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 1200px) {
+            .coupons-content { padding-left: 26px; padding-right: 26px; }
+        }
+
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .coupons-content { padding: 27px 20px 35px; }
+        }
+
+        @media (max-width: 700px) {
+            .coupon-insights { grid-template-columns: 1fr; }
+            .coupon-hero { text-align: left; }
+            .coupon-subtitle { margin-left: 0; }
+            .hero-decoration { justify-content: flex-start; }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .coupons-content { padding: 20px 12px 30px; }
+            .coupon-heading { font-size: 25px; }
+            .top-actions { justify-content: flex-start; }
+            .coupon-search { width: 100%; min-width: 0; }
+            .coupon-filters { max-width: 100%; overflow-x: auto; }
+            .custom-ui-dropdown, .custom-dropdown-trigger { width: 100%; }
+            .table-footer { padding: 12px 15px; flex-wrap: wrap; }
+        }
+    </style>
+</head>
+
+<body>
+    <%- include("partials/sidebar", { activePage: "coupons" }) %>
+
+    <main class="admin-main">
+        <%- include("partials/header", {
+            pageTitle: "Coupons",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <div class="coupon-leaf coupon-leaf-right"></div>
+        <div class="coupon-leaf coupon-leaf-left"></div>
+        <div class="coupon-leaf coupon-leaf-small"></div>
+
+        <section class="coupons-content">
+            <!-- HERO -->
+            <div class="coupon-hero">
+                <div class="coupon-eyebrow">Naadan Box Promotions</div>
+                <h2 class="coupon-heading">Coupons</h2>
+                <p class="coupon-subtitle">
+                    Create and manage discount coupons for your Naadan Box customers.
+                </p>
+                <div class="hero-decoration"><span></span></div>
+            </div>
+
+            <!-- TOP ACTION -->
+            <div class="top-actions">
+                <a href="/admin/coupons/add" class="add-coupon-button">
+                    <i class="bi bi-plus-lg"></i>
+                    Add Coupon
+                </a>
+            </div>
+
+            <!-- INSIGHT BOXES -->
+            <div class="coupon-insights">
+                <div class="insight-card">
+                    <div class="insight-label">Total Coupons</div>
+                    <div class="insight-value" id="totalCoupons">0</div>
+                    <div class="insight-description">Matching current filters</div>
+                    <div class="insight-icon"><i class="bi bi-ticket-perforated"></i></div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="insight-label">Percentage Coupons</div>
+                    <div class="insight-value" id="percentageCoupons">0</div>
+                    <div class="insight-description">Percentage discounts on this page</div>
+                    <div class="insight-icon"><i class="bi bi-percent"></i></div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="insight-label">Fixed Coupons</div>
+                    <div class="insight-value" id="fixedCoupons">0</div>
+                    <div class="insight-description">Fixed amount discounts on this page</div>
+                    <div class="insight-icon"><i class="bi bi-cash"></i></div>
+                </div>
+            </div>
+
+            <!-- FILTER / SEARCH TOOLBAR -->
+            <div class="coupon-toolbar">
+                <div class="coupon-search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="search"
+                        id="couponSearch"
+                        placeholder="Search coupon code"
+                        maxlength="30"
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="Search coupon codes"
+                    >
+                    <button type="button" class="clear-search" id="clearSearch" aria-label="Clear search">
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                </div>
+
+                <div class="coupon-filters" id="statusFilters" role="tablist" aria-label="Filter by coupon status">
+                    <button type="button" class="coupon-filter active" data-status="">All</button>
+                    <button type="button" class="coupon-filter" data-status="true">Active</button>
+                    <button type="button" class="coupon-filter" data-status="false">Disabled</button>
+                </div>
+
+                <div class="custom-ui-dropdown" id="discountTypeDropdown">
+                    <button
+                        type="button"
+                        class="custom-dropdown-trigger"
+                        id="discountTypeTrigger"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                    >
+                        <span id="discountTypeLabel">All Discount Types</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                    <div class="custom-dropdown-menu" role="listbox">
+                        <button type="button" class="custom-dropdown-item active" data-type="">All Discount Types</button>
+                        <button type="button" class="custom-dropdown-item" data-type="PERCENTAGE">Percentage</button>
+                        <button type="button" class="custom-dropdown-item" data-type="FIXED">Fixed Amount</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COUPON COLLECTION TABLE -->
+            <div class="coupon-collection">
+                <div class="table-wrapper">
+                    <table class="coupon-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 16%;">Coupon Code</th>
+                                <th style="width: 12%;">Discount Type</th>
+                                <th style="width: 12%;">Discount</th>
+                                <th style="width: 13%;">Minimum Purchase</th>
+                                <th style="width: 13%;">Maximum Discount</th>
+                                <th style="width: 13%;">Validity</th>
+                                <th style="width: 11%;">Status</th>
+                                <th style="width: 18%;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="couponTableBody">
+                            <tr>
+                                <td colspan="8">
+                                    <div class="loading-state">
+                                        <div class="loading-spinner"></div>
+                                        Loading coupons...
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="empty-state" id="emptyState" style="display:none;">
+                        <i class="bi bi-ticket-perforated"></i>
+                        <h3 id="emptyStateTitle">No coupons found</h3>
+                        <p id="emptyStateMessage">Try changing your search or filters.</p>
+                    </div>
+                </div>
+
+                <div class="table-footer">
+                    <div class="page-info" id="pageInfo">Page 0 of 0</div>
+                    <nav aria-label="Coupon pagination">
+                        <div class="pagination-controls" id="pagination"></div>
+                    </nav>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CUSTOM UI CONFIRMATION MODAL -->
+    <div class="coupon-modal-backdrop" id="couponConfirmModal" role="dialog" aria-modal="true" aria-labelledby="couponModalTitle" hidden>
+        <div class="coupon-modal-card">
+            <div class="coupon-modal-icon" id="couponModalIcon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <h3 class="coupon-modal-title" id="couponModalTitle">Confirm Action</h3>
+            <p class="coupon-modal-text" id="couponModalText">Are you sure you want to update this coupon?</p>
+            <div class="coupon-modal-actions">
+                <button type="button" class="coupon-modal-cancel" id="couponModalCancel">Cancel</button>
+                <button type="button" class="coupon-modal-confirm" id="couponModalConfirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP-CENTERED UI TOAST -->
+    <div class="coupon-toast" id="couponToast" role="status" aria-live="polite">
+        <i class="bi bi-check-circle-fill"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        const couponTableBody = document.getElementById("couponTableBody");
+        const emptyState = document.getElementById("emptyState");
+        const emptyStateTitle = document.getElementById("emptyStateTitle");
+        const emptyStateMessage = document.getElementById("emptyStateMessage");
+
+        const couponSearch = document.getElementById("couponSearch");
+        const clearSearch = document.getElementById("clearSearch");
+
+        const statusFilters = document.getElementById("statusFilters");
+        const discountTypeDropdown = document.getElementById("discountTypeDropdown");
+        const discountTypeTrigger = document.getElementById("discountTypeTrigger");
+        const discountTypeLabel = document.getElementById("discountTypeLabel");
+        const discountTypeItems = document.querySelectorAll("#discountTypeDropdown .custom-dropdown-item");
+
+        const pagination = document.getElementById("pagination");
+        const pageInfo = document.getElementById("pageInfo");
+
+        const couponConfirmModal = document.getElementById("couponConfirmModal");
+        const couponModalIcon = document.getElementById("couponModalIcon");
+        const couponModalTitle = document.getElementById("couponModalTitle");
+        const couponModalText = document.getElementById("couponModalText");
+        const couponModalCancel = document.getElementById("couponModalCancel");
+        const couponModalConfirm = document.getElementById("couponModalConfirm");
+
+        const couponToast = document.getElementById("couponToast");
+        const toastMessage = document.getElementById("toastMessage");
+
+        const state = {
+            page: 1,
+            limit: 10,
+            search: "",
+            isActive: "",
+            discountType: "",
+            totalPages: 0,
+            totalCoupons: 0
+        };
+
+        let requestController = null;
+        let requestSequence = 0;
+        let searchTimer = null;
+        let toastTimer = null;
+        let pendingToggle = null;
+
+        const escapeHtml = (value) => {
+            return String(value ?? "").replace(/[&<>"']/g, (character) => {
+                const characters = {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                };
+                return characters[character];
+            });
+        };
+
+        const formatRupees = (paise) => {
+            const amount = Number(paise);
+            if (!Number.isSafeInteger(amount)) return "-";
+            return `₹${(amount / 100).toFixed(2)}`;
+        };
+
+        const formatDiscount = (coupon) => {
+            const value = Number(coupon.discountValue);
+            if (!Number.isFinite(value)) return "-";
+            if (coupon.discountType === "PERCENTAGE") return `${value}% OFF`;
+            return `${formatRupees(value)} OFF`;
+        };
+
+        const formatDate = (dateValue) => {
+            if (!dateValue) return "-";
+            const date = new Date(dateValue);
+            if (Number.isNaN(date.getTime())) return "-";
+            return date.toLocaleDateString("en-IN", {
+                timeZone: "Asia/Kolkata",
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            });
+        };
+
+        const getCouponStatus = (coupon) => {
+            if (!coupon.isActive) return { label: "Disabled", className: "status-inactive" };
+
+            const now = new Date();
+            const startDate = new Date(coupon.startDate);
+            const endDate = new Date(coupon.endDate);
+
+            if (!Number.isNaN(startDate.getTime()) && now < startDate) {
+                return { label: "Scheduled", className: "status-scheduled" };
+            }
+            if (!Number.isNaN(endDate.getTime()) && now > endDate) {
+                return { label: "Expired", className: "status-expired" };
+            }
+            return { label: "Active", className: "status-active" };
+        };
+
+        const showToast = (message, isError = false) => {
+            clearTimeout(toastTimer);
+            toastMessage.textContent = message;
+            couponToast.classList.toggle("error", isError);
+            couponToast.querySelector("i").className = isError
+                ? "bi bi-exclamation-circle-fill"
+                : "bi bi-check-circle-fill";
+            couponToast.classList.add("show");
+            toastTimer = setTimeout(() => couponToast.classList.remove("show"), 3000);
+        };
+
+        const openConfirmModal = ({ couponId, code, isActive, button }) => {
+            const action = isActive ? "disable" : "enable";
+            pendingToggle = { couponId, isActive, button };
+
+            couponModalIcon.className = `coupon-modal-icon ${isActive ? "danger" : ""}`;
+            couponModalIcon.innerHTML = `<i class="bi ${isActive ? "bi-power" : "bi-check-circle"}"></i>`;
+            couponModalTitle.textContent = isActive ? "Disable Coupon?" : "Enable Coupon?";
+            couponModalText.textContent = `Are you sure you want to ${action} coupon ${code || "this coupon"}?`;
+            couponModalConfirm.className = `coupon-modal-confirm ${isActive ? "danger" : ""}`;
+            couponModalConfirm.textContent = isActive ? "Disable" : "Enable";
+            couponModalCancel.disabled = false;
+            couponModalConfirm.disabled = false;
+
+            couponConfirmModal.hidden = false;
+            couponConfirmModal.classList.add("show");
+            couponModalCancel.focus();
+        };
+
+        const closeConfirmModal = () => {
+            couponConfirmModal.classList.remove("show");
+            couponConfirmModal.hidden = true;
+            if (pendingToggle?.button && !pendingToggle.button.isConnected) {
+                pendingToggle = null;
+            } else if (pendingToggle?.button) {
+                pendingToggle.button.disabled = false;
+            }
+            pendingToggle = null;
+        };
+
+        const showLoading = () => {
+            couponTableBody.innerHTML = `
+                <tr>
+                    <td colspan="8">
+                        <div class="loading-state">
+                            <div class="loading-spinner"></div>
+                            Loading coupons...
+                        </div>
+                    </td>
+                </tr>
+            `;
+            emptyState.style.display = "none";
+        };
+
+        const loadCoupons = async () => {
+            if (requestController) requestController.abort();
+            requestController = new AbortController();
+            const currentRequest = ++requestSequence;
+            showLoading();
+
+            try {
+                const params = new URLSearchParams();
+                params.set("page", state.page);
+                params.set("limit", state.limit);
+                if (state.search) params.set("search", state.search);
+                if (state.isActive !== "") params.set("isActive", state.isActive);
+                if (state.discountType) params.set("discountType", state.discountType);
+
+                const response = await fetch(`/api/admin/coupons?${params.toString()}`, {
+                    method: "GET",
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" },
+                    signal: requestController.signal
+                });
+
+                const result = await response.json();
+                if (currentRequest !== requestSequence) return;
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || "Unable to load coupons.");
+                }
+
+                const data = result.data || {};
+                const coupons = Array.isArray(data.coupons) ? data.coupons : [];
+                const paginationData = data.pagination || {};
+
+                state.totalPages = Number(paginationData.totalPages) || 0;
+                state.totalCoupons = Number(paginationData.totalCoupons) || 0;
+
+                if (state.totalPages > 0 && state.page > state.totalPages) {
+                    state.page = state.totalPages;
+                    return loadCoupons();
+                }
+                if (state.totalPages === 0 && state.page !== 1) {
+                    state.page = 1;
+                    return loadCoupons();
+                }
+
+                renderCoupons(coupons);
+                renderPagination(paginationData);
+                updatePaginationInfo(coupons.length);
+                updateStatistics(coupons);
+            } catch (error) {
+                if (error.name === "AbortError") return;
+                console.error("Load coupons error:", error);
+                couponTableBody.innerHTML = "";
+                pagination.innerHTML = "";
+                emptyStateTitle.textContent = "Unable to load coupons";
+                emptyStateMessage.textContent = "We couldn't load your coupons. Please try again.";
+                emptyState.style.display = "block";
+                showToast(error.message || "Unable to load coupons.", true);
+            }
+        };
+
+        const updateStatistics = (coupons) => {
+            document.getElementById("totalCoupons").textContent = state.totalCoupons;
+            document.getElementById("percentageCoupons").textContent =
+                coupons.filter(c => c.discountType === "PERCENTAGE").length;
+            document.getElementById("fixedCoupons").textContent =
+                coupons.filter(c => c.discountType === "FIXED").length;
+        };
+
+        const renderCoupons = (coupons) => {
+            couponTableBody.innerHTML = "";
+
+            if (!coupons.length) {
+                emptyStateTitle.textContent = "No coupons found";
+                emptyStateMessage.textContent = "Try changing your search or filters.";
+                emptyState.style.display = "block";
+                return;
+            }
+
+            emptyState.style.display = "none";
+
+            coupons.forEach(coupon => {
+                const row = document.createElement("tr");
+                const status = getCouponStatus(coupon);
+                const isPercentage = coupon.discountType === "PERCENTAGE";
+                const typeClass = isPercentage ? "type-percentage" : "type-fixed";
+                const typeLabel = isPercentage ? "Percentage" : "Fixed Amount";
+
+                const minimumPurchase = formatRupees(coupon.minimumPurchaseAmount);
+                const maximumDiscount = (coupon.maximumDiscountAmount === null || coupon.maximumDiscountAmount === undefined)
+                    ? "Not set"
+                    : formatRupees(coupon.maximumDiscountAmount);
+                const shortId = String(coupon._id || "").slice(-8);
+
+                row.innerHTML = `
+                    <td>
+                        <div class="coupon-code">${escapeHtml(coupon.code)}</div>
+                        <div class="coupon-id-row">
+                            <span class="coupon-id">#${escapeHtml(shortId)}</span>
+                            ${coupon._id ? `
+                                <button
+                                    type="button"
+                                    class="copy-id-btn"
+                                    data-copy-coupon-code="${escapeHtml(String(coupon.code || ""))}"
+                                    title="Copy Coupon Code"
+                                    aria-label="Copy Coupon Code"
+                                >
+                                    <i class="bi bi-copy"></i>
+                                </button>
+                            ` : ""}
+                        </div>
+                    </td>
+                    <td><span class="type-badge ${typeClass}">${typeLabel}</span></td>
+                    <td><div class="discount-value">${escapeHtml(formatDiscount(coupon))}</div></td>
+                    <td><div class="discount-value">${escapeHtml(minimumPurchase)}</div></td>
+                    <td><div class="discount-value">${escapeHtml(maximumDiscount)}</div></td>
+                    <td>
+                        <div class="date-text">
+                            <strong>From:</strong> ${escapeHtml(formatDate(coupon.startDate))}<br>
+                            <strong>To:</strong> ${escapeHtml(formatDate(coupon.endDate))}
+                        </div>
+                    </td>
+                    <td>
+                        <span class="status-badge ${status.className}">
+                            <span class="status-dot"></span>
+                            ${status.label}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="coupon-actions">
+                            <a
+                                href="/admin/coupons/${encodeURIComponent(coupon._id)}/edit"
+                                class="action-button"
+                                aria-label="Edit ${escapeHtml(coupon.code)}"
+                            >
+                                <i class="bi bi-pencil"></i>
+                                Edit
+                            </a>
+                            <button
+                                type="button"
+                                class="action-button toggle-button ${coupon.isActive ? "deactivate" : ""}"
+                                data-coupon-id="${escapeHtml(coupon._id)}"
+                                data-coupon-code="${escapeHtml(coupon.code)}"
+                                data-active="${coupon.isActive}"
+                            >
+                                <i class="bi ${coupon.isActive ? "bi-power" : "bi-check-circle"}"></i>
+                                ${coupon.isActive ? "Disable" : "Enable"}
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                couponTableBody.appendChild(row);
+            });
+        };
+
+        const renderPagination = (paginationData) => {
+            pagination.innerHTML = "";
+            const totalPages = Number(paginationData.totalPages) || 0;
+            if (totalPages <= 1) return;
+
+            const createButton = (label, page, disabled = false, active = false) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "page-button";
+                if (active) button.classList.add("active");
+                button.disabled = disabled;
+                button.innerHTML = label;
+
+                button.addEventListener("click", () => {
+                    if (disabled || state.page === page || page < 1 || page > totalPages) return;
+                    state.page = page;
+                    loadCoupons();
+                });
+                pagination.appendChild(button);
+            };
+
+            createButton('<i class="bi bi-chevron-left"></i>', state.page - 1, state.page === 1);
+
+            const startPage = Math.max(1, state.page - 2);
+            const endPage = Math.min(totalPages, state.page + 2);
+            for (let page = startPage; page <= endPage; page++) {
+                createButton(String(page), page, false, page === state.page);
+            }
+
+            createButton('<i class="bi bi-chevron-right"></i>', state.page + 1, state.page === totalPages);
+        };
+
+        const updatePaginationInfo = (currentCount) => {
+            if (!state.totalCoupons) {
+                pageInfo.textContent = "Page 0 of 0";
+                return;
+            }
+            const start = ((state.page - 1) * state.limit) + 1;
+            const end = Math.min(start + currentCount - 1, state.totalCoupons);
+            pageInfo.textContent = `Showing ${start}–${end} of ${state.totalCoupons} (Page ${state.page} of ${state.totalPages})`;
+        };
+
+        couponSearch.addEventListener("input", () => {
+            state.search = couponSearch.value.trim();
+            state.page = 1;
+            clearSearch.style.display = state.search ? "flex" : "none";
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadCoupons, 350);
+        });
+
+        clearSearch.addEventListener("click", () => {
+            couponSearch.value = "";
+            state.search = "";
+            state.page = 1;
+            clearSearch.style.display = "none";
+            clearTimeout(searchTimer);
+            loadCoupons();
+        });
+
+        statusFilters.addEventListener("click", (event) => {
+            const button = event.target.closest("[data-status]");
+            if (!button) return;
+            statusFilters.querySelectorAll(".coupon-filter").forEach(f => f.classList.remove("active"));
+            button.classList.add("active");
+            state.isActive = button.dataset.status;
+            state.page = 1;
+            loadCoupons();
+        });
+
+        discountTypeTrigger?.addEventListener("click", e => {
+            e.stopPropagation();
+            const isOpen = discountTypeDropdown.classList.toggle("open");
+            discountTypeTrigger.setAttribute("aria-expanded", String(isOpen));
+        });
+
+        discountTypeItems.forEach(item => {
+            item.addEventListener("click", () => {
+                discountTypeItems.forEach(i => i.classList.remove("active"));
+                item.classList.add("active");
+                state.discountType = item.dataset.type || "";
+                if (discountTypeLabel) discountTypeLabel.textContent = item.textContent;
+                discountTypeDropdown.classList.remove("open");
+                discountTypeTrigger?.setAttribute("aria-expanded", "false");
+                state.page = 1;
+                loadCoupons();
+            });
+        });
+
+        couponTableBody.addEventListener("click", async (event) => {
+            const copyBtn = event.target.closest("[data-copy-coupon-code]");
+            if (copyBtn) {
+                const code = copyBtn.dataset.copyCouponCode;
+                if (!code) return;
+                try {
+                    await navigator.clipboard.writeText(code);
+                    showToast(`Coupon ${code} copied to clipboard.`);
+                } catch {
+                    showToast("Unable to copy coupon code.", true);
+                }
+                return;
+            }
+
+            const button = event.target.closest("[data-coupon-id]");
+            if (!button || button.disabled) return;
+
+            button.disabled = true;
+            openConfirmModal({
+                couponId: button.dataset.couponId,
+                code: button.dataset.couponCode,
+                isActive: button.dataset.active === "true",
+                button
+            });
+        });
+
+        couponModalCancel.addEventListener("click", closeConfirmModal);
+        couponConfirmModal.addEventListener("click", e => {
+            if (e.target === couponConfirmModal && !couponModalConfirm.disabled) closeConfirmModal();
+        });
+
+        couponModalConfirm.addEventListener("click", async () => {
+            if (!pendingToggle) return;
+            const { couponId, isActive, button } = pendingToggle;
+            const action = isActive ? "disable" : "enable";
+
+            couponModalCancel.disabled = true;
+            couponModalConfirm.disabled = true;
+            couponModalConfirm.textContent = isActive ? "Disabling..." : "Enabling...";
+
+            try {
+                const url = isActive
+                    ? `/api/admin/coupons/${encodeURIComponent(couponId)}/deactivate`
+                    : `/api/admin/coupons/${encodeURIComponent(couponId)}`;
+                const body = isActive ? undefined : JSON.stringify({ isActive: true });
+
+                const response = await fetch(url, {
+                    method: "PATCH",
+                    credentials: "same-origin",
+                    headers: {
+                        "Accept": "application/json",
+                        ...(body ? { "Content-Type": "application/json" } : {})
+                    },
+                    body
+                });
+
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || `Unable to ${action} coupon.`);
+                }
+
+                showToast(result.message || `Coupon ${action}d successfully.`);
+                pendingToggle = null;
+                couponConfirmModal.classList.remove("show");
+                couponConfirmModal.hidden = true;
+                await loadCoupons();
+            } catch (error) {
+                console.error("Coupon status update error:", error);
+                showToast(error.message || "Unable to update coupon.", true);
+                if (button?.isConnected) button.disabled = false;
+                couponModalCancel.disabled = false;
+                couponModalConfirm.disabled = false;
+                couponModalConfirm.textContent = isActive ? "Disable" : "Enable";
+            }
+        });
+
+        document.addEventListener("click", e => {
+            if (discountTypeDropdown && !discountTypeDropdown.contains(e.target)) {
+                discountTypeDropdown.classList.remove("open");
+                discountTypeTrigger?.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        document.addEventListener("keydown", e => {
+            if (e.key !== "Escape") return;
+            if (couponConfirmModal.classList.contains("show") && !couponModalConfirm.disabled) {
+                closeConfirmModal();
+                return;
+            }
+            if (discountTypeDropdown?.classList.contains("open")) {
+                discountTypeDropdown.classList.remove("open");
+                discountTypeTrigger?.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const flashMessage = urlParams.get("success") || urlParams.get("message");
+            if (flashMessage) {
+                showToast(flashMessage);
+                window.history.replaceState({}, "", window.location.pathname);
+            }
+            loadCoupons();
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

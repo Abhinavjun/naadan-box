@@ -351,7 +351,8 @@ const confirmCodPaymentService = async (orderId) => {
         },
         {
             $set: {
-                paymentStatus: "Paid"
+                paymentStatus: "Paid",
+                paymentCompletedAt : new Date()
             }
         },
         {

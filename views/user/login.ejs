@@ -1,3 +1,10 @@
+<%
+    const safeEmail = typeof email !== "undefined" && email ? String(email) : "";
+    const safeServerError = typeof error !== "undefined" && error ? String(error) : "";
+    const safeLoginNotice = (typeof loginNotice !== "undefined" && loginNotice)
+        ? (typeof loginNotice === "string" ? loginNotice : String(loginNotice.message || ""))
+        : "";
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,12 +12,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Naadan Box</title>
 
-    <!-- Bootstrap -->
+    <!-- Bootstrap 5 CSS -->
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
         rel="stylesheet"
     >
-
     <!-- Bootstrap Icons -->
     <link
         rel="stylesheet"
@@ -18,486 +24,747 @@
     >
 
     <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
         :root {
             --brand-primary-green: #1B4D2E;
             --brand-hover-green: #133821;
-            --brand-gold: #C89B3C;
+            --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
             --background-cream: #FBF7EE;
             --card-background: #F8F3E6;
-            --primary-text-dark: #1F2D26;
-            --muted-text: #718078;
-            --border-divider-neutral: #E3DED3;
-            --input-bg-subtle: #FAF7F0;
+            --primary-text-dark: #222222;
+            --muted-text: #6C757D;
+            --border-divider-neutral: #E0DACF;
             --danger-validation-red: #DC3545;
+            --warm-white: #FFFEFA;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
 
-        html,
         body {
-            width: 100%;
-            height: 100%;
             margin: 0;
             padding: 0;
-        }
-
-        body {
-            background: var(--background-cream);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--brand-primary-green);
             color: var(--primary-text-dark);
-            font-family:
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                Roboto,
-                "Helvetica Neue",
-                Arial,
-                sans-serif;
-            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
         }
 
-        /* ================================
-           HEADER
-        ================================= */
-
+        /* --- SHARED HEADER --- */
         .auth-header {
-            height: 72px;
+            height: 68px;
+            flex-shrink: 0;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             padding: 0 4%;
             background: var(--background-cream);
             border-bottom: 1px solid var(--border-divider-neutral);
-            position: relative;
-            z-index: 10;
-            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1040;
         }
 
         .auth-brand {
             color: var(--brand-primary-green);
             text-decoration: none;
-            font-size: 1.7rem;
+            font-size: 1.45rem;
             font-weight: 800;
-            letter-spacing: .6px;
+            letter-spacing: 0.5px;
         }
+        .auth-brand:hover { color: var(--brand-primary-green); }
 
-        .auth-brand:hover {
+        .header-store-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 99px;
+            border: 1.5px solid var(--border-divider-neutral);
+            background: var(--warm-white);
             color: var(--brand-primary-green);
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+        .header-store-link:hover {
+            border-color: var(--brand-primary-green);
+            background: var(--brand-primary-green);
+            color: #ffffff;
         }
 
-        /* ================================
-           MAIN
-        ================================= */
-
-        .auth-main {
-            height: calc(100vh - 72px - 58px);
-            min-height: 0;
+        /* --- FOREST GREEN D2C GRID STAGE --- */
+        .login-main {
+            position: relative;
+            flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1rem 6%;
-            position: relative;
+            padding: 22px 4%;
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
             overflow: hidden;
         }
 
-        /* ================================
-           LEAF DECORATIONS
-        ================================= */
-
-        .leaf-decoration {
+        /* Ambient Culinary Accents */
+        .floating-spice-bg {
             position: absolute;
+            inset: 0;
             pointer-events: none;
-            opacity: .55;
+            z-index: 0;
+            overflow: hidden;
         }
-
-        .leaf-top-right {
-            width: 210px;
-            height: 210px;
-            right: -65px;
-            top: -55px;
-            border-radius: 80% 0 80% 0;
-            background:
-                linear-gradient(
-                    135deg,
-                    rgba(27, 77, 46, .07),
-                    rgba(200, 155, 60, .04)
-                );
-            transform: rotate(25deg);
-        }
-
-        .leaf-top-right::after {
-            content: "";
+        .float-spice {
             position: absolute;
-            width: 2px;
-            height: 180px;
-            background: rgba(200, 155, 60, .12);
-            left: 48%;
-            top: 10px;
-            transform: rotate(35deg);
+            font-size: 26px;
+            opacity: 0.13;
+            user-select: none;
+            animation: driftSpice 15s ease-in-out infinite;
+        }
+        .spice-1 { top: 8%; left: 3%; font-size: 30px; }
+        .spice-2 { top: 24%; right: 3%; font-size: 32px; animation-delay: -4s; animation-duration: 18s; }
+        .spice-3 { bottom: 14%; left: 2.5%; font-size: 24px; animation-delay: -6s; animation-duration: 16s; }
+        .spice-4 { bottom: 8%; right: 4%; font-size: 26px; animation-delay: -2s; animation-duration: 14s; }
+
+        @keyframes driftSpice {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(8px, -14px) rotate(8deg); }
         }
 
-        .leaf-bottom-left {
-            width: 180px;
-            height: 180px;
-            left: -70px;
-            bottom: -65px;
-            border-radius: 0 80% 0 80%;
-            background:
-                linear-gradient(
-                    135deg,
-                    rgba(27, 77, 46, .06),
-                    rgba(200, 155, 60, .035)
-                );
-            transform: rotate(25deg);
-        }
-
-        .leaf-bottom-left::after {
-            content: "";
-            position: absolute;
-            width: 2px;
-            height: 150px;
-            background: rgba(200, 155, 60, .10);
-            left: 50%;
-            top: 15px;
-            transform: rotate(-35deg);
-        }
-
-        /* ================================
-           AUTH CARD
-        ================================= */
-
-        .auth-card {
+        /* --- MAIN SPLIT AUTH CARD --- */
+        .login-layout {
+            position: relative;
+            z-index: 2;
             width: 100%;
-            max-width: 1050px;
-            min-height: 560px;
-            max-height: 100%;
+            max-width: 1040px;
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            background: rgba(255, 255, 255, .45);
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 18px;
-            overflow: hidden;
-            box-shadow:
-                0 12px 35px rgba(27, 77, 46, .055);
-            position: relative;
-            z-index: 2;
+            grid-template-columns: 43% 57%;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            border-radius: 22px;
+            overflow: visible;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.32);
         }
 
-        /* ================================
-           LEFT SIDE
-        ================================= */
-
-        .auth-intro {
-            background: var(--card-background);
+        /* --- LEFT EMERALD-GLASS BRAND & CHEF PANEL --- */
+        .login-brand-panel {
+            position: relative;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            padding: 3.5rem;
-            position: relative;
-            overflow: hidden;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem 2rem 2.2rem;
+            border-radius: 20px 0 0 20px;
+            background: linear-gradient(160deg, #133821 0%, #1B4D2E 100%);
+            border-right: 1.5px solid rgba(229, 193, 88, 0.35);
+            color: #ffffff;
+            z-index: 3;
         }
-
-        .auth-intro::before {
+        .login-brand-panel::before {
             content: "";
             position: absolute;
-            width: 260px;
-            height: 260px;
-            right: -100px;
-            bottom: -100px;
-            border-radius: 50%;
-            background: rgba(27, 77, 46, .035);
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 68px;
+            height: 3.5px;
+            border-radius: 0 0 6px 6px;
+            background: var(--brand-gold-soft);
         }
 
-        .auth-intro-content {
-            max-width: 400px;
-            position: relative;
-            z-index: 2;
-        }
-
-        .intro-eyebrow {
-            color: var(--brand-gold);
-            font-size: .72rem;
-            font-weight: 700;
+        .brand-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 13px;
+            margin-bottom: 14px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.14);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            font-size: 9.5px;
+            font-weight: 800;
             letter-spacing: 1.8px;
             text-transform: uppercase;
-            margin-bottom: .75rem;
+        }
+
+        /* --- INTERACTIVE ANIMATED NAADAN CHEF STAGE (Matches Signup) --- */
+        .chef-stage {
+            position: relative;
+            width: 226px;
+            margin: 0 auto 12px;
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: .55rem;
         }
 
-        .intro-eyebrow::before {
-            content: "";
-            width: 34px;
-            height: 2px;
-            background: var(--brand-gold);
-        }
-
-        .intro-title {
+        .chef-speech-bubble {
+            position: relative;
+            min-height: 32px;
+            padding: 6px 14px;
+            margin-bottom: 12px;
+            border-radius: 99px;
+            background: var(--background-cream);
+            border: 1.5px solid var(--brand-gold-soft);
             color: var(--brand-primary-green);
-            font-size: clamp(2.5rem, 4vw, 4rem);
+            font-size: 11px;
             font-weight: 800;
-            line-height: 1.05;
-            letter-spacing: -1.5px;
-            margin: 0 0 1.25rem;
+            line-height: 1.25;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+            white-space: nowrap;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .chef-speech-bubble::after {
+            content: "";
+            position: absolute;
+            bottom: -7px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 11px;
+            height: 11px;
+            background: var(--background-cream);
+            border-right: 1.5px solid var(--brand-gold-soft);
+            border-bottom: 1.5px solid var(--brand-gold-soft);
+            transition: background 0.2s ease, border-color 0.2s ease;
         }
 
-        .intro-description {
-            color: var(--muted-text);
-            font-size: .95rem;
-            line-height: 1.7;
-            max-width: 360px;
+        .chef-medallion {
+            position: relative;
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 40%, #FFFEFA 0%, #F4EBD6 100%);
+            border: 3px solid var(--brand-gold-soft);
+            box-shadow:
+                0 0 0 6px rgba(229, 193, 88, 0.14),
+                0 18px 36px rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .chef-medallion::before {
+            content: "";
+            position: absolute;
+            inset: 8px;
+            border-radius: 50%;
+            border: 1.5px dashed rgba(184, 134, 11, 0.35);
+            pointer-events: none;
+        }
+
+        .chef-svg {
+            position: relative;
+            z-index: 2;
+            width: 218px;
+            height: 206px;
+            overflow: visible;
+            display: block;
+            margin-bottom: -1px;
+        }
+
+        /* --- CHEF ANIMATION STATES & TRANSITIONS --- */
+        .chef-head {
+            transform-origin: 120px 142px;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: chefIdleBob 4.2s ease-in-out infinite;
+        }
+        .chef-torso {
+            transform-origin: 120px 215px;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .chef-eyes {
+            transform-origin: 120px 105px;
+            transition: transform 0.22s ease;
+            animation: chefBlink 4.8s infinite;
+        }
+        .chef-pupils {
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .chef-brow-left,
+        .chef-brow-right {
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .chef-hand-shield {
+            opacity: 0;
+            transform: translate(22px, 68px) rotate(18deg);
+            transform-origin: 155px 128px;
+            transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        .chef-glasses {
+            opacity: 0;
+            transform: translateY(-14px) scale(0.92);
+            transform-origin: 120px 105px;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+        }
+        .chef-note,
+        .chef-sweat,
+        .chef-peek-lines,
+        .chef-sparkles {
+            opacity: 0;
+            transform-box: fill-box;
+            transform-origin: center;
+            transition: opacity 0.2s ease;
+        }
+        .chef-peek-lines {
+            transform-origin: left center;
+        }
+        .chef-mouth {
+            opacity: 0;
+            transition: opacity 0.14s ease;
+        }
+
+        /* Default Smile */
+        .chef-stage.state-idle .mouth-smile,
+        .chef-stage.state-focus-info .mouth-smile { opacity: 1; }
+
+        /* Focused on Email: Polite side glance */
+        .chef-stage.state-focus-info .chef-head {
+            animation: none;
+            transform: translate(4px, 1px) rotate(4deg);
+        }
+        .chef-stage.state-focus-info .chef-pupils {
+            transform: translate(3.5px, 1.5px);
+        }
+
+        /* Password Focused, Paused, or Unfocused with Text: Looks Away + Hand Blinder + Whistle */
+        .chef-stage.state-password-pause .chef-head {
+            animation: none;
+            transform: translate(-8px, -1px) rotate(-10deg);
+        }
+        .chef-stage.state-password-pause .chef-torso {
+            transform: translateX(-3px) rotate(-2deg);
+        }
+        .chef-stage.state-password-pause .chef-pupils {
+            transform: translate(-4.5px, -3.5px);
+        }
+        .chef-stage.state-password-pause .chef-brow-left { transform: translateY(-2px) rotate(-6deg); }
+        .chef-stage.state-password-pause .chef-brow-right { transform: translateY(-1px) rotate(6deg); }
+        .chef-stage.state-password-pause .chef-hand-shield {
+            opacity: 1;
+            transform: translate(-11px, 0px) rotate(-8deg);
+        }
+        .chef-stage.state-password-pause .mouth-whistle { opacity: 1; }
+        .chef-stage.state-password-pause .chef-note {
+            opacity: 1;
+            animation: noteFloat 1.9s ease-in-out infinite;
+        }
+        .chef-stage.state-password-pause.show-sweat .chef-sweat {
+            opacity: 1;
+            animation: sweatDrop 1.2s ease-out forwards;
+        }
+        .chef-stage.state-password-pause .chef-speech-bubble {
+            background: #FBF5E6;
+            color: var(--brand-primary-green);
+        }
+
+        /* Actively Typing Password: Sneaky Lean + Drop Blinder + Wide Eyes + Smirk + Comic Rays */
+        .chef-stage.state-password-peek .chef-head {
+            animation: peekBob 0.45s ease-in-out infinite alternate;
+            transform: translate(16px, 3px) rotate(12deg);
+        }
+        .chef-stage.state-password-peek .chef-torso {
+            transform: translateX(8px) rotate(4deg);
+        }
+        .chef-stage.state-password-peek .chef-eyes {
+            animation: none;
+            transform: scale(1.1);
+        }
+        .chef-stage.state-password-peek .chef-pupils {
+            transform: translate(5px, 1.5px);
+        }
+        .chef-stage.state-password-peek .chef-brow-left { transform: translateY(1px) rotate(8deg); }
+        .chef-stage.state-password-peek .chef-brow-right { transform: translateY(-6px) rotate(-10deg); }
+        .chef-stage.state-password-peek .chef-hand-shield {
+            opacity: 0;
+            transform: translate(12px, 56px) rotate(22deg);
+        }
+        .chef-stage.state-password-peek .mouth-smirk { opacity: 1; }
+        .chef-stage.state-password-peek .chef-peek-lines {
+            opacity: 1;
+            animation: peekRays 0.55s ease-in-out infinite alternate;
+        }
+        .chef-stage.state-password-peek .chef-speech-bubble {
+            background: var(--brand-gold-soft);
+            border-color: var(--brand-gold-soft);
+            color: var(--brand-hover-green);
+            transform: scale(1.04) rotate(1.5deg);
+        }
+        .chef-stage.state-password-peek .chef-speech-bubble::after {
+            background: var(--brand-gold-soft);
+        }
+
+        /* Password Revealed (Eye Toggle Clicked): Golden Reading Glasses Slide On */
+        .chef-stage.state-password-reveal .chef-head {
+            animation: none;
+            transform: translate(11px, 2px) rotate(7deg);
+        }
+        .chef-stage.state-password-reveal .chef-torso {
+            transform: translateX(5px) rotate(2deg);
+        }
+        .chef-stage.state-password-reveal .chef-pupils {
+            transform: translate(4px, 1px);
+        }
+        .chef-stage.state-password-reveal .chef-brow-left,
+        .chef-stage.state-password-reveal .chef-brow-right {
+            transform: translateY(-5px);
+        }
+        .chef-stage.state-password-reveal .chef-glasses {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .chef-stage.state-password-reveal .mouth-wow { opacity: 1; }
+        .chef-stage.state-password-reveal .chef-speech-bubble {
+            background: #FFFEFA;
+            border-color: var(--brand-gold-soft);
+            color: var(--brand-primary-green);
+            transform: scale(1.03);
+        }
+
+        /* Error State: Tilted Head + Wavy Oops Mouth */
+        .chef-stage.state-error .chef-head {
+            animation: none;
+            transform: translate(0, 2px) rotate(-11deg);
+        }
+        .chef-stage.state-error .chef-brow-left { transform: translateY(-4px) rotate(-10deg); }
+        .chef-stage.state-error .chef-brow-right { transform: translateY(2px) rotate(10deg); }
+        .chef-stage.state-error .mouth-oops { opacity: 1; }
+        .chef-stage.state-error .chef-pupils { transform: translate(2.5px, 2px); }
+        .chef-stage.state-error .chef-speech-bubble {
+            background: #FFF0F0;
+            border-color: #FF8787;
+            color: #A61E2A;
+        }
+        .chef-stage.state-error .chef-speech-bubble::after {
+            background: #FFF0F0;
+            border-color: #FF8787;
+        }
+
+        /* Submitting / Celebratory: Golden Sparkles */
+        .chef-stage.state-submit .chef-head {
+            animation: chefCelebrate 0.6s ease-in-out infinite alternate;
+        }
+        .chef-stage.state-submit .mouth-wow { opacity: 1; }
+        .chef-stage.state-submit .chef-sparkles {
+            opacity: 1;
+            animation: sparkleTwinkle 1.1s ease-in-out infinite alternate;
+        }
+
+        @keyframes chefIdleBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        @keyframes peekBob {
+            from { transform: translate(15px, 2px) rotate(11deg); }
+            to { transform: translate(18px, 4px) rotate(13deg); }
+        }
+        @keyframes chefCelebrate {
+            from { transform: translateY(0) rotate(-2deg); }
+            to { transform: translateY(-4px) rotate(2deg); }
+        }
+        @keyframes chefBlink {
+            0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+            48%, 98% { transform: scaleY(0.1); }
+        }
+        @keyframes noteFloat {
+            0% { transform: translate(0, 4px) rotate(-6deg); opacity: 0.4; }
+            50% { transform: translate(-7px, -10px) rotate(8deg); opacity: 1; }
+            100% { transform: translate(-12px, -22px) rotate(-4deg); opacity: 0; }
+        }
+        @keyframes sweatDrop {
+            0% { transform: translateY(-6px); opacity: 0; }
+            30% { opacity: 1; }
+            100% { transform: translateY(10px); opacity: 0; }
+        }
+        @keyframes peekRays {
+            from { transform: translateX(0) scale(0.95); opacity: 0.6; }
+            to { transform: translateX(4px) scale(1.08); opacity: 1; }
+        }
+        @keyframes sparkleTwinkle {
+            from { transform: scale(0.92) rotate(-3deg); opacity: 0.7; }
+            to { transform: scale(1.08) rotate(3deg); opacity: 1; }
+        }
+
+        /* Brand Copy Below Chef */
+        .brand-title {
+            color: #ffffff;
+            font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+            font-weight: 900;
+            line-height: 1.08;
+            letter-spacing: -0.7px;
+            text-transform: uppercase;
+            margin: 6px 0 8px;
+        }
+        .brand-title span { color: var(--brand-gold-soft); }
+
+        .brand-description {
+            color: rgba(251, 247, 238, 0.78);
+            font-size: 0.85rem;
+            line-height: 1.58;
+            max-width: 320px;
             margin: 0;
         }
 
-        .intro-decoration {
+        .brand-decoration {
             display: flex;
             align-items: center;
-            gap: .4rem;
-            margin-top: 1.5rem;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 14px;
         }
-
-        .intro-decoration span:nth-child(1),
-        .intro-decoration span:nth-child(3) {
-            width: 38px;
+        .brand-decoration span:nth-child(1),
+        .brand-decoration span:nth-child(3) {
+            width: 30px;
             height: 2px;
-            background: var(--brand-gold);
+            border-radius: 99px;
+            background: var(--brand-gold-soft);
         }
-
-        .intro-decoration span:nth-child(2) {
+        .brand-decoration span:nth-child(2) {
             width: 6px;
             height: 6px;
-            background: var(--brand-gold);
+            background: var(--brand-gold-soft);
             transform: rotate(45deg);
         }
 
-        /* ================================
-           RIGHT SIDE
-        ================================= */
-
-        .auth-form-side {
-            background: #FFFFFF;
+        /* --- RIGHT WARM-WHITE FORM PANEL --- */
+        .login-form-panel {
+            background: var(--warm-white);
+            border-radius: 0 20px 20px 0;
+            padding: 2.3rem 2.7rem 2.1rem;
             display: flex;
-            align-items: center;
+            flex-direction: column;
             justify-content: center;
-            padding: 2rem;
-            overflow-y: auto;
         }
 
-        .login-card {
+        .login-form-inner {
             width: 100%;
-            max-width: 390px;
+            max-width: 410px;
+            margin: 0 auto;
         }
-
-        /* ================================
-           LOGIN HEADING
-        ================================= */
 
         .login-heading {
-            text-align: center;
-            margin-bottom: 1.6rem;
+            margin-bottom: 1.35rem;
         }
-
+        .login-heading-eyebrow {
+            display: block;
+            color: var(--brand-gold);
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
         .login-heading h1 {
             color: var(--brand-primary-green);
-            font-size: 1.55rem;
-            font-weight: 800;
-            margin: 0 0 .35rem;
+            font-size: 1.7rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+            margin: 0 0 3px;
         }
-
         .login-heading p {
             color: var(--muted-text);
-            font-size: .78rem;
+            font-size: 0.84rem;
             margin: 0;
         }
 
-        .heading-decoration {
+        /* Brand-Matched Persistent Contextual Notice */
+        .login-notice-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 13px;
+            margin-bottom: 16px;
+            border-radius: 10px;
+            background: #FBF5E6;
+            border: 1.5px solid rgba(184, 134, 11, 0.4);
+            border-left: 3.5px solid var(--brand-gold);
+            color: #6B4E00;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+        .login-notice-banner i {
+            color: var(--brand-gold);
+            font-size: 15px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* Form Fields */
+        .form-field { margin-bottom: 1rem; }
+
+        .form-label {
+            display: block;
+            color: var(--primary-text-dark);
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .form-control {
+            width: 100%;
+            height: 44px;
+            padding: 0 13px;
+            background: var(--background-cream);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 9px;
+            color: var(--primary-text-dark);
+            font-size: 13px;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .form-control::placeholder { color: #9A9E98; }
+        .form-control:focus {
+            background: #ffffff;
+            border-color: var(--brand-gold);
+            box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
+        }
+        .form-control.is-invalid {
+            border-color: var(--danger-validation-red);
+            background-image: none;
+        }
+        .form-control.is-invalid:focus {
+            border-color: var(--danger-validation-red);
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+        }
+
+        .invalid-feedback {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--danger-validation-red);
+            margin-top: 4px;
+        }
+
+        /* Password Input + Toggle Unified Shell */
+        .input-group.has-toggle { flex-wrap: nowrap; }
+        .has-toggle .form-control {
+            border-right: none;
+            border-radius: 9px 0 0 9px;
+        }
+        .btn-toggle-password {
+            width: 44px;
+            height: 44px;
+            border: 1.5px solid var(--border-divider-neutral);
+            border-left: none;
+            border-radius: 0 9px 9px 0;
+            background: var(--background-cream);
+            color: var(--muted-text);
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: .35rem;
-            margin-top: .7rem;
-        }
-
-        .heading-decoration span:nth-child(1),
-        .heading-decoration span:nth-child(3) {
-            width: 32px;
-            height: 2px;
-            background: var(--brand-gold);
-        }
-
-        .heading-decoration span:nth-child(2) {
-            width: 5px;
-            height: 5px;
-            background: var(--brand-gold);
-            transform: rotate(45deg);
-        }
-
-        /* ================================
-           ERROR
-        ================================= */
-
-        .alert-danger-custom {
-            background: #FDF2F2;
-            border: 1px solid rgba(220, 53, 69, .25);
-            color: var(--danger-validation-red);
-            border-radius: 8px;
-            font-size: .75rem;
-            padding: .65rem .75rem;
-            margin-bottom: 1rem;
-        }
-        
-        .alert-info-custom {
-    background: #EFF6FF;
-    border: 1px solid rgba(37, 99, 235, .20);
-    color: #1D4ED8;
-    border-radius: 8px;
-    font-size: .75rem;
-    padding: .75rem;
-    margin-bottom: 1rem;
-}
-
-        /* ================================
-           FORM
-        ================================= */
-
-        .form-group {
-            margin-bottom: 1rem;
-        }
-
-        .form-label-custom {
-            display: block;
-            color: var(--primary-text-dark);
-            font-size: .75rem;
-            font-weight: 700;
-            margin-bottom: .4rem;
-        }
-
-        .form-control-custom {
-            width: 100%;
-            height: 44px;
-            padding: .65rem .85rem;
-            background: var(--input-bg-subtle);
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 8px;
-            color: var(--primary-text-dark);
-            font-size: .8rem;
-            outline: none;
-            transition: all .2s ease;
-        }
-
-        .form-control-custom::placeholder {
-            color: #9BA39E;
-        }
-
-        .form-control-custom:focus {
-            background: #FFFFFF;
-            border-color: var(--brand-primary-green);
-            box-shadow: 0 0 0 3px rgba(27, 77, 46, .08);
-        }
-
-        /* ================================
-           PASSWORD
-        ================================= */
-
-        .password-field-wrapper {
-            position: relative;
-        }
-
-        .password-toggle-btn {
-            position: absolute;
-            top: 50%;
-            right: .8rem;
-            transform: translateY(-50%);
-            background: none;
-            border: none;
-            color: var(--muted-text);
-            font-size: .95rem;
             padding: 0;
-            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
         }
-
-        .password-toggle-btn:hover {
+        .btn-toggle-password:hover {
+            color: var(--brand-primary-green);
+            background: var(--card-background);
+        }
+        .has-toggle:focus-within .btn-toggle-password {
+            background: #ffffff;
+            border-color: var(--brand-gold);
             color: var(--brand-primary-green);
         }
+        .has-toggle:has(.form-control.is-invalid) .btn-toggle-password {
+            border-color: var(--danger-validation-red);
+        }
 
-        /* ================================
-           REMEMBER / FORGOT
-        ================================= */
-
+        /* Remember & Forgot Row */
         .login-options {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin: .1rem 0 1.1rem;
+            gap: 10px;
+            margin: 0.25rem 0 1.2rem;
         }
-
         .remember-wrapper {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: .4rem;
+            gap: 7px;
+            cursor: pointer;
         }
-
         .remember-wrapper input {
             width: 15px;
             height: 15px;
             accent-color: var(--brand-primary-green);
             cursor: pointer;
         }
-
         .remember-label {
             color: var(--muted-text);
-            font-size: .72rem;
+            font-size: 12px;
+            font-weight: 600;
             cursor: pointer;
         }
-
         .forgot-link {
             color: var(--brand-primary-green);
-            font-size: .72rem;
-            font-weight: 700;
+            font-size: 12px;
+            font-weight: 800;
             text-decoration: none;
+            transition: color 0.2s ease;
         }
-
         .forgot-link:hover {
-            color: var(--brand-hover-green);
+            color: var(--brand-gold);
+            text-decoration: underline;
         }
 
-        /* ================================
-           LOGIN BUTTON
-        ================================= */
-
-        .btn-login {
+        /* Primary Submit Button */
+        .btn-brand {
             width: 100%;
-            height: 44px;
+            height: 46px;
             background: var(--brand-primary-green);
-            border: 1px solid var(--brand-primary-green);
-            border-radius: 8px;
-            color: #FFFFFF;
-            font-size: .8rem;
-            font-weight: 700;
-            transition: all .2s ease;
+            border: 1.5px solid var(--brand-primary-green);
+            border-radius: 10px;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 10px 24px rgba(27, 77, 46, 0.2);
+            transition: all 0.2s ease;
         }
-
-        .btn-login:hover {
+        .btn-brand:hover:not(:disabled) {
             background: var(--brand-hover-green);
             border-color: var(--brand-hover-green);
-            color: #FFFFFF;
+            color: #ffffff;
             transform: translateY(-1px);
+            box-shadow: 0 14px 28px rgba(27, 77, 46, 0.26);
+        }
+        .btn-brand:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
         }
 
-        /* ================================
-           DIVIDER
-        ================================= */
-
+        /* Divider */
         .login-divider {
             display: flex;
             align-items: center;
-            gap: .7rem;
-            margin: 1.15rem 0;
+            gap: 12px;
+            margin: 15px 0;
             color: var(--muted-text);
-            font-size: .68rem;
-            font-weight: 600;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
         }
-
         .login-divider::before,
         .login-divider::after {
             content: "";
@@ -506,266 +773,261 @@
             background: var(--border-divider-neutral);
         }
 
-        /* ================================
-           GOOGLE
-        ================================= */
-
+        /* Google Button */
         .google-button {
             width: 100%;
             height: 44px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: .55rem;
-            background: #FFFFFF;
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 8px;
+            gap: 9px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 10px;
             color: var(--primary-text-dark);
-            font-size: .78rem;
+            font-size: 12.5px;
             font-weight: 700;
             text-decoration: none;
-            transition: all .2s ease;
+            transition: all 0.2s ease;
         }
-
         .google-button:hover {
-            background: var(--input-bg-subtle);
-            border-color: #CFC8BB;
-            color: var(--primary-text-dark);
+            background: var(--background-cream);
+            border-color: var(--brand-gold);
+            color: var(--brand-primary-green);
         }
+        .google-button svg { width: 17px; height: 17px; flex-shrink: 0; }
 
-        .google-button svg {
-            width: 17px;
-            height: 17px;
-        }
-
-        /* ================================
-           SIGNUP
-        ================================= */
-
+        /* Signup Link & Security Note */
         .signup-text {
             text-align: center;
             color: var(--muted-text);
-            font-size: .72rem;
-            margin-top: 1.2rem;
+            font-size: 12.5px;
+            margin-top: 16px;
         }
-
         .signup-link {
             color: var(--brand-primary-green);
-            font-weight: 700;
+            font-weight: 800;
             text-decoration: none;
+            margin-left: 3px;
         }
-
         .signup-link:hover {
-            color: var(--brand-hover-green);
+            color: var(--brand-gold);
+            text-decoration: underline;
         }
-
-        /* ================================
-           SECURITY
-        ================================= */
 
         .security-note {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: .4rem;
-            margin-top: 1rem;
+            gap: 6px;
+            margin-top: 12px;
             color: var(--muted-text);
-            font-size: .65rem;
+            font-size: 11px;
+            font-weight: 600;
         }
+        .security-note i { color: var(--brand-primary-green); font-size: 12.5px; }
 
-        .security-note i {
-            color: var(--brand-primary-green);
-            font-size: .75rem;
-        }
-
-        /* ================================
-           FOOTER
-        ================================= */
-
+        /* --- FOOTER --- */
         .auth-footer {
-            height: 58px;
             flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 4%;
-            background: var(--background-cream);
+            padding: 13px 4%;
+            background: var(--card-background);
             border-top: 1px solid var(--border-divider-neutral);
-            position: relative;
-            z-index: 5;
         }
-
         .footer-inner {
-            width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-
         .footer-brand {
             color: var(--brand-primary-green);
-            font-size: .72rem;
+            font-size: 12px;
             font-weight: 800;
-            letter-spacing: .4px;
+            letter-spacing: 0.4px;
         }
-
         .footer-links {
             display: flex;
             align-items: center;
-            gap: 1.25rem;
+            flex-wrap: wrap;
+            gap: 18px;
         }
-
         .footer-links a {
             color: var(--muted-text);
-            font-size: .65rem;
+            font-size: 11px;
+            font-weight: 600;
             text-decoration: none;
+            transition: color 0.2s;
         }
-
-        .footer-links a:hover {
-            color: var(--brand-primary-green);
-        }
-
+        .footer-links a:hover { color: var(--brand-primary-green); }
         .footer-copy {
             color: var(--muted-text);
-            font-size: .65rem;
+            font-size: 11px;
+            font-weight: 600;
         }
 
-        /* ================================
-           TABLET
-        ================================= */
+        /* --- TOP-CENTER EMERALD-GLASS NOTIFICATION STACK --- */
+        .naadan-notice-stack {
+            position: fixed;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: min(92vw, 420px);
+            pointer-events: none;
+        }
+        .naadan-notice {
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto;
+            width: 100%;
+            background: rgba(19, 56, 33, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #ffffff;
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            border-radius: 14px;
+            padding: 13px 16px 15px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(-16px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice.notice-error {
+            background: rgba(112, 22, 34, 0.96);
+            border-color: rgba(255, 135, 135, 0.6);
+        }
+        .naadan-notice-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(229, 193, 88, 0.16);
+            color: var(--brand-gold-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .naadan-notice.notice-error .naadan-notice-icon {
+            background: rgba(255, 135, 135, 0.16);
+            color: #ff8787;
+        }
+        .naadan-notice-body { flex: 1; min-width: 0; }
+        .naadan-notice-title {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--brand-gold-soft);
+            margin-bottom: 2px;
+        }
+        .naadan-notice.notice-error .naadan-notice-title { color: #ff9fa8; }
+        .naadan-notice-text {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ffffff;
+            line-height: 1.4;
+        }
+        .naadan-notice-close {
+            border: none;
+            background: transparent;
+            color: rgba(251, 247, 238, 0.65);
+            font-size: 14px;
+            padding: 4px;
+            cursor: pointer;
+        }
+        .naadan-notice-close:hover { color: #ffffff; }
+        .naadan-notice-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            width: 100%;
+            background: var(--brand-gold-soft);
+            transform-origin: left;
+            animation: noticeShrink var(--duration, 4200ms) linear forwards;
+        }
+        .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
+        @keyframes noticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-        @media (max-width: 991px) {
+        /* --- REDUCED MOTION --- */
+        @media (prefers-reduced-motion: reduce) {
+            .float-spice,
+            .chef-head,
+            .chef-eyes,
+            .chef-note,
+            .chef-sweat,
+            .chef-peek-lines,
+            .chef-sparkles,
+            .naadan-notice-progress { animation: none !important; }
+            .chef-head, .chef-torso, .chef-pupils, .chef-hand-shield, .chef-glasses, .naadan-notice { transition: none !important; }
+        }
 
-            body {
-                overflow: auto;
-            }
-
-            .auth-header {
-                height: 64px;
-                padding: 0 1.5rem;
-            }
-
-            .auth-brand {
-                font-size: 1.45rem;
-            }
-
-            .auth-main {
-                height: auto;
-                min-height: calc(100vh - 64px);
-                padding: 1.25rem;
-                overflow: visible;
-            }
-
-            .auth-card {
+        /* --- RESPONSIVE: TABLET & MOBILE --- */
+        @media (max-width: 991.98px) {
+            .login-main { padding: 18px 14px; }
+            .login-layout {
+                max-width: 560px;
                 grid-template-columns: 1fr;
-                max-width: 600px;
-                min-height: auto;
+                overflow: hidden;
+            }
+            .login-brand-panel {
+                border-radius: 20px 20px 0 0;
+                border-right: none;
+                border-bottom: 1.5px solid rgba(229, 193, 88, 0.35);
+                padding: 1.65rem 1.5rem 1.5rem;
+            }
+            .login-form-panel {
+                border-radius: 0 0 20px 20px;
+                padding: 1.75rem 1.5rem;
+            }
+            .chef-medallion { width: 170px; height: 170px; }
+            .chef-svg { width: 178px; height: 168px; }
+
+            /* On stacked layout, chef peeks DOWN toward the password field */
+            .chef-stage.state-password-peek .chef-head {
+                transform: translate(0, 10px) rotate(6deg);
+            }
+            .chef-stage.state-password-peek .chef-pupils {
+                transform: translate(0, 4.5px);
+            }
+            .chef-stage.state-password-pause .chef-head {
+                transform: translate(-6px, -4px) rotate(-8deg);
+            }
+            .chef-stage.state-password-pause .chef-pupils {
+                transform: translate(-4px, -4px);
+            }
+            .chef-stage.state-password-reveal .chef-head {
+                transform: translate(0, 6px) rotate(3deg);
+            }
+            .chef-stage.state-password-reveal .chef-pupils {
+                transform: translate(0, 3.5px);
             }
 
-            .auth-intro {
-                padding: 2rem;
-                min-height: 220px;
-            }
-
-            .intro-title {
-                font-size: 2.4rem;
-            }
-
-            .auth-form-side {
-                padding: 2rem 1.5rem;
-                overflow: visible;
-            }
-
-            .auth-footer {
-                height: auto;
-                padding: .9rem 1.25rem;
-            }
-
-            .footer-inner {
-                flex-direction: column;
-                justify-content: center;
-            }
+            .footer-inner { flex-direction: column; text-align: center; }
         }
 
-        /* ================================
-           MOBILE
-        ================================= */
-
-        @media (max-width: 575px) {
-
-            .auth-header {
-                height: 60px;
-                padding: 0 1rem;
-            }
-
-            .auth-brand {
-                font-size: 1.25rem;
-            }
-
-            .auth-main {
-                padding: .75rem;
-            }
-
-            .auth-card {
-                border-radius: 14px;
-            }
-
-            .auth-intro {
-                padding: 1.5rem;
-                min-height: 190px;
-            }
-
-            .intro-eyebrow {
-                font-size: .62rem;
-            }
-
-            .intro-title {
-                font-size: 2rem;
-                letter-spacing: -1px;
-                margin-bottom: .8rem;
-            }
-
-            .intro-description {
-                font-size: .78rem;
-                line-height: 1.55;
-            }
-
-            .intro-decoration {
-                margin-top: 1rem;
-            }
-
-            .auth-form-side {
-                padding: 1.5rem 1rem;
-            }
-
-            .login-heading {
-                margin-bottom: 1.3rem;
-            }
-
-            .login-heading h1 {
-                font-size: 1.4rem;
-            }
-
-            .footer-links {
-                gap: .75rem;
-                flex-wrap: wrap;
-                justify-content: center;
-            }
-
-            .footer-copy {
-                text-align: center;
-            }
-
-            .leaf-top-right {
-                width: 130px;
-                height: 130px;
-            }
-
-            .leaf-bottom-left {
-                width: 120px;
-                height: 120px;
-            }
+        @media (max-width: 575.98px) {
+            .auth-header { height: 60px; padding: 0 14px; }
+            .auth-brand { font-size: 1.25rem; }
+            .login-main { padding: 12px 10px 24px; }
+            .login-layout { border-radius: 16px; }
+            .login-brand-panel { border-radius: 14px 14px 0 0; padding: 1.35rem 1.1rem; }
+            .login-form-panel { border-radius: 0 0 14px 14px; padding: 1.4rem 1.15rem; }
+            .float-spice { display: none; }
+            .naadan-notice-stack { top: 70px; }
         }
     </style>
 </head>
@@ -773,368 +1035,366 @@
 <body>
 
     <!-- HEADER -->
-
     <header class="auth-header">
-
-        <a
-            href="/"
-            class="auth-brand"
-        >
-            NAADAN BOX
+        <a href="/" class="auth-brand">NAADAN BOX</a>
+        <a href="/products" class="header-store-link">
+            <i class="bi bi-arrow-left"></i> Store
         </a>
-
     </header>
 
+    <!-- TOP-CENTER EMERALD-GLASS NOTIFICATION STACK -->
+    <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Server Error Bridge (rendered via UI toast & chef reaction) -->
+    <div id="serverLoginError" data-message="<%= safeServerError %>" hidden></div>
 
     <!-- MAIN -->
+    <main class="login-main">
+        <div class="floating-spice-bg" aria-hidden="true">
+            <span class="float-spice spice-1">🍛</span>
+            <span class="float-spice spice-2">🌶️</span>
+            <span class="float-spice spice-3">🌿</span>
+            <span class="float-spice spice-4">🥥</span>
+        </div>
 
-    <main class="auth-main">
+        <div class="login-layout">
 
-        <!-- BRAND DECORATIONS -->
+            <!-- LEFT PANEL: BRAND + ANIMATED PEEKING NAADAN CHEF -->
+            <section class="login-brand-panel">
+                <span class="brand-kicker">
+                    <i class="bi bi-stars"></i> Authentic Kerala
+                </span>
 
-        <div class="leaf-decoration leaf-top-right"></div>
-
-        <div class="leaf-decoration leaf-bottom-left"></div>
-
-
-        <!-- AUTH CARD -->
-
-        <div class="auth-card">
-
-            <!-- LEFT INTRO -->
-
-            <section class="auth-intro">
-
-                <div class="auth-intro-content">
-
-                    <div class="intro-eyebrow">
-                        Authentic Kerala
+                <!-- Interactive Animated Chef Mascot -->
+                <div class="chef-stage state-idle" id="naadanChef" aria-hidden="true">
+                    <div class="chef-speech-bubble" id="chefSpeechBubble">
+                        Welcome back, chef!
                     </div>
 
-                    <h1 class="intro-title">
-                        Welcome Back<br>
-                        to NAADAN BOX
-                    </h1>
+                    <div class="chef-medallion">
+                        <svg
+                            class="chef-svg"
+                            viewBox="0 0 240 225"
+                            xmlns="http://www.w3.org/2000/svg"
+                            role="presentation"
+                        >
+                            <!-- Golden Sparkles -->
+                            <g class="chef-sparkles" fill="#E5C158">
+                                <path d="M40,56 L43,46 L46,56 L56,59 L46,62 L43,72 L40,62 L30,59 Z"/>
+                                <path d="M196,48 L198.5,40 L201,48 L209,50.5 L201,53 L198.5,61 L196,53 L188,50.5 Z"/>
+                                <path d="M188,142 L190,136 L192,142 L198,144 L192,146 L190,152 L188,146 L182,144 Z"/>
+                                <circle cx="54" cy="126" r="4"/>
+                            </g>
 
-                    <p class="intro-description">
-                        Continue your journey with authentic Kerala
-                        Ready-to-Cook Curry Kits.
-                    </p>
+                            <!-- Whistling Music Note -->
+                            <g class="chef-note">
+                                <path
+                                    d="M52,130 L52,107 L68,103 L68,125"
+                                    fill="none"
+                                    stroke="#B8860B"
+                                    stroke-width="3"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                />
+                                <ellipse cx="47.5" cy="131" rx="5.5" ry="4" fill="#1B4D2E"/>
+                                <ellipse cx="63.5" cy="126" rx="5.5" ry="4" fill="#1B4D2E"/>
+                            </g>
 
-                    <div class="intro-decoration">
-                        <span></span>
-                        <span></span>
-                        <span></span>
+                            <!-- Comic Peek Focus Rays -->
+                            <g class="chef-peek-lines" stroke="#B8860B" stroke-width="3" stroke-linecap="round">
+                                <line x1="186" y1="100" x2="205" y2="94"/>
+                                <line x1="189" y1="112" x2="210" y2="112"/>
+                                <line x1="186" y1="124" x2="205" y2="130"/>
+                            </g>
+
+                            <!-- Torso / Chef Coat with Kerala Kasavu Trim -->
+                            <g class="chef-torso">
+                                <path
+                                    d="M46,225 C46,174 78,154 120,154 C162,154 194,174 194,225 Z"
+                                    fill="#FFFEFA"
+                                    stroke="#133821"
+                                    stroke-width="2.5"
+                                />
+                                <path
+                                    d="M72,170 L120,196 L168,170"
+                                    fill="none"
+                                    stroke="#E5C158"
+                                    stroke-width="4"
+                                    stroke-linecap="round"
+                                />
+                                <path
+                                    d="M95,156 Q120,175 145,156 L148,167 Q120,185 92,167 Z"
+                                    fill="#1B4D2E"
+                                    stroke="#133821"
+                                    stroke-width="2"
+                                />
+                                <circle cx="120" cy="171" r="4.5" fill="#E5C158" stroke="#133821" stroke-width="1.5"/>
+                                <line x1="120" y1="180" x2="120" y2="225" stroke="#E0DACF" stroke-width="2"/>
+                                <circle cx="120" cy="196" r="3" fill="#B8860B"/>
+                                <circle cx="120" cy="212" r="3" fill="#B8860B"/>
+                            </g>
+
+                            <!-- Neck -->
+                            <rect
+                                x="105"
+                                y="135"
+                                width="30"
+                                height="26"
+                                rx="10"
+                                fill="#8C5939"
+                                stroke="#133821"
+                                stroke-width="2"
+                            />
+
+                            <!-- Animated Head Group -->
+                            <g class="chef-head">
+                                <ellipse cx="75" cy="108" rx="9" ry="12" fill="#8C5939" stroke="#133821" stroke-width="2"/>
+                                <ellipse cx="165" cy="108" rx="9" ry="12" fill="#8C5939" stroke="#133821" stroke-width="2"/>
+                                <rect
+                                    x="76"
+                                    y="64"
+                                    width="88"
+                                    height="86"
+                                    rx="41"
+                                    fill="#A06B47"
+                                    stroke="#133821"
+                                    stroke-width="2.5"
+                                />
+                                <path d="M77,94 C72,82 78,70 86,69 L88,82 C83,84 80,90 79,98 Z" fill="#1F1814"/>
+                                <path d="M163,94 C168,82 162,70 154,69 L152,82 C157,84 160,90 161,98 Z" fill="#1F1814"/>
+                                <ellipse cx="92" cy="119" rx="8" ry="4.5" fill="#D97C5E" opacity="0.34"/>
+                                <ellipse cx="148" cy="119" rx="8" ry="4.5" fill="#D97C5E" opacity="0.34"/>
+
+                                <!-- Kasavu Chef Toque -->
+                                <path
+                                    d="M80,55 C66,52 63,30 82,26 C87,9 112,7 120,16 C128,7 153,9 158,26 C177,30 174,52 160,55 Z"
+                                    fill="#FFFEFA"
+                                    stroke="#133821"
+                                    stroke-width="2.5"
+                                    stroke-linejoin="round"
+                                />
+                                <path
+                                    d="M97,29 Q100,40 98,49 M120,22 Q120,37 120,48 M143,29 Q140,40 142,49"
+                                    stroke="#E0DACF"
+                                    stroke-width="2"
+                                    fill="none"
+                                    stroke-linecap="round"
+                                />
+                                <rect
+                                    x="76"
+                                    y="48"
+                                    width="88"
+                                    height="23"
+                                    rx="6"
+                                    fill="#FFFEFA"
+                                    stroke="#133821"
+                                    stroke-width="2.5"
+                                />
+                                <rect x="77.5" y="60" width="85" height="6" fill="#E5C158"/>
+                                <line x1="78" y1="57" x2="162" y2="57" stroke="#B8860B" stroke-width="1.2"/>
+
+                                <!-- Expressive Eyebrows -->
+                                <path class="chef-brow-left" d="M89,91 Q100,85 111,91" fill="none" stroke="#1F1814" stroke-width="4" stroke-linecap="round"/>
+                                <path class="chef-brow-right" d="M129,91 Q140,85 151,91" fill="none" stroke="#1F1814" stroke-width="4" stroke-linecap="round"/>
+
+                                <!-- Eyes -->
+                                <g class="chef-eyes">
+                                    <ellipse cx="101" cy="105" rx="10" ry="10.5" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                                    <ellipse cx="139" cy="105" rx="10" ry="10.5" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                                    <g class="chef-pupils">
+                                        <circle cx="101" cy="105" r="4.8" fill="#1F1814"/>
+                                        <circle cx="102.8" cy="103" r="1.7" fill="#FFFFFF"/>
+                                        <circle cx="139" cy="105" r="4.8" fill="#1F1814"/>
+                                        <circle cx="140.8" cy="103" r="1.7" fill="#FFFFFF"/>
+                                    </g>
+                                </g>
+
+                                <!-- Golden Reading Glasses -->
+                                <g class="chef-glasses">
+                                    <circle cx="101" cy="105" r="13.5" fill="rgba(255,255,255,0.2)" stroke="#E5C158" stroke-width="3"/>
+                                    <circle cx="139" cy="105" r="13.5" fill="rgba(255,255,255,0.2)" stroke="#E5C158" stroke-width="3"/>
+                                    <path d="M114.5,104 Q120,100 125.5,104" fill="none" stroke="#B8860B" stroke-width="2.5" stroke-linecap="round"/>
+                                    <line x1="93" y1="100" x2="98" y2="96" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                                    <line x1="131" y1="100" x2="136" y2="96" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+                                </g>
+
+                                <!-- Nose & Mustache -->
+                                <path d="M116,112 Q120,121 124,112" fill="#8C5939" stroke="#683E25" stroke-width="2" stroke-linecap="round"/>
+                                <path
+                                    d="M120,121 C111,117 97,120 89,129 C97,128 108,127 120,124.5 C132,127 143,128 151,129 C143,120 129,117 120,121 Z"
+                                    fill="#1F1814"
+                                />
+
+                                <!-- Mouth Expressions -->
+                                <path class="chef-mouth mouth-smile" d="M108,132 Q120,141 132,132" fill="none" stroke="#5A2C1B" stroke-width="2.6" stroke-linecap="round"/>
+                                <ellipse class="chef-mouth mouth-whistle" cx="117" cy="134" rx="4" ry="4.8" fill="#5A2C1B"/>
+                                <path class="chef-mouth mouth-smirk" d="M110,134 Q122,138 134,130" fill="none" stroke="#5A2C1B" stroke-width="2.8" stroke-linecap="round"/>
+                                <path class="chef-mouth mouth-wow" d="M107,131 Q120,146 133,131 Z" fill="#6D2824" stroke="#133821" stroke-width="1.5"/>
+                                <path class="chef-mouth mouth-oops" d="M109,136 Q114.5,131 120,136 T131,136" fill="none" stroke="#5A2C1B" stroke-width="2.6" stroke-linecap="round"/>
+
+                                <!-- Innocent Sweat Drop -->
+                                <path
+                                    class="chef-sweat"
+                                    d="M66,76 C66,76 60,85 60,89 A6,6 0 0 0 72,89 C72,85 66,76 66,76 Z"
+                                    fill="#9BD1F2"
+                                    stroke="#133821"
+                                    stroke-width="1.5"
+                                />
+                            </g>
+
+                            <!-- Right Hand Side-Blinder (Rises When NOT Typing Password) -->
+                            <g class="chef-hand-shield">
+                                <rect x="148" y="84" width="24" height="44" rx="11" fill="#A06B47" stroke="#133821" stroke-width="2.2"/>
+                                <line x1="154" y1="90" x2="154" y2="108" stroke="#75472D" stroke-width="1.8" stroke-linecap="round"/>
+                                <line x1="160" y1="88" x2="160" y2="108" stroke="#75472D" stroke-width="1.8" stroke-linecap="round"/>
+                                <line x1="166" y1="90" x2="166" y2="108" stroke="#75472D" stroke-width="1.8" stroke-linecap="round"/>
+                                <ellipse cx="148" cy="116" rx="5.5" ry="9" transform="rotate(-22 148 116)" fill="#A06B47" stroke="#133821" stroke-width="2"/>
+                            </g>
+                        </svg>
                     </div>
-
                 </div>
 
+                <h2 class="brand-title">
+                    Welcome Back<br>to <span>Naadan Box</span>
+                </h2>
+
+                <p class="brand-description">
+                    Continue your journey with authentic Kerala ready-to-cook curry kits.
+                </p>
+
+                <div class="brand-decoration">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
             </section>
 
-
-            <!-- LOGIN SIDE -->
-
-            <section class="auth-form-side">
-
-                <div class="login-card">
-
-                    <!-- LOGIN HEADING -->
+            <!-- RIGHT PANEL: LOGIN FORM -->
+            <section class="login-form-panel">
+                <div class="login-form-inner">
 
                     <div class="login-heading">
-
-                        <h1>
-                            Login
-                        </h1>
-
-                        <p>
-                            Sign in to continue shopping.
-                        </p>
-
-                        <div class="heading-decoration">
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                        </div>
-
+                        <span class="login-heading-eyebrow">Member Access</span>
+                        <h1>Login</h1>
+                        <p>Sign in to continue shopping.</p>
                     </div>
 
-
-                    <!-- ERROR -->
-
-                    <% if (typeof error !== 'undefined' && error) { %>
-
-                        <div
-                            class="alert-danger-custom"
-                            role="alert"
-                        >
-
-                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
-
-                            <%= error %>
-
+                    <!-- Persistent Contextual Login Notice -->
+                    <% if (safeLoginNotice) { %>
+                        <div class="login-notice-banner" role="status">
+                            <i class="bi bi-info-circle-fill"></i>
+                            <span><%= safeLoginNotice %></span>
                         </div>
-
                     <% } %>
 
-                    <!-- LOGIN NOTIFICATION -->
-
-                    <% if (typeof loginNotice !== 'undefined' && loginNotice) { %>
-
-                        <div class="alert-info-custom" role="alert">
-                            <i class="bi bi-info-circle-fill me-1"></i>
-                            <%= loginNotice.message %>
-                        </div>
-
-                    <% } %>
-
-
-                    <!-- LOGIN FORM -->
-
-                    <form
-                        action="/login"
-                        method="POST"
-                        id="loginForm"
-                    >
+                    <form action="/login" method="POST" id="loginForm" novalidate>
 
                         <!-- EMAIL -->
-
-                        <div class="form-group">
-
-                            <label
-                                for="email"
-                                class="form-label-custom"
-                            >
-                                Email Address
-                            </label>
-
+                        <div class="form-field">
+                            <label for="email" class="form-label">Email Address</label>
                             <input
                                 type="email"
-                                class="form-control-custom"
+                                class="form-control"
                                 id="email"
                                 name="email"
-                                autocomplete="off"
+                                value="<%= safeEmail %>"
+                                maxlength="254"
+                                autocomplete="email"
+                                placeholder="Enter your email address"
                                 required
                             >
-
+                            <div id="emailError" class="invalid-feedback" aria-live="polite"></div>
                         </div>
 
-
                         <!-- PASSWORD -->
-
-                        <div class="form-group">
-
-                            <label
-                                for="password"
-                                class="form-label-custom"
-                            >
-                                Password
-                            </label>
-
-                            <div class="password-field-wrapper">
-
+                        <div class="form-field">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="input-group has-toggle">
                                 <input
                                     type="password"
-                                    class="form-control-custom"
+                                    class="form-control"
                                     id="password"
                                     name="password"
                                     placeholder="••••••••"
-                                    autocomplete="new-password"
+                                    autocomplete="current-password"
                                     required
                                 >
-
                                 <button
                                     type="button"
-                                    class="password-toggle-btn"
+                                    class="btn btn-toggle-password"
                                     id="togglePasswordBtn"
-                                    aria-label="Show or hide password"
+                                    aria-label="Show password"
+                                    aria-pressed="false"
                                 >
-
                                     <i class="bi bi-eye"></i>
-
                                 </button>
-
                             </div>
-
+                            <div id="passwordError" class="invalid-feedback" aria-live="polite"></div>
                         </div>
-
 
                         <!-- REMEMBER + FORGOT -->
-
                         <div class="login-options">
+                            <label class="remember-wrapper" for="rememberMe">
+                                <input type="checkbox" id="rememberMe" name="rememberMe">
+                                <span class="remember-label">Remember Me</span>
+                            </label>
 
-                            <div class="remember-wrapper">
-
-                                <input
-                                    type="checkbox"
-                                    id="rememberMe"
-                                    name="rememberMe"
-                                >
-
-                                <label
-                                    for="rememberMe"
-                                    class="remember-label"
-                                >
-                                    Remember Me
-                                </label>
-
-                            </div>
-
-                            <a
-                                href="/forgot-password"
-                                class="forgot-link"
-                            >
-                                Forgot Password?
-                            </a>
-
+                            <a href="/forgot-password" class="forgot-link">Forgot Password?</a>
                         </div>
 
-
-                        <!-- LOGIN BUTTON -->
-
-                        <button
-                            type="submit"
-                            class="btn-login"
-                        >
-                            Login
+                        <!-- SUBMIT -->
+                        <button type="submit" id="loginButton" class="btn-brand">
+                            Login <i class="bi bi-arrow-right"></i>
                         </button>
-
                     </form>
 
-
                     <!-- DIVIDER -->
-
-                    <div class="login-divider">
-                        <span>OR</span>
-                    </div>
-
+                    <div class="login-divider"><span>OR</span></div>
 
                     <!-- GOOGLE LOGIN -->
-
-                    <a
-                        href="/auth/google"
-                        class="google-button"
-                    >
-
-                        <svg
-                            width="18"
-                            height="18"
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        >
-
-                            <path
-                                fill="#4285F4"
-                                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                            />
-
-                            <path
-                                fill="#34A853"
-                                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                            />
-
-                            <path
-                                fill="#FBBC05"
-                                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                            />
-
-                            <path
-                                fill="#EA4335"
-                                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                            />
-
+                    <a href="/auth/google" class="google-button">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                         </svg>
-
                         Continue with Google
-
                     </a>
 
-
                     <!-- SIGNUP -->
-
                     <div class="signup-text">
-
                         Don't have an account?
-
-                        <a
-                            href="/signup"
-                            class="signup-link"
-                        >
-                            Create Account
-                        </a>
-
+                        <a href="/signup" class="signup-link">Create Account</a>
                     </div>
 
-
                     <!-- SECURITY -->
-
                     <div class="security-note">
-
                         <i class="bi bi-shield-check"></i>
-
-                        <span>
-                            Your information is securely protected
-                        </span>
-
+                        <span>Your information is securely protected</span>
                     </div>
 
                 </div>
-
             </section>
 
         </div>
-
     </main>
 
-
     <!-- FOOTER -->
-
     <footer class="auth-footer">
-
         <div class="footer-inner">
-
-            <div class="footer-brand">
-                NAADAN BOX
-            </div>
-
+            <div class="footer-brand">NAADAN BOX</div>
             <div class="footer-links">
-
-                <a href="#">
-                    Privacy Policy
-                </a>
-
-                <a href="#">
-                    Terms of Service
-                </a>
-
-                <a href="#">
-                    Shipping Policy
-                </a>
-
-                <a href="#">
-                    Refund Policy
-                </a>
-
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Shipping Policy</a>
+                <a href="#">Refund Policy</a>
             </div>
-
-            <div class="footer-copy">
-                © 2024 NAADAN BOX
-            </div>
-
+            <div class="footer-copy">© 2026 NAADAN BOX</div>
         </div>
-
     </footer>
 
-
-    <!-- Bootstrap JS -->
-
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
-    ></script>
-
-
-    <!-- Login JS -->
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/js/login.js"></script>
-
 </body>
 </html>

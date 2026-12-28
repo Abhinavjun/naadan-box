@@ -1,4 +1,7 @@
 <%
+    const items = Array.isArray(orderItems) ? orderItems : [];
+    const shippingAddress = order?.address || {};
+
     const formatPrice = (price) => {
         return Number(price || 0).toLocaleString("en-IN", {
             minimumFractionDigits: 2,
@@ -8,7 +11,10 @@
 
     const formatDate = (date) => {
         if (!date) return "Not available";
-        return new Date(date).toLocaleDateString("en-IN", {
+        const parsed = new Date(date);
+        if (Number.isNaN(parsed.getTime())) return "Not available";
+        return parsed.toLocaleDateString("en-IN", {
+            timeZone: "Asia/Kolkata",
             day: "numeric",
             month: "short",
             year: "numeric"
@@ -17,8 +23,12 @@
 
     const formatDeliveryDate = (date) => {
         if (!date) return "Not available";
-
-        return new Date(date + "T00:00:00").toLocaleDateString("en-IN", {
+        const parsed = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())
+            ? new Date(`${date.trim()}T00:00:00+05:30`)
+            : new Date(date);
+        if (Number.isNaN(parsed.getTime())) return "Not available";
+        return parsed.toLocaleDateString("en-IN", {
+            timeZone: "Asia/Kolkata",
             day: "numeric",
             month: "short",
             year: "numeric"
@@ -38,16 +48,30 @@
         ? (currentStatusIndex / (statusSteps.length - 1)) * 100
         : 0;
 
+    const isCancelled = order.orderStatus === "Cancelled";
+    const isDelivered = order.orderStatus === "Delivered";
     const isFreeShipping = Number(order.shippingCharge || 0) === 0;
+    const numericProductDiscount = Number(order.productDiscount || 0);
+    const numericCouponDiscount = Number(order.couponDiscount || 0);
+    const numericTotalDiscount = Number(order.totalDiscount || 0);
+    const showTotalDiscountRow = numericProductDiscount > 0 && numericCouponDiscount > 0;
+
     const canCancelOrder = ["Placed", "Processing"].includes(order.orderStatus);
     const canCancelEntireOrder = canCancelOrder &&
-        orderItems.every((item) =>
+        items.length > 0 &&
+        items.every((item) =>
             item.itemStatus === "Cancelled" ||
             ["Placed", "Processing"].includes(item.itemStatus)
         );
-    const totalQty = Array.isArray(orderItems)
-        ? orderItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
-        : 0;
+
+    const totalQty = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    const hasOrderReturnStatus = Boolean(order.returnStatus && order.returnStatus !== "Not Requested");
+
+    const getItemStatusClass = (status) => {
+        if (status === "Cancelled") return "cancelled";
+        if (["Return Requested", "Return Approved", "Returned", "Rejected"].includes(status)) return "returned";
+        return "";
+    };
 %>
 
 <!DOCTYPE html>
@@ -212,13 +236,18 @@
 
         /* High-Contrast Status Pill */
         .stage-status-pill {
-            display: inline-flex; align-items: center; gap: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             background: var(--background-cream);
             border: 1.5px solid var(--brand-gold-soft);
             color: var(--brand-primary-green);
-            padding: 5px 14px; border-radius: 99px;
-            font-size: 10px; font-weight: 900;
-            letter-spacing: 1.1px; text-transform: uppercase;
+            padding: 5px 14px;
+            border-radius: 99px;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
         }
         .stage-status-pill i { color: #198754; font-size: 12.5px; }
         .stage-status-pill.cancelled {
@@ -364,6 +393,10 @@
         .product-row:first-of-type { padding-top: 0; }
         .product-row:last-of-type { border-bottom: none; padding-bottom: 0; }
 
+        .product-info {
+            min-width: 0;
+            flex: 1;
+        }
         .product-info h6 {
             color: var(--brand-primary-green);
             font-size: 14.5px;
@@ -383,7 +416,7 @@
             background: var(--card-background);
             border: 1px solid var(--border-divider-neutral);
             padding: 2px 8px;
-            border-radius: 6px;
+            border-radius: 99px;
         }
         .item-status-pill {
             display: inline-flex;
@@ -401,37 +434,27 @@
             background: rgba(220, 53, 69, 0.12);
             color: var(--danger-validation-red);
         }
+        .item-status-pill.returned {
+            background: rgba(229, 193, 88, 0.25);
+            color: #7A5800;
+        }
 
         .item-note {
             font-size: 11.5px;
-            margin: 5px 0 0;
+            margin: 6px 0 0;
             color: #4A4A4A;
+            line-height: 1.45;
         }
-
-        .btn-cancel-item {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            margin-top: 8px;
-            padding: 4px 10px;
-            border-radius: 7px;
-            background: rgba(220, 53, 69, 0.06);
-            border: 1px solid rgba(220, 53, 69, 0.3);
+        .item-note.is-danger {
             color: var(--danger-validation-red);
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .btn-cancel-item:hover {
-            background: var(--danger-validation-red);
-            border-color: var(--danger-validation-red);
-            color: #ffffff;
+            font-weight: 700;
         }
 
         .product-price {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            flex-shrink: 0;
             text-align: right;
             white-space: nowrap;
         }
@@ -445,6 +468,64 @@
             color: var(--muted-text);
             font-size: 11px;
             font-weight: 600;
+        }
+
+        .item-action-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .btn-cancel-item,
+        .btn-return-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-cancel-item {
+            background: rgba(220, 53, 69, 0.06);
+            border: 1.5px solid rgba(220, 53, 69, 0.3);
+            color: var(--danger-validation-red);
+        }
+        .btn-cancel-item:hover {
+            background: var(--danger-validation-red);
+            border-color: var(--danger-validation-red);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(220, 53, 69, 0.22);
+        }
+
+        /* Distinct Heritage Gold / Amber Return Button */
+        .btn-return-item {
+            background: #FBF5E6;
+            border: 1.5px solid rgba(184, 134, 11, 0.45);
+            color: #7A5800;
+        }
+        .btn-return-item i {
+            color: var(--brand-gold);
+            font-size: 11px;
+            transition: color 0.2s ease;
+        }
+        .btn-return-item:hover {
+            background: var(--brand-gold);
+            border-color: var(--brand-gold);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(184, 134, 11, 0.24);
+        }
+        .btn-return-item:hover i {
+            color: #ffffff;
         }
 
         /* --- COMBINED DELIVERY & PAYMENT SPLIT CARD --- */
@@ -531,6 +612,13 @@
             background: var(--brand-gold-soft);
             border-radius: 0 0 6px 6px;
         }
+        .receipt-head-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
         .receipt-eyebrow {
             display: block;
             color: var(--brand-gold-soft);
@@ -546,7 +634,20 @@
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: -0.3px;
-            margin: 0 0 14px;
+            margin: 0;
+        }
+        .receipt-savings-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.16);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            font-size: 9.5px;
+            font-weight: 800;
+            white-space: nowrap;
         }
 
         .amount-row {
@@ -629,12 +730,12 @@
             transform: translateY(-1px);
         }
 
-        /* --- MATCHING D2C CANCELLATION MODAL --- */
+        /* --- UNIFIED D2C MODAL SYSTEM (RETURN & CANCELLATION) --- */
         .naadan-modal .modal-content {
             background: var(--warm-white);
             border: 2px solid rgba(229, 193, 88, 0.55);
             border-radius: 20px;
-            overflow: hidden;
+            overflow: visible;
             box-shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
         }
         .naadan-modal-banner {
@@ -644,6 +745,7 @@
                 linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
             background-size: 32px 32px;
             padding: 16px 20px 22px;
+            border-radius: 18px 18px 0 0;
             text-align: center;
             position: relative;
         }
@@ -659,15 +761,25 @@
             height: 52px;
             margin: 4px auto 0;
             border-radius: 14px;
-            background: rgba(255, 135, 135, 0.16);
-            border: 1.5px solid rgba(255, 135, 135, 0.55);
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #ff8787;
             font-size: 22px;
         }
-        .naadan-modal .modal-body { padding: 20px 24px 24px; }
+        .naadan-modal-medallion.is-danger {
+            background: rgba(255, 135, 135, 0.16);
+            border: 1.5px solid rgba(255, 135, 135, 0.55);
+            color: #ff8787;
+        }
+        .naadan-modal-medallion.is-gold {
+            background: rgba(229, 193, 88, 0.16);
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            color: var(--brand-gold-soft);
+        }
+        .naadan-modal .modal-body {
+            padding: 20px 24px 24px;
+            border-radius: 0 0 18px 18px;
+        }
         .naadan-modal-eyebrow {
             display: block;
             text-align: center;
@@ -694,7 +806,18 @@
             line-height: 1.55;
             margin-bottom: 14px;
         }
-        .naadan-reason-label {
+        .modal-product-chip {
+            padding: 9px 12px;
+            margin-bottom: 14px;
+            border: 1px solid var(--border-divider-neutral);
+            border-radius: 10px;
+            background: var(--card-background);
+            color: var(--brand-primary-green);
+            font-size: 13px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+        .naadan-field-label {
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -705,9 +828,13 @@
             text-transform: uppercase;
             margin-bottom: 6px;
         }
-        .naadan-reason-textarea {
+        .char-count-label {
+            color: var(--muted-text);
+            font-weight: 600;
+        }
+        .naadan-textarea {
             width: 100%;
-            min-height: 80px;
+            min-height: 86px;
             padding: 10px 12px;
             border-radius: 10px;
             border: 1.5px solid var(--border-divider-neutral);
@@ -715,13 +842,135 @@
             color: var(--primary-text-dark);
             font-size: 13px;
             resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
         }
-        .naadan-reason-textarea:focus {
+        .naadan-textarea:focus {
             background: #ffffff;
             border-color: var(--brand-gold);
             box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
             outline: none;
         }
+        .naadan-textarea.input-error,
+        .modal-select-trigger.input-error {
+            border-color: var(--danger-validation-red);
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.08);
+        }
+        .modal-field-error {
+            display: block;
+            min-height: 14px;
+            margin-top: 4px;
+            color: var(--danger-validation-red);
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+        .modal-field-help {
+            display: block;
+            margin-top: 2px;
+            color: var(--muted-text);
+            font-size: 10.5px;
+        }
+
+        /* --- CUSTOM UI DROPDOWN (ZERO NATIVE <select>) --- */
+        .modal-select-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .modal-select-trigger {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-divider-neutral);
+            background: var(--background-cream);
+            color: var(--muted-text);
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+        .modal-select-trigger.has-value {
+            color: var(--primary-text-dark);
+            font-weight: 700;
+        }
+        .modal-select-trigger:hover,
+        .modal-select-wrap.open .modal-select-trigger,
+        .modal-select-trigger:focus {
+            background: #ffffff;
+            border-color: var(--brand-gold);
+            box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
+            outline: none;
+        }
+        .modal-select-trigger i {
+            color: var(--brand-gold);
+            font-size: 12px;
+            transition: transform 0.2s ease;
+        }
+        .modal-select-wrap.open .modal-select-trigger i {
+            transform: rotate(180deg);
+        }
+        .modal-select-menu {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            max-height: 210px;
+            overflow-y: auto;
+            padding: 6px;
+            background: var(--warm-white);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 12px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 60;
+        }
+        .modal-select-wrap.open .modal-select-menu {
+            display: flex;
+            animation: selectMenuPop 0.15s ease-out;
+        }
+        @keyframes selectMenuPop {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-select-option {
+            width: 100%;
+            padding: 8px 11px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--primary-text-dark);
+            font-size: 12.5px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .modal-select-option:hover {
+            background: var(--card-background);
+            color: var(--brand-primary-green);
+        }
+        .modal-select-option.selected {
+            background: rgba(27, 77, 46, 0.1);
+            color: var(--brand-primary-green);
+            font-weight: 800;
+        }
+        .modal-select-option.selected::after {
+            content: "\F26A";
+            font-family: "bootstrap-icons";
+            color: var(--brand-primary-green);
+            font-size: 12px;
+        }
+
         .naadan-modal-actions {
             display: flex;
             gap: 10px;
@@ -729,7 +978,7 @@
         }
         .btn-modal-keep {
             flex: 1;
-            min-height: 40px;
+            min-height: 42px;
             background: transparent;
             color: var(--brand-primary-green);
             border: 1.5px solid var(--border-divider-neutral);
@@ -740,14 +989,27 @@
             text-transform: uppercase;
             transition: all 0.2s ease;
         }
-        .btn-modal-keep:hover {
+        .btn-modal-keep:hover:not(:disabled) {
             border-color: var(--brand-primary-green);
+            background: var(--card-background);
+        }
+        .btn-modal-primary {
+            flex: 1;
+            min-height: 42px;
             background: var(--brand-primary-green);
             color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
         }
+        .btn-modal-primary:hover:not(:disabled) { background: var(--brand-hover-green); }
         .btn-modal-danger {
             flex: 1;
-            min-height: 40px;
+            min-height: 42px;
             background: var(--danger-validation-red);
             color: #ffffff;
             border: none;
@@ -759,7 +1021,9 @@
             transition: all 0.2s ease;
         }
         .btn-modal-danger:hover:not(:disabled) { background: #bb2d3b; }
-        .btn-modal-danger:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-modal-primary:disabled,
+        .btn-modal-danger:disabled,
+        .btn-modal-keep:disabled { opacity: 0.6; cursor: not-allowed; }
 
         /* --- TOP-CENTER EMERALD-GLASS NOTIFICATION STACK --- */
         .naadan-notice-stack {
@@ -767,7 +1031,7 @@
             top: 80px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 1090;
+            z-index: 1150;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -842,6 +1106,7 @@
             padding: 4px;
             cursor: pointer;
         }
+        .naadan-notice-close:hover { color: #ffffff; }
         .naadan-notice-progress {
             position: absolute;
             bottom: 0;
@@ -865,6 +1130,11 @@
         footer a:hover { color: var(--brand-primary-green); }
         .footer-heading { font-weight: 700; font-size: 0.85rem; color: var(--primary-text-dark); margin-bottom: 0.75rem; }
 
+        @media (prefers-reduced-motion: reduce) {
+            .naadan-notice, .progress-line-fill, .btn-receipt-primary, .btn-receipt-danger, .btn-return-item, .btn-cancel-item { transition: none; }
+            .naadan-notice-progress { animation: none; }
+        }
+
         /* --- RESPONSIVE --- */
         @media (max-width: 991.98px) {
             .receipt-summary-card { position: static; margin-top: 4px; }
@@ -885,10 +1155,11 @@
             .progress-step span { font-size: 9.5px; }
             .progress-circle { width: 24px; height: 24px; font-size: 10px; }
             .progress-line-bg { top: 11px; }
-            .product-row { flex-direction: column; gap: 6px; }
-            .product-price { text-align: left; }
+            .product-row { flex-direction: column; gap: 8px; }
+            .product-price { align-items: flex-start; text-align: left; }
+            .item-action-row { justify-content: flex-start; }
             .naadan-modal .modal-body { padding: 18px 16px 20px; }
-            .naadan-modal-actions { flex-direction: column; }
+            .naadan-modal-actions { flex-direction: column-reverse; }
             .naadan-notice-stack { top: 72px; }
         }
     </style>
@@ -902,7 +1173,7 @@
     <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
 
     <section class="order-details-page">
-        <div class="container">
+        <div class="container" id="orderDynamicContent" data-order-id="<%= order.orderId %>">
 
             <!-- 1. COMPACT TOP ORDER BAR -->
             <div class="order-top-bar">
@@ -912,27 +1183,26 @@
                     </a>
                     <div>
                         <div class="top-order-title-row">
-                            <h1 class="top-order-id" id="orderIdText">#<%= order.orderId %></h1>
+                            <h1 class="top-order-id">#<%= order.orderId %></h1>
                             <button type="button" class="btn-copy-mini" id="btnCopyOrderId" data-order-id="<%= order.orderId %>">
                                 <i class="bi bi-clipboard"></i> Copy
                             </button>
                         </div>
                         <div class="top-order-meta">
                             <span><i class="bi bi-calendar3"></i>Placed on <%= formatDate(order.createdAt) %></span>
-                            <span><i class="bi bi-bag-fill"></i><%= totalQty %> <%= totalQty === 1 ? "item" : "items" %></span>
                         </div>
                     </div>
                 </div>
 
-                <span class="stage-status-pill <%= order.orderStatus === 'Cancelled' ? 'cancelled' : '' %>">
-                    <i class="bi <%= order.orderStatus === 'Cancelled' ? 'bi-x-circle-fill' : 'bi-patch-check-fill' %>"></i>
+                <span class="stage-status-pill <%= isCancelled ? 'cancelled' : '' %>">
+                    <i class="bi <%= isCancelled ? 'bi-x-circle-fill' : 'bi-patch-check-fill' %>"></i>
                     <%= order.orderStatus %>
                 </span>
             </div>
 
             <!-- 2. SLIM PROGRESS STRIP -->
             <div class="details-card">
-                <% if (order.orderStatus === "Cancelled") { %>
+                <% if (isCancelled) { %>
                     <div class="cancelled-banner">
                         <i class="bi bi-exclamation-octagon-fill"></i>
                         <span>This order has been cancelled.</span>
@@ -976,7 +1246,13 @@
                             <span class="card-count-pill"><%= totalQty %> <%= totalQty === 1 ? "item" : "items" %></span>
                         </div>
 
-                        <% orderItems.forEach((item) => { %>
+                        <% items.forEach((item) => {
+                            const itemStatusClass = getItemStatusClass(item.itemStatus);
+                            const canReturnItem = item.itemStatus === "Delivered" &&
+                                ["Not Requested", "Rejected"].includes(item.returnStatus);
+                            const canCancelItem = canCancelOrder &&
+                                ["Placed", "Processing"].includes(item.itemStatus);
+                        %>
                             <div class="product-row">
                                 <div class="product-info">
                                     <h6><%= item.productName %></h6>
@@ -984,43 +1260,58 @@
                                     <div class="product-meta-pills">
                                         <span class="meta-pill"><%= item.variantName %></span>
                                         <span class="meta-pill">Qty: <%= item.quantity %></span>
-                                        <span class="item-status-pill <%= item.itemStatus === 'Cancelled' ? 'cancelled' : '' %>">
+                                        <span class="item-status-pill <%= itemStatusClass %>">
                                             <%= item.itemStatus %>
                                         </span>
                                     </div>
 
                                     <% if (item.itemStatus === "Cancelled" && item.cancellationReason) { %>
-                                        <p class="item-note text-danger fw-semibold">
+                                        <p class="item-note is-danger">
                                             <i class="bi bi-info-circle me-1"></i>Cancellation reason: <%= item.cancellationReason %>
                                         </p>
                                     <% } %>
 
-                                    <% if (item.returnStatus !== "Not Requested") { %>
+                                    <% if (item.returnStatus && item.returnStatus !== "Not Requested") { %>
                                         <p class="item-note">
-                                            Return status: <strong style="color: var(--brand-primary-green);"><%= item.returnStatus %></strong>
+                                            Return status: <strong style="color: #7A5800;"><%= item.returnStatus %></strong>
                                         </p>
                                     <% } %>
 
                                     <% if (item.returnReason) { %>
                                         <p class="item-note">Return reason: <%= item.returnReason %></p>
                                     <% } %>
-
-                                    <% if (canCancelOrder && ["Placed", "Processing"].includes(item.itemStatus)) { %>
-                                        <button
-                                            type="button"
-                                            class="btn-cancel-item"
-                                            data-cancel-type="item"
-                                            data-item-id="<%= item._id %>"
-                                            data-item-name="<%= item.productName %>"
-                                        >
-                                            <i class="bi bi-x-circle"></i> Cancel Item
-                                        </button>
-                                    <% } %>
                                 </div>
 
                                 <div class="product-price">
                                     <strong>₹<%= formatPrice(item.itemTotal) %></strong>
                                     <small>₹<%= formatPrice(item.price) %> each</small>
+
+                                    <% if (canReturnItem || canCancelItem) { %>
+                                        <div class="item-action-row">
+                                            <% if (canReturnItem) { %>
+                                                <button
+                                                    type="button"
+                                                    class="btn-return-item"
+                                                    data-return-item-id="<%= item._id %>"
+                                                    data-return-item-name="<%= item.productName %>"
+                                                >
+                                                    <i class="bi bi-arrow-return-left"></i> Return Item
+                                                </button>
+                                            <% } %>
+
+                                            <% if (canCancelItem) { %>
+                                                <button
+                                                    type="button"
+                                                    class="btn-cancel-item"
+                                                    data-cancel-type="item"
+                                                    data-item-id="<%= item._id %>"
+                                                    data-item-name="<%= item.productName %>"
+                                                >
+                                                    <i class="bi bi-x-circle"></i> Cancel Item
+                                                </button>
+                                            <% } %>
+                                        </div>
+                                    <% } %>
                                 </div>
                             </div>
                         <% }) %>
@@ -1032,14 +1323,18 @@
                             <div class="info-split-col">
                                 <span class="split-eyebrow">Delivery Address</span>
                                 <div class="address-details">
-                                    <strong><%= order.address.fullName %></strong>
-                                    <span class="address-type-badge"><%= order.address.addressType %></span><br>
-                                    <%= order.address.addressLine %><br>
-                                    <%= order.address.city %>, <%= order.address.state %> - <%= order.address.pincode %><br>
-                                    <% if (order.address.landmark) { %>
-                                        Landmark: <%= order.address.landmark %><br>
+                                    <strong><%= shippingAddress.fullName || "Not available" %></strong>
+                                    <% if (shippingAddress.addressType) { %>
+                                        <span class="address-type-badge"><%= shippingAddress.addressType %></span>
+                                    <% } %><br>
+                                    <%= shippingAddress.addressLine || "" %><br>
+                                    <%= shippingAddress.city || "" %><%= shippingAddress.city && shippingAddress.state ? ", " : "" %><%= shippingAddress.state || "" %><%= shippingAddress.pincode ? ` - ${shippingAddress.pincode}` : "" %><br>
+                                    <% if (shippingAddress.landmark) { %>
+                                        Landmark: <%= shippingAddress.landmark %><br>
                                     <% } %>
-                                    Phone: <%= order.address.phone %>
+                                    <% if (shippingAddress.phone) { %>
+                                        Phone: <%= shippingAddress.phone %>
+                                    <% } %>
                                 </div>
                             </div>
 
@@ -1056,12 +1351,7 @@
                                     <div class="details-value"><%= order.paymentStatus %></div>
                                 </div>
 
-                                <% if (order.orderStatus === "Delivered") { %>
-                                    <div class="info-kv">
-                                        <div class="details-label">Delivery Status</div>
-                                        <div class="details-value">Delivered</div>
-                                    </div>
-                                <% } else if (order.orderStatus !== "Cancelled") { %>
+                                <% if (!isDelivered && !isCancelled && (order.expectedDelivery?.earliestDelivery || order.expectedDelivery?.latestDelivery)) { %>
                                     <div class="info-kv">
                                         <div class="details-label">Expected Delivery</div>
                                         <div class="details-value">
@@ -1075,17 +1365,17 @@
                         </div>
                     </div>
 
-                    <!-- ORDER RETURN INFO (IF APPLICABLE) -->
-                    <% if (order.returnStatus !== "Not Requested") { %>
+                    <!-- ORDER RETURN INFO (ONLY WHEN APPLICABLE) -->
+                    <% if (hasOrderReturnStatus) { %>
                         <div class="details-card">
                             <div class="card-header-line">
                                 <h5 class="card-title-d2c">
                                     <i class="bi bi-arrow-return-left"></i> Order Return Information
                                 </h5>
                             </div>
-                            <p class="mb-0" style="font-size: 13.5px; color: #444;">
+                            <p class="mb-0" style="font-size: 13px; color: #444;">
                                 Return Status:
-                                <strong style="color: var(--brand-primary-green);"><%= order.returnStatus %></strong>
+                                <strong style="color: #7A5800;"><%= order.returnStatus %></strong>
                             </p>
                         </div>
                     <% } %>
@@ -1095,28 +1385,43 @@
                 <!-- RIGHT COLUMN: STICKY DARK EMERALD PRICE RECEIPT -->
                 <div class="col-lg-4">
                     <aside class="receipt-summary-card">
-                        <span class="receipt-eyebrow">Naadan Box</span>
-                        <h5 class="receipt-heading">Price Details</h5>
+                        <div class="receipt-head-row">
+                            <div>
+                                <span class="receipt-eyebrow">Naadan Box</span>
+                                <h5 class="receipt-heading">Price Details</h5>
+                            </div>
+                            <% if (numericTotalDiscount > 0) { %>
+                                <span class="receipt-savings-chip">
+                                    <i class="bi bi-tag-fill"></i> Save ₹<%= formatPrice(numericTotalDiscount) %>
+                                </span>
+                            <% } %>
+                        </div>
 
                         <div class="amount-row">
                             <span>Subtotal</span>
                             <strong>₹<%= formatPrice(order.subtotal) %></strong>
                         </div>
 
-                        <div class="amount-row">
-                            <span>Product Discount</span>
-                            <strong class="gold-val">− ₹<%= formatPrice(order.productDiscount) %></strong>
-                        </div>
+                        <% if (numericProductDiscount > 0) { %>
+                            <div class="amount-row">
+                                <span>Product Discount</span>
+                                <strong class="gold-val">− ₹<%= formatPrice(order.productDiscount) %></strong>
+                            </div>
+                        <% } %>
 
-                        <div class="amount-row">
-                            <span>Coupon Discount</span>
-                            <strong class="gold-val">− ₹<%= formatPrice(order.couponDiscount) %></strong>
-                        </div>
+                        <% if (numericCouponDiscount > 0) { %>
+                            <div class="amount-row">
+                                <span>Coupon Discount</span>
+                                <strong class="gold-val">− ₹<%= formatPrice(order.couponDiscount) %></strong>
+                            </div>
+                        <% } %>
 
-                        <div class="amount-row">
-                            <span>Total Discount</span>
-                            <strong class="gold-val">− ₹<%= formatPrice(order.totalDiscount) %></strong>
-                        </div>
+                        <% if (showTotalDiscountRow) { %>
+                            <div class="amount-row">
+                                <span>Total Discount</span>
+                                <strong class="gold-val">− ₹<%= formatPrice(order.totalDiscount) %></strong>
+                            </div>
+                        <% } %>
 
                         <div class="amount-row">
                             <span>Shipping Charge</span>
@@ -1153,13 +1458,93 @@
         </div>
     </section>
 
-    <!-- D2C NAADAN BOX CANCELLATION MODAL -->
+    <!-- D2C RETURN REQUEST MODAL (ZERO NATIVE <select>) -->
+    <div class="modal fade naadan-modal" id="returnRequestModal" tabindex="-1" aria-labelledby="returnRequestModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="naadan-modal-banner">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="naadan-modal-medallion is-gold">
+                        <i class="bi bi-arrow-return-left"></i>
+                    </div>
+                </div>
+
+                <div class="modal-body">
+                    <span class="naadan-modal-eyebrow">Naadan Box Returns</span>
+                    <h5 class="naadan-modal-title" id="returnRequestModalLabel">Request a Return</h5>
+                    <p class="naadan-modal-copy">
+                        Choose the reason for your return and share a few details to help us review your request.
+                    </p>
+
+                    <form id="returnRequestForm" novalidate>
+                        <div class="modal-product-chip" id="returnProductName"></div>
+                        <input type="hidden" id="returnOrderItemId" name="orderItemId">
+
+                        <div class="mb-2">
+                            <label class="naadan-field-label" id="returnReasonLabel">Reason for Return</label>
+                            <div class="modal-select-wrap" id="returnReasonDropdown">
+                                <input type="hidden" id="returnReasonSelect" value="">
+                                <button
+                                    type="button"
+                                    class="modal-select-trigger"
+                                    id="returnReasonTrigger"
+                                    aria-labelledby="returnReasonLabel"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                >
+                                    <span id="returnReasonText">Select a reason</span>
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="modal-select-menu" role="listbox">
+                                    <button type="button" class="modal-select-option" data-value="Damaged product received">Damaged product received</button>
+                                    <button type="button" class="modal-select-option" data-value="Wrong product delivered">Wrong product delivered</button>
+                                    <button type="button" class="modal-select-option" data-value="Product packaging damaged">Product packaging damaged</button>
+                                    <button type="button" class="modal-select-option" data-value="Product quality issue">Product quality issue</button>
+                                    <button type="button" class="modal-select-option" data-value="Expired product received">Expired product received</button>
+                                    <button type="button" class="modal-select-option" data-value="Missing product or quantity">Missing product or quantity</button>
+                                    <button type="button" class="modal-select-option" data-value="Other">Other</button>
+                                </div>
+                            </div>
+                            <span class="modal-field-error" id="returnReasonError" aria-live="polite"></span>
+                        </div>
+
+                        <div class="mb-1">
+                            <label for="returnAdditionalDetails" class="naadan-field-label">
+                                <span>Additional Details</span>
+                                <span id="returnDetailsCharCount" class="char-count-label">0 / 500</span>
+                            </label>
+                            <textarea
+                                id="returnAdditionalDetails"
+                                class="naadan-textarea"
+                                rows="4"
+                                maxlength="500"
+                                placeholder="Please explain the issue (10–500 characters)."
+                            ></textarea>
+                            <span class="modal-field-error" id="returnDetailsError" aria-live="polite"></span>
+                            <small class="modal-field-help">Enter between 10 and 500 characters.</small>
+                        </div>
+
+                        <div class="naadan-modal-actions">
+                            <button type="button" class="btn-modal-keep" data-bs-dismiss="modal">
+                                Cancel
+                            </button>
+                            <button type="submit" class="btn-modal-primary" id="submitReturnRequestBtn">
+                                Submit Return
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- D2C CANCELLATION MODAL -->
     <div class="modal fade naadan-modal" id="cancellationModal" tabindex="-1" aria-labelledby="cancellationModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="naadan-modal-banner">
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    <div class="naadan-modal-medallion">
+                    <div class="naadan-modal-medallion is-danger">
                         <i class="bi bi-x-octagon"></i>
                     </div>
                 </div>
@@ -1170,13 +1555,13 @@
                         Are you sure you want to cancel?
                     </p>
 
-                    <label for="cancellationReason" class="naadan-reason-label">
+                    <label for="cancellationReason" class="naadan-field-label">
                         <span>Reason (Optional)</span>
-                        <span id="reasonCharCount" style="color: var(--muted-text); font-weight: 600;">0 / 500</span>
+                        <span id="reasonCharCount" class="char-count-label">0 / 500</span>
                     </label>
                     <textarea
                         id="cancellationReason"
-                        class="naadan-reason-textarea"
+                        class="naadan-textarea"
                         rows="3"
                         maxlength="500"
                         placeholder="Tell us why you are cancelling..."
@@ -1205,8 +1590,11 @@
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const noticeStack = document.getElementById("noticeStack");
+            const dynamicContent = document.getElementById("orderDynamicContent");
 
-            // Top-Center D2C Notification (Success & Error)
+            const getCurrentOrderId = () => dynamicContent?.dataset.orderId || "";
+
+            // Top-Center D2C Emerald-Glass Notification (Zero Browser Alerts)
             const showNotice = (message, isError = false, title = "") => {
                 if (!noticeStack) return;
 
@@ -1257,20 +1645,234 @@
                 setTimeout(dismiss, duration);
             };
 
-            // Copy Order ID
-            const copyBtn = document.getElementById("btnCopyOrderId");
-            copyBtn?.addEventListener("click", async () => {
-                const orderId = copyBtn.dataset.orderId;
-                if (!orderId) return;
+            const parseJsonResponse = async (response, fallbackMessage) => {
+                const responseText = await response.text();
+                if (!responseText) return {};
                 try {
-                    await navigator.clipboard.writeText(orderId);
-                    showNotice("Order ID copied to clipboard.", false, "Copied");
+                    return JSON.parse(responseText);
                 } catch {
-                    showNotice("Unable to copy Order ID.", true, "Copy Failed");
+                    throw new Error(fallbackMessage || "Unexpected server response. Please try again.");
+                }
+            };
+
+            // In-Place Order View Refresh (Zero Browser Reload)
+            const refreshOrderDetailsInPlace = async () => {
+                const response = await fetch(window.location.href, {
+                    credentials: "same-origin",
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                if (response.redirected) {
+                    window.location.href = response.url;
+                    return false;
+                }
+
+                if (!response.ok) {
+                    throw new Error("Changes were saved, but unable to refresh the order view.");
+                }
+
+                const html = await response.text();
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const freshContent = doc.getElementById("orderDynamicContent");
+
+                if (!freshContent || !dynamicContent) {
+                    throw new Error("Unable to refresh order details.");
+                }
+
+                dynamicContent.innerHTML = freshContent.innerHTML;
+                if (freshContent.dataset.orderId) {
+                    dynamicContent.dataset.orderId = freshContent.dataset.orderId;
+                }
+                return true;
+            };
+
+            // --- RETURN REQUEST MODAL & CUSTOM DROPDOWN ---
+            const returnModalElement = document.getElementById("returnRequestModal");
+            const returnModal = new bootstrap.Modal(returnModalElement);
+            const returnRequestForm = document.getElementById("returnRequestForm");
+            const returnProductName = document.getElementById("returnProductName");
+            const returnOrderItemId = document.getElementById("returnOrderItemId");
+            const returnReasonDropdown = document.getElementById("returnReasonDropdown");
+            const returnReasonTrigger = document.getElementById("returnReasonTrigger");
+            const returnReasonText = document.getElementById("returnReasonText");
+            const returnReasonInput = document.getElementById("returnReasonSelect");
+            const returnReasonError = document.getElementById("returnReasonError");
+            const returnAdditionalDetails = document.getElementById("returnAdditionalDetails");
+            const returnDetailsCharCount = document.getElementById("returnDetailsCharCount");
+            const returnDetailsError = document.getElementById("returnDetailsError");
+            const submitReturnRequestBtn = document.getElementById("submitReturnRequestBtn");
+
+            const closeReturnDropdown = () => {
+                if (!returnReasonDropdown) return;
+                returnReasonDropdown.classList.remove("open");
+                returnReasonTrigger?.setAttribute("aria-expanded", "false");
+            };
+
+            const resetReturnFormState = () => {
+                returnReasonInput.value = "";
+                returnReasonText.textContent = "Select a reason";
+                returnReasonTrigger.classList.remove("has-value", "input-error");
+                returnReasonError.textContent = "";
+                returnReasonDropdown.querySelectorAll(".modal-select-option").forEach((opt) => {
+                    opt.classList.remove("selected");
+                });
+                returnAdditionalDetails.value = "";
+                returnAdditionalDetails.classList.remove("input-error");
+                returnDetailsError.textContent = "";
+                returnDetailsCharCount.textContent = "0 / 500";
+                closeReturnDropdown();
+            };
+
+            returnReasonTrigger?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const isOpen = returnReasonDropdown.classList.toggle("open");
+                returnReasonTrigger.setAttribute("aria-expanded", String(isOpen));
+            });
+
+            returnReasonDropdown?.querySelectorAll(".modal-select-option").forEach((option) => {
+                option.addEventListener("click", () => {
+                    const value = option.dataset.value || "";
+                    returnReasonInput.value = value;
+                    returnReasonText.textContent = value;
+                    returnReasonTrigger.classList.add("has-value");
+                    returnReasonTrigger.classList.remove("input-error");
+                    returnReasonError.textContent = "";
+                    returnReasonDropdown.querySelectorAll(".modal-select-option").forEach((o) => {
+                        o.classList.toggle("selected", o === option);
+                    });
+                    closeReturnDropdown();
+                });
+            });
+
+            document.addEventListener("click", (e) => {
+                if (returnReasonDropdown && !returnReasonDropdown.contains(e.target)) {
+                    closeReturnDropdown();
                 }
             });
 
-            // Cancellation Modal Logic
+            // Intercept Escape while custom dropdown is open so the modal stays open
+            returnModalElement?.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && returnReasonDropdown?.classList.contains("open")) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeReturnDropdown();
+                }
+            }, true);
+
+            returnModalElement?.addEventListener("hidden.bs.modal", () => {
+                resetReturnFormState();
+                returnOrderItemId.value = "";
+                submitReturnRequestBtn.disabled = false;
+                submitReturnRequestBtn.textContent = "Submit Return";
+            });
+
+            returnAdditionalDetails?.addEventListener("input", () => {
+                returnDetailsCharCount.textContent = `${returnAdditionalDetails.value.length} / 500`;
+                if (returnAdditionalDetails.value.trim().length >= 10) {
+                    returnAdditionalDetails.classList.remove("input-error");
+                    returnDetailsError.textContent = "";
+                }
+            });
+
+            returnRequestForm?.addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const orderId = getCurrentOrderId();
+                const orderItemId = returnOrderItemId.value;
+                const reason = returnReasonInput.value;
+                const additionalDetails = returnAdditionalDetails.value.trim();
+
+                let firstInvalid = null;
+
+                if (!reason) {
+                    returnReasonError.textContent = "Please select a reason for return.";
+                    returnReasonTrigger.classList.add("input-error");
+                    firstInvalid = returnReasonTrigger;
+                } else {
+                    returnReasonError.textContent = "";
+                    returnReasonTrigger.classList.remove("input-error");
+                }
+
+                if (additionalDetails.length < 10) {
+                    returnDetailsError.textContent = "Please enter at least 10 characters describing the issue.";
+                    returnAdditionalDetails.classList.add("input-error");
+                    if (!firstInvalid) firstInvalid = returnAdditionalDetails;
+                } else if (additionalDetails.length > 500) {
+                    returnDetailsError.textContent = "Details cannot exceed 500 characters.";
+                    returnAdditionalDetails.classList.add("input-error");
+                    if (!firstInvalid) firstInvalid = returnAdditionalDetails;
+                } else {
+                    returnDetailsError.textContent = "";
+                    returnAdditionalDetails.classList.remove("input-error");
+                }
+
+                if (firstInvalid) {
+                    firstInvalid.focus();
+                    return;
+                }
+
+                if (!orderId || !orderItemId) {
+                    showNotice("Unable to identify this order item. Please try again.", true, "Return Error");
+                    return;
+                }
+
+                submitReturnRequestBtn.disabled = true;
+                submitReturnRequestBtn.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+
+                try {
+                    const response = await fetch(`/orders/${encodeURIComponent(orderId)}/return`, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({
+                            items: [{ orderItemId, reason, additionalDetails }]
+                        })
+                    });
+
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                        return;
+                    }
+
+                    if (response.status === 401) {
+                        throw new Error("Please log in to submit a return request.");
+                    }
+
+                    const result = await parseJsonResponse(
+                        response,
+                        "Unable to submit your return request. Please try again."
+                    );
+
+                    if (!response.ok || result.success === false) {
+                        throw new Error(
+                            result.message || "Unable to submit your return request. Please try again."
+                        );
+                    }
+
+                    returnModal.hide();
+                    await refreshOrderDetailsInPlace();
+                    showNotice(
+                        result.message || "Your return request has been submitted successfully.",
+                        false,
+                        "Return Request Submitted"
+                    );
+                } catch (error) {
+                    showNotice(
+                        error.message || "Something went wrong. Please try again.",
+                        true,
+                        "Return Request Failed"
+                    );
+                } finally {
+                    submitReturnRequestBtn.disabled = false;
+                    submitReturnRequestBtn.textContent = "Submit Return";
+                }
+            });
+
+            // --- CANCELLATION MODAL ---
             const cancellationModalElement = document.getElementById("cancellationModal");
             const cancellationModal = new bootstrap.Modal(cancellationModalElement);
             const cancellationModalLabel = document.getElementById("cancellationModalLabel");
@@ -1282,21 +1884,132 @@
             let cancellationTarget = null;
 
             cancellationReason?.addEventListener("input", () => {
-                if (reasonCharCount) {
-                    reasonCharCount.textContent = `${cancellationReason.value.length} / 500`;
+                reasonCharCount.textContent = `${cancellationReason.value.length} / 500`;
+            });
+
+            cancellationModalElement?.addEventListener("hidden.bs.modal", () => {
+                cancellationTarget = null;
+                cancellationReason.value = "";
+                reasonCharCount.textContent = "0 / 500";
+                confirmCancellationBtn.disabled = false;
+                confirmCancellationBtn.textContent = "Confirm Cancellation";
+            });
+
+            confirmCancellationBtn?.addEventListener("click", async () => {
+                if (!cancellationTarget) return;
+
+                const orderId = getCurrentOrderId();
+                if (!orderId) {
+                    showNotice("Unable to identify this order. Please try again.", true, "Cancellation Error");
+                    return;
+                }
+
+                const endpoint = cancellationTarget.type === "order"
+                    ? `/orders/${encodeURIComponent(orderId)}/cancel`
+                    : `/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(cancellationTarget.itemId)}/cancel`;
+
+                confirmCancellationBtn.disabled = true;
+                confirmCancellationBtn.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2"></span>Cancelling...';
+
+                try {
+                    const response = await fetch(endpoint, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded",
+                            "Accept": "application/json"
+                        },
+                        body: new URLSearchParams({
+                            cancellationReason: cancellationReason.value.trim()
+                        })
+                    });
+
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                        return;
+                    }
+
+                    if (response.status === 401) {
+                        throw new Error("Please log in to cancel this order.");
+                    }
+
+                    const result = await parseJsonResponse(
+                        response,
+                        "Unable to cancel the order. Please try again."
+                    );
+
+                    if (!response.ok || result.success === false) {
+                        throw new Error(result.message || "Unable to cancel the order. Please try again.");
+                    }
+
+                    cancellationModal.hide();
+                    await refreshOrderDetailsInPlace();
+                    showNotice(
+                        result.message || "Cancellation completed successfully.",
+                        false,
+                        "Cancellation Confirmed"
+                    );
+                } catch (error) {
+                    showNotice(
+                        error.message || "Something went wrong. Please try again.",
+                        true,
+                        "Cancellation Failed"
+                    );
+                } finally {
+                    confirmCancellationBtn.disabled = false;
+                    confirmCancellationBtn.textContent = "Confirm Cancellation";
                 }
             });
 
-            document.querySelectorAll("[data-cancel-type]").forEach((button) => {
-                button.addEventListener("click", () => {
+            // --- DELEGATED ACTIONS (Survives In-Place Refreshes) ---
+            dynamicContent?.addEventListener("click", async (event) => {
+                // Copy Order ID
+                const copyBtn = event.target.closest("#btnCopyOrderId");
+                if (copyBtn) {
+                    const orderId = copyBtn.dataset.orderId;
+                    if (!orderId) return;
+                    try {
+                        if (navigator.clipboard && window.isSecureContext) {
+                            await navigator.clipboard.writeText(orderId);
+                        } else {
+                            const tempInput = document.createElement("textarea");
+                            tempInput.value = orderId;
+                            tempInput.style.position = "fixed";
+                            tempInput.style.opacity = "0";
+                            document.body.appendChild(tempInput);
+                            tempInput.select();
+                            document.execCommand("copy");
+                            tempInput.remove();
+                        }
+                        showNotice("Order ID copied to clipboard.", false, "Copied");
+                    } catch {
+                        showNotice("Unable to copy Order ID.", true, "Copy Failed");
+                    }
+                    return;
+                }
+
+                // Open Return Item Modal
+                const returnBtn = event.target.closest("[data-return-item-id]");
+                if (returnBtn) {
+                    resetReturnFormState();
+                    returnOrderItemId.value = returnBtn.dataset.returnItemId || "";
+                    returnProductName.textContent = returnBtn.dataset.returnItemName || "Selected item";
+                    returnModal.show();
+                    return;
+                }
+
+                // Open Cancellation Modal (Item or Entire Order)
+                const cancelBtn = event.target.closest("[data-cancel-type]");
+                if (cancelBtn) {
                     cancellationTarget = {
-                        type: button.dataset.cancelType,
-                        itemId: button.dataset.itemId || null,
-                        itemName: button.dataset.itemName || "this item"
+                        type: cancelBtn.dataset.cancelType,
+                        itemId: cancelBtn.dataset.itemId || null,
+                        itemName: cancelBtn.dataset.itemName || "this item"
                     };
 
                     cancellationReason.value = "";
-                    if (reasonCharCount) reasonCharCount.textContent = "0 / 500";
+                    reasonCharCount.textContent = "0 / 500";
 
                     if (cancellationTarget.type === "order") {
                         cancellationModalLabel.textContent = "Cancel Entire Order?";
@@ -1309,65 +2022,9 @@
                     }
 
                     cancellationModal.show();
-                });
-            });
-
-            confirmCancellationBtn?.addEventListener("click", async () => {
-                if (!cancellationTarget) return;
-
-                const orderId = "<%= order.orderId %>";
-                const endpoint = cancellationTarget.type === "order"
-                    ? `/orders/${encodeURIComponent(orderId)}/cancel`
-                    : `/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(cancellationTarget.itemId)}/cancel`;
-
-                confirmCancellationBtn.disabled = true;
-                confirmCancellationBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Cancelling...';
-
-                try {
-                    const response = await fetch(endpoint, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/x-www-form-urlencoded",
-                            "Accept": "application/json"
-                        },
-                        body: new URLSearchParams({
-                            cancellationReason: cancellationReason.value.trim()
-                        })
-                    });
-
-                    const responseText = await response.text();
-                    let result = {};
-
-                    try {
-                        result = responseText ? JSON.parse(responseText) : {};
-                    } catch {
-                        result = {};
-                    }
-
-                    if (!response.ok || result.success === false) {
-                        throw new Error(result.message || "Unable to cancel the order. Please try again.");
-                    }
-
-                    cancellationModal.hide();
-                    showNotice(
-                        result.message || "Cancellation completed successfully.",
-                        false,
-                        "Cancellation Confirmed"
-                    );
-                    setTimeout(() => window.location.reload(), 900);
-                } catch (error) {
-                    showNotice(
-                        error.message || "Something went wrong. Please try again.",
-                        true,
-                        "Cancellation Failed"
-                    );
-                } finally {
-                    confirmCancellationBtn.disabled = false;
-                    confirmCancellationBtn.textContent = "Confirm Cancellation";
                 }
             });
         });
     </script>
-
 </body>
 </html>

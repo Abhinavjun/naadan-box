@@ -1,6 +1,99 @@
 <% const currentPath = (typeof currentPathFromApp !== 'undefined' ? currentPathFromApp : (typeof req !== 'undefined' ? req.path : '/')); %>
 
 <style>
+    /* --- NAADAN BOX BRAND MARK + PEEKING CHEF --- */
+    .naadan-brand-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--brand-primary-green, #1B4D2E);
+        flex-shrink: 0;
+    }
+    .naadan-brand-wrap:hover {
+        color: var(--brand-primary-green, #1B4D2E);
+    }
+
+    .brand-chef-medallion {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #FFFEFA 0%, #F4EBD6 100%);
+        border: 1.5px solid rgba(184, 134, 11, 0.55);
+        box-shadow: 0 3px 10px rgba(27, 77, 46, 0.08);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        overflow: visible;
+        flex-shrink: 0;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .naadan-brand-wrap:hover .brand-chef-medallion {
+        border-color: var(--brand-gold, #B8860B);
+        transform: translateY(-1px);
+    }
+
+    .brand-chef-svg {
+        width: 38px;
+        height: 36px;
+        overflow: visible;
+        display: block;
+    }
+
+    .hdr-chef-head {
+        transform-origin: 50px 64px;
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hdr-chef-hat {
+        transform-origin: 50px 30px;
+        transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .hdr-chef-eyes {
+        transform-origin: 50px 52px;
+        animation: hdrChefBlink 5s infinite;
+    }
+    .hdr-chef-sparkle {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        transition: opacity 0.2s ease;
+    }
+
+    /* Idle hover */
+    .naadan-brand-wrap:hover .hdr-chef-hat {
+        transform: translateY(-3px) rotate(4deg);
+    }
+
+    /* Search Open State */
+    header.is-searching .hdr-chef-head {
+        transform: translateY(-2px) rotate(6deg);
+    }
+    header.is-searching .hdr-chef-hat {
+        transform: translateY(-4px) rotate(7deg);
+    }
+
+    /* Cheer State (Wishlist / Cart Add) */
+    .brand-chef-medallion.is-cheering .hdr-chef-head {
+        animation: hdrChefCheer 0.45s ease-in-out 2;
+    }
+    .brand-chef-medallion.is-cheering .hdr-chef-sparkle {
+        opacity: 1;
+        animation: hdrChefSparkle 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes hdrChefBlink {
+        0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+        48%, 98% { transform: scaleY(0.12); }
+    }
+    @keyframes hdrChefCheer {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px) rotate(3deg); }
+    }
+    @keyframes hdrChefSparkle {
+        from { transform: scale(0.85); opacity: 0.7; }
+        to { transform: scale(1.15); opacity: 1; }
+    }
+
     /* --- COMPACT PREMIUM HEADER SEARCH --- */
     .premium-header-search {
         max-height: 0;
@@ -10,7 +103,7 @@
     }
 
     .premium-header-search.active {
-        max-height: 60px; 
+        max-height: 60px;
         opacity: 1;
         margin-top: 10px;
     }
@@ -73,7 +166,7 @@
         box-shadow: 0 4px 8px rgba(27, 77, 46, 0.15);
     }
 
-    /* --- PREMIUM LOGIN MODAL (MATCHES PRODUCT DETAILS PAGE) --- */
+    /* --- PREMIUM LOGIN MODAL --- */
     .naadan-modal .modal-content {
         background: var(--warm-white, #FFFEFA);
         border: 1px solid var(--border-divider-neutral, #E0DACF);
@@ -126,14 +219,48 @@
         border: 1px solid var(--border-divider-neutral, #E0DACF);
     }
     .btn-naadan-outline:hover { border-color: var(--brand-primary-green, #1B4D2E); color: var(--brand-primary-green, #1B4D2E); }
-    @media (max-width: 576px) { .naadan-modal .modal-body { padding: 10px 22px 26px; } }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hdr-chef-eyes, .brand-chef-medallion.is-cheering .hdr-chef-head, .brand-chef-medallion.is-cheering .hdr-chef-sparkle {
+            animation: none !important;
+        }
+    }
+    @media (max-width: 576px) {
+        .naadan-modal .modal-body { padding: 10px 22px 26px; }
+        .brand-chef-medallion { width: 32px; height: 32px; }
+        .brand-chef-svg { width: 32px; height: 30px; }
+    }
 </style>
 
-<header class="py-3 px-3 px-md-5">
+<header class="py-3 px-3 px-md-5" id="naadanSiteHeader">
     <div class="container-fluid">
         <div class="d-flex justify-content-between align-items-center">
 
-            <a href="/" class="navbar-brand fs-4 m-0">NAADAN BOX</a>
+            <!-- Brand Wordmark + Peeking Chef Medallion -->
+            <a href="/" class="naadan-brand-wrap">
+                <span class="brand-chef-medallion" id="headerChefMedallion" aria-hidden="true">
+                    <svg class="brand-chef-svg" viewBox="0 0 100 96" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                        <path class="hdr-chef-sparkle" d="M84,18 L86,12 L88,18 L94,20 L88,22 L86,28 L84,22 L78,20 Z" fill="#E5C158"/>
+                        <path d="M18,96 C18,72 32,64 50,64 C68,64 82,72 82,96 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2.4"/>
+                        <path d="M38,65 Q50,74 62,65 L63,71 Q50,80 37,71 Z" fill="#1B4D2E"/>
+                        <g class="hdr-chef-head">
+                            <rect x="30" y="30" width="40" height="38" rx="18" fill="#A06B47" stroke="#133821" stroke-width="2.4"/>
+                            <g class="hdr-chef-hat">
+                                <path d="M32,27 C25,25 25,13 35,12 C38,4 46,3 50,8 C54,3 62,4 65,12 C75,13 75,25 68,27 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2.2"/>
+                                <rect x="30" y="23" width="40" height="10" rx="3.5" fill="#FFFEFA" stroke="#133821" stroke-width="2.2"/>
+                                <rect x="31.5" y="28.2" width="37" height="3" fill="#E5C158"/>
+                            </g>
+                            <g class="hdr-chef-eyes">
+                                <circle cx="42" cy="49" r="2.7" fill="#1F1814"/>
+                                <circle cx="58" cy="49" r="2.7" fill="#1F1814"/>
+                            </g>
+                            <path d="M50,55 C45,53 38,55 34,59 C38,58.5 44,58 50,56.5 C56,58 62,58.5 66,59 C62,55 55,53 50,55 Z" fill="#1F1814"/>
+                            <path d="M43,61 Q50,65 57,61" fill="none" stroke="#5A2C1B" stroke-width="2" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                </span>
+                <span class="navbar-brand fs-4 m-0">NAADAN BOX</span>
+            </a>
 
             <!-- Desktop Navigation Links -->
             <nav class="d-none d-lg-flex gap-4 align-items-center">
@@ -147,7 +274,6 @@
 
             <!-- Header Action Icons -->
             <div class="d-flex align-items-center gap-4">
-
                 <!-- Search Toggle -->
                 <button
                     type="button"
@@ -160,36 +286,30 @@
                     <i class="bi bi-search"></i>
                 </button>
 
-               
                 <a href="/api/wishlist/page" class="nav-icon-link position-relative" aria-label="Wishlist">
-    <i class="bi bi-heart"></i>
-    <span id="wishlistBadge" class="cart-badge"><%= wishlistCount || 0 %></span>
-</a>
-                
-                
+                    <i class="bi bi-heart"></i>
+                    <span id="wishlistBadge" class="cart-badge"><%= wishlistCount || 0 %></span>
+                </a>
 
                 <a href="/api/cart/page" class="nav-icon-link" aria-label="Cart">
                     <i class="bi bi-cart3"></i>
                     <span class="cart-badge"><%= cartCount || 0 %></span>
                 </a>
 
-               <a href="/profile"
-   id="profileIcon"
-   class="nav-icon-link <%= currentPath.startsWith('/profile') ? 'active' : '' %>"
-   aria-label="User Profile"
-   data-authenticated="<%= isUserLoggedIn ? 'true' : 'false' %>">
-    <i class="bi bi-person"></i>
-</a>
-
+                <a href="/profile"
+                   id="profileIcon"
+                   class="nav-icon-link <%= currentPath.startsWith('/profile') ? 'active' : '' %>"
+                   aria-label="User Profile"
+                   data-authenticated="<%= isUserLoggedIn ? 'true' : 'false' %>">
+                    <i class="bi bi-person"></i>
+                </a>
             </div>
         </div>
 
         <!-- Premium Compact Search Form -->
         <div id="headerSearchForm" class="premium-header-search">
             <form action="/products" method="GET" class="search-pill-container">
-                
                 <i class="bi bi-search search-pill-icon"></i>
-                
                 <input
                     type="search"
                     name="search"
@@ -198,18 +318,13 @@
                     aria-label="Search products"
                     autocomplete="off"
                 >
-
-                <button type="submit" class="search-pill-btn">
-                    Search
-                </button>
-                
+                <button type="submit" class="search-pill-btn">Search</button>
             </form>
         </div>
-
     </div>
 </header>
 
-<!-- Guest profile login modal (placed OUTSIDE <header> so it renders above the backdrop) -->
+<!-- Guest profile login modal -->
 <div class="modal fade naadan-modal" id="profileGuestLoginModal" tabindex="-1"
      aria-labelledby="profileGuestLoginModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -240,38 +355,53 @@
 
 <script>
     document.addEventListener("DOMContentLoaded", () => {
-        
-        
-        
+        const siteHeader = document.getElementById("naadanSiteHeader");
+        const headerChefMedallion = document.getElementById("headerChefMedallion");
+        let cheerTimer = null;
+
+        const triggerChefCheer = () => {
+            if (!headerChefMedallion) return;
+            headerChefMedallion.classList.remove("is-cheering");
+            void headerChefMedallion.offsetWidth;
+            headerChefMedallion.classList.add("is-cheering");
+            clearTimeout(cheerTimer);
+            cheerTimer = setTimeout(() => {
+                headerChefMedallion.classList.remove("is-cheering");
+            }, 1100);
+        };
+
+        window.triggerChefCheer = triggerChefCheer;
+
         const updateWishlistCount = (change) => {
-    const wishlistBadge = document.getElementById("wishlistBadge");
+            const wishlistBadge = document.getElementById("wishlistBadge");
+            if (!wishlistBadge) return;
+            const currentCount = Number(wishlistBadge.textContent) || 0;
+            const newCount = Math.max(0, currentCount + change);
+            wishlistBadge.textContent = newCount;
+            if (change > 0) triggerChefCheer();
+        };
 
-    if (!wishlistBadge) return;
-
-    const currentCount = Number(wishlistBadge.textContent) || 0;
-    const newCount = Math.max(0, currentCount + change);
-
-    wishlistBadge.textContent = newCount;
-};
-
-
-window.updateWishlistCount = updateWishlistCount;
+        window.updateWishlistCount = updateWishlistCount;
 
         // --- HEADER SEARCH ---
         const searchToggle = document.getElementById("headerSearchToggle");
         const searchForm = document.getElementById("headerSearchForm");
         const searchInput = searchForm?.querySelector('input[name="search"]');
 
+        const closeSearch = () => {
+            searchForm?.classList.remove("active");
+            siteHeader?.classList.remove("is-searching");
+            searchToggle?.setAttribute("aria-expanded", "false");
+            if (searchToggle) searchToggle.innerHTML = '<i class="bi bi-search"></i>';
+        };
+
         if (searchToggle && searchForm) {
             searchToggle.addEventListener("click", () => {
-                const isActive = searchForm.classList.contains("active");
-
-                if (isActive) {
-                    searchForm.classList.remove("active");
-                    searchToggle.setAttribute("aria-expanded", "false");
-                    searchToggle.innerHTML = '<i class="bi bi-search"></i>';
+                if (searchForm.classList.contains("active")) {
+                    closeSearch();
                 } else {
                     searchForm.classList.add("active");
+                    siteHeader?.classList.add("is-searching");
                     searchToggle.setAttribute("aria-expanded", "true");
                     searchToggle.innerHTML = '<i class="bi bi-x-lg text-danger"></i>';
                     setTimeout(() => searchInput?.focus(), 300);
@@ -280,9 +410,7 @@ window.updateWishlistCount = updateWishlistCount;
 
             document.addEventListener("keydown", (event) => {
                 if (event.key === "Escape" && searchForm.classList.contains("active")) {
-                    searchForm.classList.remove("active");
-                    searchToggle.setAttribute("aria-expanded", "false");
-                    searchToggle.innerHTML = '<i class="bi bi-search"></i>';
+                    closeSearch();
                 }
             });
         }
@@ -294,17 +422,11 @@ window.updateWishlistCount = updateWishlistCount;
         if (profileIcon && modalElement) {
             profileIcon.addEventListener("click", (event) => {
                 const isAuthenticated = profileIcon.dataset.authenticated === "true";
-
-                // Authenticated users follow the normal /profile link.
                 if (isAuthenticated) return;
 
-                // Guests stay on the current page until they choose Login.
                 event.preventDefault();
-
                 if (window.bootstrap?.Modal) {
                     window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
-                } else {
-                    console.error("Bootstrap Modal is unavailable. Ensure bootstrap.bundle.min.js is loaded on this page.");
                 }
             });
         }

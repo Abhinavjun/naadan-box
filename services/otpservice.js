@@ -3,6 +3,10 @@ const crypto = require("crypto");
 const User = require("../models/userModel");
 const { sendOtpEmail } = require("./emailService");
 
+const mongoose = require("mongoose");
+
+const {processReferralRewardService } = require("./referralService");
+
 const OTP_EXPIRY_MS = 5 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
@@ -256,32 +260,73 @@ const verifyOtp = async (email, otp, purpose, session) => {
 };
 
 
+
 // VERIFY SIGNUP OTP
 const verifyOtpService = async (email, otp, session) => {
+
+    // Validate the OTP first.
     await verifyOtp(email, otp, "signup", session);
 
-    const user = await User.findOne({
-        email: normalizeEmail(email)
-    });
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!user) {
-        clearOtpSession("signup", session);
-        throw new Error("USER_NOT_FOUND");
+    const mongoSession = await mongoose.startSession();
+
+    let verifiedUser = null;
+
+    try {
+
+        await mongoSession.withTransaction(async () => {
+
+            const user = await User.findOne({
+                email: normalizedEmail
+            }).session(mongoSession);
+
+            if (!user) {
+                throw new Error("USER_NOT_FOUND");
+            }
+
+            if (user.isVerified) {
+                throw new Error("ALREADY_VERIFIED");
+            }
+
+            // Mark the user as verified.
+            user.isVerified = true;
+
+            await user.save({ session: mongoSession });
+
+            // Process referral rewards if a referral was used.
+            await processReferralRewardService(
+                user,
+                mongoSession
+            );
+
+            verifiedUser = user;
+
+        });
+
+    } catch (error) {
+
+        if (
+            error.message === "USER_NOT_FOUND" ||
+            error.message === "ALREADY_VERIFIED"
+        ) {
+            clearOtpSession("signup", session);
+        }
+
+        throw error;
+
+    } finally {
+
+        await mongoSession.endSession();
+
     }
 
-    if (user.isVerified) {
-        clearOtpSession("signup", session);
-        throw new Error("ALREADY_VERIFIED");
-    }
-
-    user.isVerified = true;
-
-    await user.save();
-
+    // Clear OTP only after successful transaction.
     clearOtpSession("signup", session);
 
-    return user;
+    return verifiedUser;
 };
+
 
 
 // VERIFY PASSWORD RESET OTP

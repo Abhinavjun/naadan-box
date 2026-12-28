@@ -1,0 +1,1121 @@
+<%
+    const safeSummary = typeof summary !== "undefined" && summary ? summary : {};
+    const safeDateRange = typeof dateRange !== "undefined" && dateRange ? dateRange : { startDate: "-", endDate: "-" };
+    const safeBreakdown = Array.isArray(dailyBreakdown) ? dailyBreakdown : [];
+    const currentPeriod = ["daily", "weekly", "monthly", "yearly", "custom"].includes(String(selectedPeriod || ""))
+        ? String(selectedPeriod)
+        : "daily";
+
+    const PERIOD_LABELS = {
+        daily: "Daily",
+        weekly: "Weekly",
+        monthly: "Monthly",
+        yearly: "Yearly",
+        custom: "Custom Date"
+    };
+
+    const formatMoney = (value) => Number(value || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+%>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Reports - Naadan Box</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           NAADAN BOX ADMIN PALETTE (Matches Coupons & Offers)
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+
+            --cream: #F8F5ED;
+            --cream-dark: #F1EDE3;
+
+            --white: #FFFDF8;
+
+            --text: #25372C;
+            --muted: #7B857D;
+
+            --border: #E5DFD2;
+
+            --danger: #C95454;
+            --danger-soft: #FFF0F0;
+        }
+
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        button, input, a { font: inherit; }
+        button { cursor: pointer; }
+
+        /* =====================================================
+           MAIN ADMIN LAYOUT
+        ===================================================== */
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .reports-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1700px;
+            margin: 0 auto;
+            padding: 34px 38px 48px;
+        }
+
+        /* =====================================================
+           BOTANICAL BACKGROUND
+        ===================================================== */
+        .report-leaf {
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 100% 0 100% 0;
+        }
+
+        .report-leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            background: rgba(213, 216, 199, .32);
+            transform: rotate(-34deg);
+        }
+
+        .report-leaf-right::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 145px;
+            left: 110px;
+            top: -27px;
+            background: rgba(190, 181, 145, .22);
+            transform: rotate(-20deg);
+        }
+
+        .report-leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            background: rgba(218, 218, 203, .25);
+            transform: rotate(43deg);
+        }
+
+        .report-leaf-small {
+            width: 90px;
+            height: 38px;
+            right: 100px;
+            bottom: 25px;
+            background: rgba(218, 218, 203, .18);
+            transform: rotate(28deg);
+        }
+
+        /* =====================================================
+           HERO
+        ===================================================== */
+        .report-hero {
+            text-align: center;
+            margin-bottom: 26px;
+        }
+
+        .report-eyebrow {
+            margin-bottom: 7px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .report-page-heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .report-page-subtitle {
+            max-width: 550px;
+            margin: 7px auto 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .hero-decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 13px;
+        }
+
+        .hero-decoration::before,
+        .hero-decoration::after {
+            content: "";
+            width: 34px;
+            height: 2px;
+            border-radius: 10px;
+            background: var(--gold);
+        }
+
+        .hero-decoration::after {
+            height: 1px;
+            background: #D9CDA9;
+        }
+
+        .hero-decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        /* =====================================================
+           SECTION LABEL
+        ===================================================== */
+        .report-section-label {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 12px;
+            color: var(--muted);
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .report-section-label::before {
+            content: "";
+            width: 24px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 5px;
+        }
+
+        /* =====================================================
+           FILTER CARD & CUSTOM DROPDOWN
+        ===================================================== */
+        .report-filter-card {
+            position: relative;
+            z-index: 12;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .filter-heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+            color: var(--green);
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .filter-heading i { color: var(--gold); font-size: 15px; }
+
+        .filter-fields {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 165px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #68736B;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .6px;
+            text-transform: uppercase;
+        }
+
+        .report-input {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            outline: none;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            transition: .2s ease;
+        }
+
+        .report-input:focus,
+        .report-input.input-error {
+            border-color: var(--danger);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 84, 84, .08);
+        }
+
+        .report-input:focus:not(.input-error) {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        /* Custom UI Period Dropdown */
+        .custom-ui-dropdown { position: relative; width: 100%; }
+
+        .custom-dropdown-trigger {
+            width: 100%;
+            height: 40px;
+            padding: 0 13px;
+            border: 1px solid #E2DCD0;
+            border-radius: 8px;
+            background: #F9F7F1;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: .2s ease;
+        }
+
+        .custom-dropdown-trigger:hover,
+        .custom-ui-dropdown.open .custom-dropdown-trigger {
+            border-color: #CDBB7C;
+            background: #fff;
+            color: var(--green);
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .08);
+        }
+
+        .custom-dropdown-trigger i {
+            color: var(--gold);
+            font-size: 11px;
+            transition: transform .2s ease;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-trigger i { transform: rotate(180deg); }
+
+        .custom-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            padding: 5px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 14px 34px rgba(27, 82, 51, .14);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 40;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-menu {
+            display: flex;
+            animation: menuFadeIn .15s ease-out;
+        }
+
+        @keyframes menuFadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .custom-dropdown-item {
+            width: 100%;
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 600;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: .15s ease;
+        }
+
+        .custom-dropdown-item:hover { background: var(--cream); color: var(--green); }
+        .custom-dropdown-item.active { background: var(--green-soft); color: var(--green); font-weight: 700; }
+        .custom-dropdown-item.active::after { content: "\F26A"; font-family: "bootstrap-icons"; color: var(--green); font-size: 12px; }
+
+        .custom-date-fields {
+            display: none;
+            gap: 12px;
+            flex: 2;
+            min-width: 280px;
+        }
+        .custom-date-fields.show { display: flex; flex-wrap: wrap; }
+
+        .filter-button {
+            height: 40px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #fff;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: .2s ease;
+        }
+        .filter-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+
+        .clear-button {
+            height: 40px;
+            padding: 0 14px;
+            border: 1px solid #DED8CC;
+            border-radius: 8px;
+            background: var(--white);
+            color: #68736B;
+            font-size: 10.5px;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .clear-button:hover { background: var(--cream-dark); color: var(--green); }
+
+        .report-filter-error {
+            display: none;
+            align-items: center;
+            gap: 7px;
+            margin-top: 12px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            background: var(--danger-soft);
+            border: 1px solid #F0CCCC;
+            color: var(--danger);
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .report-filter-error.show { display: flex; }
+
+        /* =====================================================
+           SUMMARY & DISCOUNT CARDS
+        ===================================================== */
+        .report-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            position: relative;
+            min-height: 122px;
+            padding: 18px 19px;
+            overflow: hidden;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .summary-card::before {
+            content: "";
+            position: absolute;
+            left: 19px;
+            top: 0;
+            width: 32px;
+            height: 3px;
+            border-radius: 0 0 5px 5px;
+            background: var(--gold);
+        }
+
+        .summary-card::after {
+            content: "";
+            position: absolute;
+            width: 82px;
+            height: 82px;
+            right: -32px;
+            top: -33px;
+            background: rgba(218, 218, 203, .38);
+            border-radius: 50%;
+        }
+
+        .summary-label {
+            position: relative;
+            z-index: 2;
+            color: var(--muted);
+            font-size: 8.5px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .summary-value {
+            position: relative;
+            z-index: 2;
+            margin-top: 7px;
+            color: var(--green);
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        .summary-description {
+            position: relative;
+            z-index: 2;
+            margin-top: 6px;
+            color: #9A9F99;
+            font-size: 9px;
+        }
+
+        .summary-icon {
+            position: absolute;
+            right: 17px;
+            bottom: 16px;
+            width: 33px;
+            height: 33px;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            z-index: 2;
+        }
+        .summary-card:nth-child(2) .summary-icon { background: var(--gold-soft); color: #98751B; }
+        .summary-card:nth-child(3) .summary-icon { background: var(--danger-soft); color: var(--danger); }
+        .summary-card:nth-child(4) .summary-icon { background: #E7F0E8; color: #34744A; }
+
+        .discount-card {
+            padding: 18px 20px;
+            margin-bottom: 20px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            box-shadow: 0 5px 20px rgba(27, 82, 51, .035);
+        }
+
+        .discount-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 13px;
+        }
+
+        .discount-item {
+            padding: 14px 16px;
+            border: 1px solid #EEE9DF;
+            border-radius: 9px;
+            background: #FCFAF5;
+        }
+
+        .discount-item-label {
+            color: var(--muted);
+            font-size: 8.5px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+        }
+
+        .discount-item-value {
+            margin-top: 6px;
+            color: var(--green);
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        /* =====================================================
+           EXPORT ACTIONS & COLLECTION TABLE
+        ===================================================== */
+        .report-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .report-period-note {
+            color: var(--muted);
+            font-size: 10.5px;
+        }
+        .report-period-note strong { color: var(--green); }
+
+        .export-buttons { display: flex; gap: 9px; }
+
+        .export-button {
+            height: 38px;
+            padding: 0 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--white);
+            color: var(--green);
+            font-size: 10.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: .2s ease;
+        }
+        .export-button:hover {
+            background: var(--green-soft);
+            border-color: #D4E2D5;
+            transform: translateY(-1px);
+        }
+
+        .report-collection {
+            position: relative;
+            z-index: 3;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 7px 25px rgba(27, 82, 51, .045);
+        }
+
+        .collection-header {
+            min-height: 70px;
+            padding: 15px 21px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #EEE9DF;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+        }
+
+        .collection-title-wrap { display: flex; align-items: center; gap: 12px; }
+        .collection-mark {
+            width: 36px; height: 36px; border-radius: 9px;
+            background: var(--green-soft); color: var(--green);
+            display: flex; align-items: center; justify-content: center; font-size: 16px;
+        }
+        .collection-title { margin: 0; color: var(--green); font-size: 15px; font-weight: 800; }
+        .collection-subtitle { margin-top: 2px; color: var(--muted); font-size: 9.5px; }
+
+        .report-table-wrapper { width: 100%; overflow-x: auto; }
+        .report-table { width: 100%; min-width: 950px; margin: 0; border-collapse: collapse; }
+        .report-table thead { background: #F4F1E9; }
+        .report-table th {
+            height: 48px; padding: 0 15px; border-bottom: 1px solid var(--border);
+            color: #6D766F; font-size: 8.5px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap;
+        }
+        .report-table td {
+            height: 62px; padding: 10px 15px; border-bottom: 1px solid #EEE9DF;
+            color: var(--text); font-size: 10.5px; vertical-align: middle; white-space: nowrap;
+        }
+        .report-table tbody tr:hover { background: #FCFAF5; }
+        .report-table tbody tr:last-child td { border-bottom: 0; }
+        .report-date { color: var(--green); font-weight: 700; }
+        .report-number { font-weight: 700; }
+        .report-positive { color: var(--green); font-weight: 700; }
+        .report-refund { color: var(--danger); font-weight: 700; }
+        .report-total-row { background: #F4F1E9; }
+        .report-total-row td { color: var(--green); font-weight: 800; border-top: 1px solid var(--border); }
+
+        .empty-state { padding: 62px 20px; text-align: center; color: var(--muted); }
+        .empty-state i { display: block; margin-bottom: 10px; color: #BFC3BC; font-size: 34px; }
+        .empty-state h3 { margin: 0 0 5px; color: var(--green); font-size: 15px; font-weight: 700; }
+        .empty-state p { margin: 0; font-size: 10.5px; }
+
+        .report-note {
+            margin-top: 16px; padding: 13px 15px; display: flex; align-items: flex-start; gap: 9px;
+            border: 1px solid #E8E1CE; border-radius: 9px; background: #FBF8EF; color: #77715D;
+            font-size: 9.5px; line-height: 1.6;
+        }
+        .report-note i { color: var(--gold); font-size: 13px; flex-shrink: 0; }
+
+        /* =====================================================
+           TOP-CENTERED UI TOAST
+        ===================================================== */
+        .report-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-14px);
+            z-index: 4200;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 260px;
+            max-width: min(92vw, 400px);
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            border: 1px solid rgba(201, 155, 37, .45);
+            box-shadow: 0 12px 32px rgba(27, 82, 51, .22);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .report-toast.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+        .report-toast i { font-size: 15px; color: var(--gold-soft); flex-shrink: 0; }
+        .report-toast.error { background: var(--white); color: var(--danger); border: 1px solid #E5CACA; }
+        .report-toast.error i { color: var(--danger); }
+
+        /* =====================================================
+           RESPONSIVE
+        ===================================================== */
+        @media (max-width: 1200px) {
+            .reports-content { padding-left: 26px; padding-right: 26px; }
+            .report-summary-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .reports-content { padding: 27px 20px 35px; }
+        }
+        @media (max-width: 700px) {
+            .report-summary-grid, .discount-grid { grid-template-columns: 1fr; }
+            .report-hero { text-align: left; }
+            .report-page-subtitle { margin-left: 0; }
+            .hero-decoration { justify-content: flex-start; }
+        }
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .reports-content { padding: 20px 12px 30px; }
+            .report-page-heading { font-size: 25px; }
+            .report-actions { flex-direction: column; align-items: stretch; }
+            .export-buttons { width: 100%; }
+            .export-button { flex: 1; justify-content: center; }
+            .filter-group { min-width: 100%; }
+            .filter-button, .clear-button { flex: 1; justify-content: center; }
+        }
+    </style>
+</head>
+
+<body>
+    <%- include("partials/sidebar", { activePage: "salesReports" }) %>
+
+    <main class="admin-main">
+        <%- include("partials/header", {
+            pageTitle: "Sales Reports",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <div class="report-leaf report-leaf-right"></div>
+        <div class="report-leaf report-leaf-left"></div>
+        <div class="report-leaf report-leaf-small"></div>
+
+        <section class="reports-content">
+            <!-- HERO -->
+            <div class="report-hero">
+                <div class="report-eyebrow">Naadan Box Analytics</div>
+                <h2 class="report-page-heading">Sales Reports</h2>
+                <p class="report-page-subtitle">
+                    Monitor your sales performance, track discounts, and understand your business revenue.
+                </p>
+                <div class="hero-decoration"><span></span></div>
+            </div>
+
+            <!-- FILTER CARD -->
+            <div class="report-section-label">Report Filters</div>
+            <div class="report-filter-card">
+                <div class="filter-heading">
+                    <i class="bi bi-calendar-range"></i>
+                    Select Report Period
+                </div>
+
+                <form method="GET" action="/admin/sales-reports" id="reportFilterForm" novalidate>
+                    <div class="filter-fields">
+                        <div class="filter-group">
+                            <label id="periodLabel">Report Period</label>
+                            <div class="custom-ui-dropdown" id="periodDropdown">
+                                <input type="hidden" name="period" id="period" value="<%= currentPeriod %>">
+                                <button
+                                    type="button"
+                                    class="custom-dropdown-trigger"
+                                    id="periodTrigger"
+                                    aria-labelledby="periodLabel"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                >
+                                    <span id="periodText"><%= PERIOD_LABELS[currentPeriod] %></span>
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="custom-dropdown-menu" role="listbox">
+                                    <button type="button" class="custom-dropdown-item <%= currentPeriod === 'daily' ? 'active' : '' %>" data-value="daily">Daily</button>
+                                    <button type="button" class="custom-dropdown-item <%= currentPeriod === 'weekly' ? 'active' : '' %>" data-value="weekly">Weekly</button>
+                                    <button type="button" class="custom-dropdown-item <%= currentPeriod === 'monthly' ? 'active' : '' %>" data-value="monthly">Monthly</button>
+                                    <button type="button" class="custom-dropdown-item <%= currentPeriod === 'yearly' ? 'active' : '' %>" data-value="yearly">Yearly</button>
+                                    <button type="button" class="custom-dropdown-item <%= currentPeriod === 'custom' ? 'active' : '' %>" data-value="custom">Custom Date</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="custom-date-fields <%= currentPeriod === 'custom' ? 'show' : '' %>" id="customDateFields">
+                            <div class="filter-group">
+                                <label for="startDate">Start Date</label>
+                                <input type="date" name="startDate" id="startDate" class="report-input" value="<%= startDate || '' %>">
+                            </div>
+
+                            <div class="filter-group">
+                                <label for="endDate">End Date</label>
+                                <input type="date" name="endDate" id="endDate" class="report-input" value="<%= endDate || '' %>">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="filter-button">
+                            <i class="bi bi-funnel"></i>
+                            Generate Report
+                        </button>
+
+                        <a href="/admin/sales-reports" class="clear-button">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                            Reset
+                        </a>
+                    </div>
+
+                    <div class="report-filter-error" id="reportFilterError" role="alert">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <span id="reportFilterErrorText"></span>
+                    </div>
+                </form>
+            </div>
+
+            <!-- SUMMARY -->
+            <div class="report-section-label">Sales Overview</div>
+            <div class="report-summary-grid">
+                <div class="summary-card">
+                    <div class="summary-label">Total Orders</div>
+                    <div class="summary-value"><%= Number(safeSummary.totalOrders || 0) %></div>
+                    <div class="summary-description">Successfully paid orders</div>
+                    <div class="summary-icon"><i class="bi bi-bag-check"></i></div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-label">Gross Sales</div>
+                    <div class="summary-value">₹<%= formatMoney(safeSummary.grossSales) %></div>
+                    <div class="summary-description">Sales before cancellation refunds</div>
+                    <div class="summary-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-label">Cancellation Refunds</div>
+                    <div class="summary-value">₹<%= formatMoney(safeSummary.cancellationRefunds) %></div>
+                    <div class="summary-description">Refunds linked to selected orders</div>
+                    <div class="summary-icon"><i class="bi bi-arrow-counterclockwise"></i></div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-label">Net Sales</div>
+                    <div class="summary-value">₹<%= formatMoney(safeSummary.netSales) %></div>
+                    <div class="summary-description">Sales after cancellation refunds</div>
+                    <div class="summary-icon"><i class="bi bi-currency-rupee"></i></div>
+                </div>
+            </div>
+
+            <!-- DISCOUNT BREAKDOWN -->
+            <div class="report-section-label">Discount Breakdown</div>
+            <div class="discount-card">
+                <div class="discount-grid">
+                    <div class="discount-item">
+                        <div class="discount-item-label">Product Discounts</div>
+                        <div class="discount-item-value">₹<%= formatMoney(safeSummary.productDiscount) %></div>
+                    </div>
+                    <div class="discount-item">
+                        <div class="discount-item-label">Coupon Discounts</div>
+                        <div class="discount-item-value">₹<%= formatMoney(safeSummary.couponDiscount) %></div>
+                    </div>
+                    <div class="discount-item">
+                        <div class="discount-item-label">Total Discounts</div>
+                        <div class="discount-item-value">₹<%= formatMoney(safeSummary.totalDiscount) %></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EXPORT ACTIONS -->
+            <div class="report-actions">
+                <div class="report-period-note">
+                    <i class="bi bi-calendar-check me-1"></i>
+                    Report period: <strong><%= safeDateRange.startDate %></strong> to <strong><%= safeDateRange.endDate %></strong>
+                </div>
+
+                <div class="export-buttons">
+                    <form method="GET" action="/admin/sales-reports/export/excel" class="export-form">
+                        <input type="hidden" name="period" value="<%= currentPeriod %>">
+                        <input type="hidden" name="startDate" value="<%= startDate || '' %>">
+                        <input type="hidden" name="endDate" value="<%= endDate || '' %>">
+                        <button type="submit" class="export-button">
+                            <i class="bi bi-file-earmark-excel"></i>
+                            Export Excel
+                        </button>
+                    </form>
+
+                    <form method="GET" action="/admin/sales-reports/export/pdf" class="export-form">
+                        <input type="hidden" name="period" value="<%= currentPeriod %>">
+                        <input type="hidden" name="startDate" value="<%= startDate || '' %>">
+                        <input type="hidden" name="endDate" value="<%= endDate || '' %>">
+                        <button type="submit" class="export-button">
+                            <i class="bi bi-file-earmark-pdf"></i>
+                            Export PDF
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- DAILY BREAKDOWN -->
+            <div class="report-collection">
+                <div class="collection-header">
+                    <div class="collection-title-wrap">
+                        <div class="collection-mark"><i class="bi bi-bar-chart-line"></i></div>
+                        <div>
+                            <h3 class="collection-title">Sales Breakdown</h3>
+                            <div class="collection-subtitle">Daily sales performance for the selected period</div>
+                        </div>
+                    </div>
+                    <i class="bi bi-calendar3" style="color: var(--gold); font-size: 19px;"></i>
+                </div>
+
+                <div class="report-table-wrapper">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Orders</th>
+                                <th>Gross Sales</th>
+                                <th>Refunds</th>
+                                <th>Net Sales</th>
+                                <th>Product Discount</th>
+                                <th>Coupon Discount</th>
+                                <th>Total Discount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (safeBreakdown.length > 0) { %>
+                                <% safeBreakdown.forEach(item => { %>
+                                    <tr>
+                                        <td>
+                                            <span class="report-date">
+                                                <%= new Date(item.date + "T00:00:00").toLocaleDateString("en-IN", {
+                                                    day: "2-digit",
+                                                    month: "short",
+                                                    year: "numeric"
+                                                }) %>
+                                            </span>
+                                        </td>
+                                        <td><span class="report-number"><%= item.orders || 0 %></span></td>
+                                        <td><span class="report-positive">₹<%= formatMoney(item.grossSales) %></span></td>
+                                        <td><span class="report-refund">₹<%= formatMoney(item.cancellationRefunds) %></span></td>
+                                        <td><span class="report-positive">₹<%= formatMoney(item.netSales) %></span></td>
+                                        <td>₹<%= formatMoney(item.productDiscount) %></td>
+                                        <td>₹<%= formatMoney(item.couponDiscount) %></td>
+                                        <td>₹<%= formatMoney(item.totalDiscount) %></td>
+                                    </tr>
+                                <% }) %>
+
+                                <tr class="report-total-row">
+                                    <td>TOTAL</td>
+                                    <td><%= Number(safeSummary.totalOrders || 0) %></td>
+                                    <td>₹<%= formatMoney(safeSummary.grossSales) %></td>
+                                    <td>₹<%= formatMoney(safeSummary.cancellationRefunds) %></td>
+                                    <td>₹<%= formatMoney(safeSummary.netSales) %></td>
+                                    <td>₹<%= formatMoney(safeSummary.productDiscount) %></td>
+                                    <td>₹<%= formatMoney(safeSummary.couponDiscount) %></td>
+                                    <td>₹<%= formatMoney(safeSummary.totalDiscount) %></td>
+                                </tr>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="8">
+                                        <div class="empty-state">
+                                            <i class="bi bi-graph-down"></i>
+                                            <h3>No Sales Found</h3>
+                                            <p>There are no completed sales for the selected period.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- REPORT NOTE -->
+            <div class="report-note">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                    Sales are recorded using the payment completion date. Pending and failed payments are excluded.
+                    Cancellation refunds are shown separately. Net sales represent the amount remaining after cancellation refunds.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- TOP-CENTERED UI TOAST -->
+    <div class="report-toast" id="reportToast" role="status" aria-live="polite">
+        <i class="bi bi-check-circle-fill"></i>
+        <span id="reportToastText"></span>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const filterForm = document.getElementById("reportFilterForm");
+            const periodInput = document.getElementById("period");
+            const periodDropdown = document.getElementById("periodDropdown");
+            const periodTrigger = document.getElementById("periodTrigger");
+            const periodText = document.getElementById("periodText");
+            const periodItems = document.querySelectorAll("#periodDropdown .custom-dropdown-item");
+
+            const customDateFields = document.getElementById("customDateFields");
+            const startDateInput = document.getElementById("startDate");
+            const endDateInput = document.getElementById("endDate");
+            const filterError = document.getElementById("reportFilterError");
+            const filterErrorText = document.getElementById("reportFilterErrorText");
+
+            const toast = document.getElementById("reportToast");
+            const toastText = document.getElementById("reportToastText");
+            let toastTimer = null;
+
+            const showToast = (message, isError = false) => {
+                if (!toast || !toastText) return;
+                clearTimeout(toastTimer);
+                toastText.textContent = message;
+                toast.classList.toggle("error", isError);
+                toast.querySelector("i").className = isError
+                    ? "bi bi-exclamation-circle-fill"
+                    : "bi bi-check-circle-fill";
+                toast.classList.add("show");
+                toastTimer = setTimeout(() => toast.classList.remove("show"), 3000);
+            };
+
+            const setFilterError = (message = "") => {
+                if (!filterError || !filterErrorText) return;
+                filterErrorText.textContent = message;
+                filterError.classList.toggle("show", Boolean(message));
+            };
+
+            const closePeriodDropdown = () => {
+                periodDropdown?.classList.remove("open");
+                periodTrigger?.setAttribute("aria-expanded", "false");
+            };
+
+            const toggleCustomDateFields = () => {
+                const isCustom = periodInput.value === "custom";
+                customDateFields.classList.toggle("show", isCustom);
+                setFilterError("");
+                startDateInput.classList.remove("input-error");
+                endDateInput.classList.remove("input-error");
+            };
+
+            periodTrigger?.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const isOpen = periodDropdown.classList.toggle("open");
+                periodTrigger.setAttribute("aria-expanded", String(isOpen));
+            });
+
+            periodItems.forEach((item) => {
+                item.addEventListener("click", () => {
+                    const value = item.dataset.value || "daily";
+                    periodInput.value = value;
+                    periodText.textContent = item.textContent;
+                    periodItems.forEach((i) => i.classList.toggle("active", i === item));
+                    closePeriodDropdown();
+                    toggleCustomDateFields();
+                });
+            });
+
+            document.addEventListener("click", (e) => {
+                if (periodDropdown && !periodDropdown.contains(e.target)) closePeriodDropdown();
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && periodDropdown?.classList.contains("open")) closePeriodDropdown();
+            });
+
+            startDateInput?.addEventListener("change", () => {
+                if (endDateInput && startDateInput.value) endDateInput.min = startDateInput.value;
+                startDateInput.classList.remove("input-error");
+                setFilterError("");
+            });
+
+            endDateInput?.addEventListener("change", () => {
+                if (startDateInput && endDateInput.value) startDateInput.max = endDateInput.value;
+                endDateInput.classList.remove("input-error");
+                setFilterError("");
+            });
+
+            filterForm?.addEventListener("submit", (e) => {
+                if (periodInput.value !== "custom") {
+                    setFilterError("");
+                    return;
+                }
+
+                const startVal = startDateInput?.value || "";
+                const endVal = endDateInput?.value || "";
+
+                if (!startVal || !endVal) {
+                    e.preventDefault();
+                    startDateInput?.classList.toggle("input-error", !startVal);
+                    endDateInput?.classList.toggle("input-error", !endVal);
+                    const msg = "Please select both a start date and end date for a custom report.";
+                    setFilterError(msg);
+                    showToast(msg, true);
+                    return;
+                }
+
+                if (endVal < startVal) {
+                    e.preventDefault();
+                    endDateInput?.classList.add("input-error");
+                    const msg = "End date cannot be earlier than the start date.";
+                    setFilterError(msg);
+                    showToast(msg, true);
+                }
+            });
+
+            document.querySelectorAll(".export-form").forEach((form) => {
+                form.addEventListener("submit", () => {
+                    const isPdf = form.action.includes("/pdf");
+                    showToast(`Preparing ${isPdf ? "PDF" : "Excel"} report download...`, false);
+                });
+            });
+
+            toggleCustomDateFields();
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

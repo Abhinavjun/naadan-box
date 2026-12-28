@@ -1,783 +1,602 @@
+<%
+    const safeUser = typeof user !== "undefined" && user ? user : {};
+    const safeReferralCode = safeUser.referralCode ? String(safeUser.referralCode).trim() : "";
+%>
+
 <!-- REFERRAL SECTION -->
-
 <style>
-
-/* =========================================
-   NAADAN BOX - REFERRALS
-   ========================================= */
-
-.referral-section {
-    position:relative;
-}
-
-/* =========================================
-   REFERRAL HEADER
-   ========================================= */
-
-.referral-header {
-    margin-bottom:1rem;
-}
-
-.referral-header .section-heading {
-    margin:0;
-    color:var(--brand-primary-green);
-    font-size:1.3rem;
-    font-weight:800;
-    line-height:1.3;
-}
-
-.referral-header .section-subtext {
-    margin:.25rem 0 0;
-    color:var(--muted-text);
-    font-size:.8rem;
-    line-height:1.5;
-}
-
-.referral-heading-decoration {
-    display:flex;
-    align-items:center;
-    gap:.3rem;
-    margin-top:.45rem;
-}
-
-.referral-heading-decoration span {
-    display:block;
-    width:24px;
-    height:2px;
-    background:var(--brand-gold);
-    border-radius:2px;
-}
-
-.referral-heading-decoration span:nth-child(2) {
-    width:4px;
-    height:4px;
-    border-radius:50%;
-}
-
-/* =========================================
-   MAIN REFERRAL CARD
-   ========================================= */
-
-.referral-details-card {
-    position:relative;
-    overflow:hidden;
-    background:#fff;
-    border:1px solid rgba(27,77,46,.08);
-    border-radius:13px;
-    padding:1.2rem 1.25rem;
-    margin-bottom:1rem;
-    box-shadow:0 5px 18px rgba(27,77,46,.035);
-}
-
-.referral-details-card::before {
-    content:"";
-    position:absolute;
-    width:160px;
-    height:100px;
-    right:-55px;
-    top:-35px;
-    background:rgba(27,77,46,.025);
-    border-radius:70% 30% 70% 30%;
-    transform:rotate(-18deg);
-    pointer-events:none;
-}
-
-.referral-details-card::after {
-    content:"";
-    position:absolute;
-    width:85px;
-    height:65px;
-    left:-35px;
-    bottom:-25px;
-    background:rgba(200,155,60,.025);
-    border-radius:30% 70% 30% 70%;
-    transform:rotate(20deg);
-    pointer-events:none;
-}
-
-.referral-card-content {
-    position:relative;
-    z-index:1;
-}
-
-/* =========================================
-   REFERRAL INTRO
-   ========================================= */
-
-.referral-intro {
-    display:flex;
-    align-items:center;
-    gap:.75rem;
-    margin-bottom:1rem;
-}
-
-.referral-intro-icon {
-    width:42px;
-    height:42px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-    background:#F2F6F3;
-    border:1px solid rgba(27,77,46,.07);
-    border-radius:10px;
-    color:var(--brand-primary-green);
-    font-size:1rem;
-}
-
-.referral-intro-title {
-    margin:0;
-    color:var(--brand-primary-green);
-    font-size:1rem;
-    font-weight:800;
-    line-height:1.3;
-}
-
-.referral-intro-text {
-    margin:.15rem 0 0;
-    color:var(--muted-text);
-    font-size:.8rem;
-    line-height:1.45;
-}
-
-/* =========================================
-   REFERRAL CODE
-   ========================================= */
-
-.referral-code-area {
-    display:flex;
-    align-items:flex-end;
-    gap:.7rem;
-}
-
-.referral-code-wrapper {
-    flex:1;
-    min-width:0;
-}
-
-.referral-code-label {
-    margin-bottom:.35rem;
-    color:#718078;
-    font-size:.65rem;
-    font-weight:800;
-    letter-spacing:.35px;
-    text-transform:uppercase;
-}
-
-.referral-code-row {
-    display:flex;
-    align-items:center;
-    gap:.55rem;
-}
-
-.referral-code-box {
-    flex:1;
-    min-width:0;
-    min-height:48px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:.6rem;
-    padding:.5rem .55rem .5rem .85rem;
-    background:var(--background-cream);
-    border:1px dashed rgba(27,77,46,.22);
-    border-radius:8px;
-}
-
-.referral-code {
-    color:var(--brand-primary-green);
-    font-size:1.2rem;
-    font-weight:900;
-    letter-spacing:.6px;
-    line-height:1.2;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-}
-
-.referral-copy-button {
-    width:32px;
-    height:32px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-    border:1px solid rgba(27,77,46,.09);
-    border-radius:7px;
-    background:#fff;
-    color:var(--brand-primary-green);
-    cursor:pointer;
-    font-size:.8rem;
-    transition:all .2s ease;
-}
-
-.referral-copy-button:hover {
-    background:var(--brand-primary-green);
-    border-color:var(--brand-primary-green);
-    color:#fff;
-}
-
-/* =========================================
-   SHARE BUTTON
-   ========================================= */
-
-.referral-share-button {
-    height:48px;
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    gap:.35rem;
-    flex-shrink:0;
-    min-width:145px;
-    padding:0 .9rem;
-    border:1px solid var(--brand-primary-green);
-    border-radius:8px;
-    background:var(--brand-primary-green);
-    color:#fff;
-    font-size:.75rem;
-    font-weight:700;
-    cursor:pointer;
-    transition:all .2s ease;
-}
-
-.referral-share-button:hover {
-    background:var(--brand-hover-green);
-    border-color:var(--brand-hover-green);
-    color:#fff;
-    transform:translateY(-1px);
-}
-
-.referral-share-button i {
-    font-size:.75rem;
-}
-
-/* =========================================
-   REWARD STRIP
-   ========================================= */
-
-.referral-reward-box {
-    display:flex;
-    align-items:center;
-    gap:.65rem;
-    margin-top:.85rem;
-    padding:.7rem .8rem;
-    background:var(--background-cream);
-    border:1px solid rgba(200,155,60,.09);
-    border-radius:8px;
-}
-
-.referral-reward-icon {
-    width:30px;
-    height:30px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-    background:#fff;
-    border:1px solid rgba(200,155,60,.12);
-    border-radius:50%;
-    color:var(--brand-gold);
-    font-size:.75rem;
-}
-
-.referral-reward-content {
-    min-width:0;
-}
-
-.referral-reward-title {
-    margin:0;
-    color:var(--primary-text-dark);
-    font-size:.75rem;
-    font-weight:800;
-}
-
-.referral-reward-text {
-    margin:.15rem 0 0;
-    color:var(--muted-text);
-    font-size:.75rem;
-    line-height:1.45;
-}
-
-/* =========================================
-   HOW IT WORKS
-   ========================================= */
-
-.referral-how {
-    margin-bottom:1rem;
-}
-
-.referral-how-title {
-    margin:0 0 .65rem;
-    color:var(--primary-text-dark);
-    font-size:.9rem;
-    font-weight:800;
-}
-
-/* =========================================
-   REFERRAL STEPS
-   ========================================= */
-
-.referral-steps {
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:.65rem;
-}
-
-.referral-step {
-    display:flex;
-    align-items:center;
-    gap:.65rem;
-    min-width:0;
-    padding:.75rem;
-    background:#fff;
-    border:1px solid rgba(27,77,46,.07);
-    border-radius:9px;
-    box-shadow:0 3px 10px rgba(27,77,46,.025);
-}
-
-.referral-step-icon {
-    width:32px;
-    height:32px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-    background:#F2F6F3;
-    border:1px solid rgba(27,77,46,.06);
-    border-radius:50%;
-    color:var(--brand-primary-green);
-    font-size:.75rem;
-}
-
-.referral-step-content {
-    min-width:0;
-}
-
-.referral-step-title {
-    margin:0;
-    color:var(--primary-text-dark);
-    font-size:.75rem;
-    font-weight:700;
-    line-height:1.35;
-}
-
-.referral-step-text {
-    margin:.15rem 0 0;
-    color:var(--muted-text);
-    font-size:.7rem;
-    line-height:1.45;
-}
-
-/* =========================================
-   RESPONSIVE
-   ========================================= */
-
-@media (max-width:767px) {
-
-    .referral-code-area {
-        align-items:stretch;
-        flex-direction:column;
+    .referral-section {
+        --rf-green: var(--brand-primary-green, #1B4D2E);
+        --rf-green-dark: var(--brand-hover-green, #133821);
+        --rf-gold: var(--brand-gold, #B8860B);
+        --rf-gold-soft: var(--brand-gold-soft, #E5C158);
+        --rf-cream: var(--background-cream, #FBF7EE);
+        --rf-card: var(--card-background, #F8F3E6);
+        --rf-white: var(--warm-white, #FFFEFA);
+        --rf-text: var(--primary-text-dark, #222222);
+        --rf-muted: var(--muted-text, #6C757D);
+        --rf-border: var(--border-divider-neutral, #E0DACF);
     }
 
-    .referral-share-button {
-        width:100%;
+    .referral-shell {
+        position: relative;
+        background: var(--rf-white);
+        border: 1.5px solid rgba(229, 193, 88, 0.52);
+        border-radius: 18px;
+        padding: 1.65rem 1.75rem;
+        box-shadow: 0 14px 34px rgba(27, 77, 46, 0.08);
     }
 
-    .referral-steps {
-        grid-template-columns:1fr;
+    .referral-shell::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 28px;
+        width: 56px;
+        height: 3.5px;
+        border-radius: 0 0 6px 6px;
+        background: var(--rf-gold-soft);
     }
 
-}
+    /* Header */
+    .referral-header {
+        margin-bottom: 1.15rem;
+    }
 
-@media (max-width:575px) {
-
-    .referral-details-card {
-        padding:1rem;
-        border-radius:11px;
+    .referral-eyebrow {
+        display: inline-block;
+        color: var(--rf-gold);
+        font-size: 9.5px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 3px;
     }
 
     .referral-header .section-heading {
-        font-size:1.2rem;
+        margin: 0;
+        color: var(--rf-green);
+        font-size: 1.3rem;
+        font-weight: 900;
+        letter-spacing: -0.3px;
+        text-transform: uppercase;
     }
 
-    .referral-header .section-subtext {
-        font-size:.75rem;
+    /* Emerald-Grid Hero Banner with Double-Gift Chef */
+    .referral-hero-banner {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        padding: 1.3rem 1.5rem;
+        margin-bottom: 1.25rem;
+        background-color: var(--rf-green);
+        background-image:
+            linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+        background-size: 38px 38px;
+        border: 1.5px solid rgba(229, 193, 88, 0.45);
+        border-radius: 15px;
+        color: #ffffff;
+        box-shadow: 0 14px 32px rgba(27, 77, 46, 0.2);
+    }
+
+    .ref-chef-wrap {
+        width: 96px;
+        height: 96px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #FFFEFA 0%, #F4EBD6 100%);
+        border: 2.5px solid var(--rf-gold-soft);
+        box-shadow: 0 0 0 4px rgba(229, 193, 88, 0.14), 0 10px 22px rgba(0, 0, 0, 0.26);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    .ref-chef-svg {
+        width: 98px;
+        height: 92px;
+        overflow: visible;
+        display: block;
+    }
+
+    .ref-chef-head {
+        transform-origin: 36px 56px;
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        animation: refChefBob 3.8s ease-in-out infinite;
+    }
+    .ref-gift-lid {
+        transform-origin: 78px 63px;
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ref-gift-pop,
+    .ref-sparkles {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ref-pupils { transition: transform 0.18s ease; }
+
+    .ref-chef-wrap.state-hover .ref-chef-head { animation: none; transform: translate(2px, 1px) rotate(5deg); }
+    .ref-chef-wrap.state-hover .ref-pupils { transform: translate(2.5px, 1.5px); }
+    .ref-chef-wrap.state-hover .ref-gift-lid { transform: translateY(-4px) rotate(-6deg); }
+
+    .ref-chef-wrap.state-copied .ref-chef-head,
+    .ref-chef-wrap.state-shared .ref-chef-head { animation: refChefCheer 0.45s ease-in-out 2; }
+    .ref-chef-wrap.state-copied .ref-gift-lid,
+    .ref-chef-wrap.state-shared .ref-gift-lid { transform: translate(-5px, -16px) rotate(-26deg); }
+    .ref-chef-wrap.state-copied .ref-gift-pop,
+    .ref-chef-wrap.state-shared .ref-gift-pop {
+        opacity: 1;
+        animation: refPopFloat 1.2s ease-out forwards;
+    }
+    .ref-chef-wrap.state-copied .ref-sparkles,
+    .ref-chef-wrap.state-shared .ref-sparkles {
+        opacity: 1;
+        animation: refSparkle 0.9s ease-in-out infinite alternate;
+    }
+    .ref-chef-wrap.state-error .ref-chef-head { animation: none; transform: translate(-2px, 2px) rotate(-9deg); }
+
+    @keyframes refChefBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+    @keyframes refChefCheer { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
+    @keyframes refPopFloat {
+        0% { opacity: 0; transform: translateY(4px) scale(0.75); }
+        35% { opacity: 1; transform: translateY(-14px) scale(1.08); }
+        100% { opacity: 1; transform: translateY(-20px) scale(1); }
+    }
+    @keyframes refSparkle { from { transform: scale(0.88); opacity: 0.7; } to { transform: scale(1.12); opacity: 1; } }
+
+    .referral-hero-eyebrow {
+        display: block;
+        color: var(--rf-gold-soft);
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+    }
+
+    .referral-hero-title {
+        margin: 0;
+        color: #ffffff;
+        font-size: 1.2rem;
+        font-weight: 900;
+        line-height: 1.25;
+    }
+
+    .referral-hero-desc {
+        margin: 4px 0 0;
+        color: rgba(251, 247, 238, 0.82);
+        font-size: 0.8rem;
+        line-height: 1.45;
+    }
+
+    /* Single Referral Code Strip */
+    .referral-code-card {
+        background: var(--rf-cream);
+        border: 1.5px solid var(--rf-border);
+        border-radius: 14px;
+        padding: 1.15rem 1.25rem;
+        margin-bottom: 1.35rem;
+    }
+
+    .referral-code-label {
+        margin-bottom: 0.45rem;
+        color: var(--rf-muted);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+    }
+
+    .referral-code-row {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .referral-code-box {
+        flex: 1;
+        min-width: 0;
+        min-height: 50px;
+        display: flex;
+        align-items: center;
+        padding: 0 1rem;
+        background: var(--rf-white);
+        border: 1.5px dashed rgba(184, 134, 11, 0.52);
+        border-radius: 10px;
     }
 
     .referral-code {
-        font-size:1rem;
+        color: var(--rf-green);
+        font-size: 1.25rem;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    .referral-intro-title {
-        font-size:.92rem;
+    .referral-copy-primary {
+        min-height: 50px;
+        padding: 0 1.25rem;
+        border: 1.5px solid var(--rf-green);
+        border-radius: 10px;
+        background: var(--rf-green);
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 900;
+        letter-spacing: 0.7px;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .referral-copy-primary:hover {
+        background: var(--rf-green-dark);
+        border-color: var(--rf-green-dark);
+        transform: translateY(-1px);
     }
 
-    .referral-intro-text {
-        font-size:.75rem;
+    .referral-share-icon-btn {
+        width: 50px;
+        height: 50px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid var(--rf-border);
+        border-radius: 10px;
+        background: var(--rf-white);
+        color: var(--rf-green);
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .referral-share-icon-btn:hover {
+        background: var(--rf-card);
+        border-color: var(--rf-gold);
+    }
+    .referral-share-icon-btn[hidden] { display: none !important; }
+
+    /* Inline Status Feedback (Zero Browser Alerts) */
+    .referral-status-note {
+        display: none;
+        align-items: center;
+        gap: 7px;
+        margin-top: 0.7rem;
+        padding: 7px 11px;
+        border-radius: 8px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: rgba(27, 77, 46, 0.08);
+        border: 1px solid rgba(27, 77, 46, 0.2);
+        color: var(--rf-green);
+    }
+    .referral-status-note.show { display: inline-flex; }
+    .referral-status-note.is-error {
+        background: #FDF5F5;
+        border-color: rgba(220, 53, 69, 0.32);
+        color: #8F1D2C;
     }
 
-}
+    /* Signup-Style Numbered Recipe Steps (Each Rule Shown Once) */
+    .referral-how-title {
+        margin: 0 0 0.75rem;
+        color: var(--rf-green);
+        font-size: 0.82rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
 
+    .referral-steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .referral-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+        padding: 0.95rem 1rem;
+        background: var(--rf-cream);
+        border: 1px solid var(--rf-border);
+        border-radius: 12px;
+    }
+
+    .referral-step-num {
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: var(--rf-green);
+        color: var(--rf-gold-soft);
+        font-size: 11px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .referral-step-title {
+        margin: 0;
+        color: var(--rf-text);
+        font-size: 0.82rem;
+        font-weight: 800;
+        line-height: 1.3;
+    }
+
+    .referral-step-text {
+        margin: 3px 0 0;
+        color: var(--rf-muted);
+        font-size: 0.73rem;
+        line-height: 1.45;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ref-chef-head, .ref-gift-pop, .ref-sparkles { animation: none !important; }
+    }
+
+    @media (max-width: 767px) {
+        .referral-shell { padding: 1.25rem; border-radius: 14px; }
+        .referral-hero-banner { flex-direction: column; align-items: flex-start; }
+        .referral-steps { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 575px) {
+        .ref-chef-wrap { width: 78px; height: 78px; }
+        .ref-chef-svg { width: 80px; height: 76px; }
+        .referral-code-row { flex-wrap: wrap; }
+        .referral-code-box { flex: 1 1 100%; }
+        .referral-copy-primary { flex: 1; }
+    }
 </style>
 
-
 <div class="profile-section d-none referral-section" data-section="referrals">
+    <div class="referral-shell">
 
-
-    <!-- REFERRAL HEADER -->
-
-    <div class="referral-header">
-
-        <h3 class="section-heading">
-            Referrals
-        </h3>
-
-        <p class="section-subtext">
-            Invite friends and earn rewards with Naadan Box.
-        </p>
-
-        <div class="referral-heading-decoration">
-
-            <span></span>
-            <span></span>
-            <span></span>
-
+        <!-- HEADER -->
+        <div class="referral-header">
+            <span class="referral-eyebrow">Invite &amp; Earn</span>
+            <h3 class="section-heading">Referrals</h3>
         </div>
 
-    </div>
+        <!-- EMERALD-GRID HERO WITH DOUBLE-GIFT CHEF -->
+        <div class="referral-hero-banner">
+            <div class="ref-chef-wrap" id="refChefStage" aria-hidden="true">
+                <svg class="ref-chef-svg" viewBox="0 0 112 98" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                    <g class="ref-sparkles" fill="#E5C158">
+                        <path d="M90,14 L92,8 L94,14 L100,16 L94,18 L92,24 L90,18 L84,16 Z"/>
+                        <circle cx="18" cy="24" r="3"/>
+                    </g>
 
+                    <g class="ref-gift-pop">
+                        <rect x="57" y="24" width="44" height="19" rx="9.5" fill="#E5C158" stroke="#133821" stroke-width="1.5"/>
+                        <text x="79" y="37" text-anchor="middle" fill="#133821" font-size="9.5" font-weight="900" font-family="Segoe UI, Arial, sans-serif">+₹100</text>
+                    </g>
 
-    <!-- REFERRAL DETAILS -->
+                    <path d="M10,98 C10,72 22,64 36,64 C50,64 62,72 62,98 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                    <path d="M27,65 Q36,73 45,65 L46,70 Q36,78 26,70 Z" fill="#1B4D2E"/>
+                    <g class="ref-chef-head">
+                        <rect x="20" y="30" width="32" height="32" rx="14" fill="#A06B47" stroke="#133821" stroke-width="2"/>
+                        <path d="M22,27 C16,25 16,15 24,14 C26,7 33,6 36,10 C39,6 46,7 48,14 C56,15 56,25 50,27 Z" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                        <rect x="20" y="24" width="32" height="9" rx="3" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                        <rect x="21" y="28.5" width="30" height="2.8" fill="#E5C158"/>
+                        <g class="ref-pupils">
+                            <circle cx="30" cy="45" r="2.2" fill="#1F1814"/>
+                            <circle cx="42" cy="45" r="2.2" fill="#1F1814"/>
+                        </g>
+                        <path d="M36,51 C32,49 27,51 24,54 C27,53.5 32,53 36,52 C40,53 45,53.5 48,54 C45,51 40,49 36,51 Z" fill="#1F1814"/>
+                        <path d="M31,56 Q36,60 41,56" fill="none" stroke="#5A2C1B" stroke-width="1.8" stroke-linecap="round"/>
+                    </g>
 
-    <div class="referral-details-card">
-
-        <div class="referral-card-content">
-
-
-            <!-- REFERRAL INTRO -->
-
-            <div class="referral-intro">
-
-                <div class="referral-intro-icon">
-
-                    <i class="bi bi-gift"></i>
-
-                </div>
-
-                <div>
-
-                    <h3 class="referral-intro-title">
-                        Refer & Earn
-                    </h3>
-
-                    <p class="referral-intro-text">
-                        Share your referral code with friends and family.
-                    </p>
-
-                </div>
-
+                    <rect x="60" y="65" width="36" height="24" rx="4" fill="#E5C158" stroke="#133821" stroke-width="1.8"/>
+                    <rect x="75" y="65" width="6" height="24" fill="#1B4D2E"/>
+                    <g class="ref-gift-lid">
+                        <rect x="57" y="59" width="42" height="8" rx="3" fill="#FBF7EE" stroke="#133821" stroke-width="1.6"/>
+                        <rect x="75" y="59" width="6" height="8" fill="#1B4D2E"/>
+                        <path d="M78,59 C72,51 66,54 71,59 Z" fill="#1B4D2E"/>
+                        <path d="M78,59 C84,51 90,54 85,59 Z" fill="#1B4D2E"/>
+                    </g>
+                </svg>
             </div>
 
+            <div>
+                <span class="referral-hero-eyebrow" id="refChefLine">Give ₹100 · Get ₹100</span>
+                <h4 class="referral-hero-title">Refer a Friend &amp; Both Earn ₹100</h4>
+                <p class="referral-hero-desc">
+                    Wallet credits are added automatically once your friend completes signup.
+                </p>
+            </div>
+        </div>
 
-            <!-- REFERRAL CODE -->
-
-            <div class="referral-code-area">
-
-                <div class="referral-code-wrapper">
-
-                    <div class="referral-code-label">
-                        Your Referral Code
-                    </div>
-
-                    <div class="referral-code-row">
-
-                        <div class="referral-code-box">
-
-                            <span class="referral-code">
-                                <%= user.referralCode || "Not available" %>
-                            </span>
-
-                            <button
-                                type="button"
-                                class="referral-copy-button"
-                                id="copyReferralCode"
-                                title="Copy Referral Code"
-                            >
-
-                                <i class="bi bi-copy"></i>
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
+        <!-- SINGLE CODE & ACTION STRIP -->
+        <div class="referral-code-card">
+            <div class="referral-code-label">Your Referral Code</div>
+            <div class="referral-code-row">
+                <div class="referral-code-box" id="referralCodeBox">
+                    <span class="referral-code"><%= safeReferralCode || "Not available" %></span>
                 </div>
-
 
                 <button
                     type="button"
-                    class="referral-share-button"
-                    id="shareReferral"
+                    class="referral-copy-primary"
+                    id="copyReferralCode"
+                    aria-label="Copy referral code"
                 >
-
-                    <i class="bi bi-share"></i>
-
-                    Share Referral
-
+                    <i class="bi bi-copy"></i>
+                    <span>Copy Code</span>
                 </button>
 
+                <button
+                    type="button"
+                    class="referral-share-icon-btn"
+                    id="shareReferral"
+                    title="Share referral"
+                    aria-label="Share referral code"
+                    hidden
+                >
+                    <i class="bi bi-share-fill"></i>
+                </button>
             </div>
 
-
-            <!-- REFERRAL REWARD -->
-
-            <div class="referral-reward-box">
-
-                <div class="referral-reward-icon">
-
-                    <i class="bi bi-wallet2"></i>
-
-                </div>
-
-
-                <div class="referral-reward-content">
-
-                    <p class="referral-reward-title">
-                        ₹100 Wallet Reward
-                    </p>
-
-                    <p class="referral-reward-text">
-                        New users who successfully sign up using your referral code receive ₹100 in their Naadan Box Wallet.
-                    </p>
-
-                </div>
-
+            <div class="referral-status-note" id="referralStatusNote" role="status" aria-live="polite">
+                <i class="bi bi-check-circle-fill" id="referralStatusIcon"></i>
+                <span id="referralStatusText"></span>
             </div>
+        </div>
 
+        <!-- UNIQUE NUMBERED STEPS (Stated Once) -->
+        <div>
+            <h4 class="referral-how-title">How It Works</h4>
+            <div class="referral-steps">
+                <div class="referral-step">
+                    <span class="referral-step-num">1</span>
+                    <div>
+                        <p class="referral-step-title">Share your code</p>
+                        <p class="referral-step-text">Send it to a friend before they sign up.</p>
+                    </div>
+                </div>
 
+                <div class="referral-step">
+                    <span class="referral-step-num">2</span>
+                    <div>
+                        <p class="referral-step-title">Apply at signup</p>
+                        <p class="referral-step-text">They enter your code on the signup page.</p>
+                    </div>
+                </div>
+
+                <div class="referral-step">
+                    <span class="referral-step-num">3</span>
+                    <div>
+                        <p class="referral-step-title">Both unlock ₹100</p>
+                        <p class="referral-step-text">Credited to both wallets for your next order.</p>
+                    </div>
+                </div>
+            </div>
         </div>
 
     </div>
-
-
-    <!-- HOW IT WORKS -->
-
-    <div class="referral-how">
-
-        <h3 class="referral-how-title">
-            How It Works
-        </h3>
-
-
-        <div class="referral-steps">
-
-
-            <!-- STEP 1 -->
-
-            <div class="referral-step">
-
-                <div class="referral-step-icon">
-
-                    <i class="bi bi-send"></i>
-
-                </div>
-
-                <div class="referral-step-content">
-
-                    <p class="referral-step-title">
-                        Share your code
-                    </p>
-
-                    <p class="referral-step-text">
-                        Send your referral code to a friend.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- STEP 2 -->
-
-            <div class="referral-step">
-
-                <div class="referral-step-icon">
-
-                    <i class="bi bi-person-plus"></i>
-
-                </div>
-
-                <div class="referral-step-content">
-
-                    <p class="referral-step-title">
-                        Friend signs up
-                    </p>
-
-                    <p class="referral-step-text">
-                        Your friend enters the code during signup.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-            <!-- STEP 3 -->
-
-            <div class="referral-step">
-
-                <div class="referral-step-icon">
-
-                    <i class="bi bi-wallet2"></i>
-
-                </div>
-
-                <div class="referral-step-content">
-
-                    <p class="referral-step-title">
-                        ₹100 is credited
-                    </p>
-
-                    <p class="referral-step-text">
-                        ₹100 is added to your friend's wallet after successful signup.
-                    </p>
-
-                </div>
-
-            </div>
-
-
-        </div>
-
-    </div>
-
-
 </div>
 
-
 <script>
-
 document.addEventListener("DOMContentLoaded", () => {
+    const copyCodeButton = document.getElementById("copyReferralCode");
+    const shareButton = document.getElementById("shareReferral");
+    const codeBox = document.getElementById("referralCodeBox");
+    const refChefStage = document.getElementById("refChefStage");
+    const refChefLine = document.getElementById("refChefLine");
+    const statusNote = document.getElementById("referralStatusNote");
+    const statusIcon = document.getElementById("referralStatusIcon");
+    const statusText = document.getElementById("referralStatusText");
+    const referralCode = "<%= safeReferralCode %>";
 
-    const copyCodeButton =
-        document.getElementById("copyReferralCode");
+    const DEFAULT_LINE = "Give ₹100 · Get ₹100";
+    let statusTimer = null;
+    let chefTimer = null;
 
-    const shareButton =
-        document.getElementById("shareReferral");
-
-    const referralCode =
-        "<%= user.referralCode || '' %>";
-
-
-    /* =========================================
-       COPY REFERRAL CODE
-       ========================================= */
-
-    if (copyCodeButton) {
-
-        copyCodeButton.addEventListener("click", async () => {
-
-            if (!referralCode) {
-                return;
-            }
-
-            try {
-
-                await navigator.clipboard.writeText(
-                    referralCode
-                );
-
-                copyCodeButton.innerHTML =
-                    '<i class="bi bi-check-lg"></i>';
-
-                setTimeout(() => {
-
-                    copyCodeButton.innerHTML =
-                        '<i class="bi bi-copy"></i>';
-
-                }, 1500);
-
-            } catch (error) {
-
-                console.error(
-                    "Failed to copy referral code:",
-                    error
-                );
-
-            }
-
-        });
-
+    // Show the native share icon button ONLY when Web Share API is available
+    if (shareButton && typeof navigator.share === "function" && referralCode) {
+        shareButton.hidden = false;
     }
 
+    const setChefState = (stateClass, lineText, resetAfterMs = 0) => {
+        if (!refChefStage) return;
+        refChefStage.classList.remove("state-hover", "state-copied", "state-shared", "state-error");
+        if (stateClass) {
+            void refChefStage.offsetWidth;
+            refChefStage.classList.add(stateClass);
+        }
+        if (refChefLine && lineText) refChefLine.textContent = lineText;
+        clearTimeout(chefTimer);
+        if (resetAfterMs > 0) {
+            chefTimer = setTimeout(() => {
+                refChefStage.classList.remove("state-hover", "state-copied", "state-shared", "state-error");
+                if (refChefLine) refChefLine.textContent = DEFAULT_LINE;
+            }, resetAfterMs);
+        }
+    };
 
-    /* =========================================
-       SHARE REFERRAL
-       ========================================= */
+    const showInlineStatus = (message, isError = false) => {
+        if (!statusNote || !statusText || !statusIcon) return;
+        statusNote.classList.toggle("is-error", isError);
+        statusIcon.className = `bi ${isError ? "bi-exclamation-circle-fill" : "bi-check-circle-fill"}`;
+        statusText.textContent = message;
+        statusNote.classList.add("show");
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => statusNote.classList.remove("show"), 2600);
+    };
 
-    if (shareButton) {
+    const copyText = async (text) => {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return;
+        }
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        temp.remove();
+    };
 
-        shareButton.addEventListener("click", async () => {
+    codeBox?.addEventListener("mouseenter", () => {
+        if (!refChefStage?.classList.contains("state-copied") && !refChefStage?.classList.contains("state-shared")) {
+            setChefState("state-hover", "Ready to share the feast?");
+        }
+    });
+    codeBox?.addEventListener("mouseleave", () => {
+        if (refChefStage?.classList.contains("state-hover")) setChefState("", DEFAULT_LINE);
+    });
 
-            if (!referralCode) {
-                return;
+    copyCodeButton?.addEventListener("click", async () => {
+        if (!referralCode) {
+            setChefState("state-error", "No code available yet", 2200);
+            showInlineStatus("No referral code is available yet.", true);
+            return;
+        }
+        try {
+            await copyText(referralCode);
+            copyCodeButton.innerHTML = '<i class="bi bi-check-lg"></i><span>Copied</span>';
+            setChefState("state-copied", "Copied! Send it to a friend!", 2200);
+            showInlineStatus("Referral code copied to clipboard.");
+            setTimeout(() => {
+                copyCodeButton.innerHTML = '<i class="bi bi-copy"></i><span>Copy Code</span>';
+            }, 1600);
+        } catch {
+            setChefState("state-error", "Select & copy the code", 2200);
+            showInlineStatus("Couldn't copy automatically. Please select the code manually.", true);
+        }
+    });
+
+    shareButton?.addEventListener("click", async () => {
+        if (!referralCode) return;
+        try {
+            await navigator.share({
+                title: "Join Naadan Box",
+                text: `Join Naadan Box using my referral code ${referralCode} — we both get ₹100 in our wallet when you sign up!`
+            });
+            setChefState("state-shared", "Sharing the Naadan Box love!", 2400);
+            showInlineStatus("Thanks for sharing your referral code!");
+        } catch (error) {
+            if (error?.name !== "AbortError") {
+                setChefState("state-error", "Couldn't open share menu", 2200);
+                showInlineStatus("Unable to share right now. Use Copy Code instead.", true);
             }
-
-            const shareData = {
-
-                title:"Join Naadan Box",
-
-                text:
-                    "Join Naadan Box using my referral code: " +
-                    referralCode
-
-            };
-
-
-            try {
-
-                if (navigator.share) {
-
-                    await navigator.share(
-                        shareData
-                    );
-
-                } else {
-
-                    await navigator.clipboard.writeText(
-                        referralCode
-                    );
-
-                    shareButton.innerHTML =
-                        '<i class="bi bi-check-lg"></i> Code Copied';
-
-                    setTimeout(() => {
-
-                        shareButton.innerHTML =
-                            '<i class="bi bi-share"></i> Share Referral';
-
-                    }, 1500);
-
-                }
-
-            } catch (error) {
-
-                if (error.name !== "AbortError") {
-
-                    console.error(
-                        "Share failed:",
-                        error
-                    );
-
-                }
-
-            }
-
-        });
-
-    }
-
+        }
+    });
 });
-
 </script>

@@ -6,7 +6,8 @@ const {
     cancelOrderItemsService,
     verifyRazorpayPaymentService,
     createRazorpayPendingOrderService,
-    createRazorpayGatewayOrderService
+    createRazorpayGatewayOrderService, 
+    getOrderFailureService
 } = require("../services/orderService");
 
 
@@ -17,7 +18,7 @@ const loadMyOrders = async (req,res,next) => {
         const ordersData = await getMyOrdersService(userId, page , limit) ;
         
         
-        return res.render("user/myOrders", {pageTitle : "My Orders | Naadan Box",...ordersData})
+        return res.render("user/Orders", {pageTitle : "My Orders | Naadan Box",...ordersData})
     
     
     
@@ -50,6 +51,29 @@ const loadOrderSuccess = async(req,res,next) => {
     }
     
     
+};
+
+
+
+
+const loadOrderFailure = async (req, res, next) => {
+
+    try {
+
+        const userId = req.session.userId;
+        const { orderId } = req.params;
+
+        const orderData = await getOrderFailureService( orderId,  userId );
+
+        return res.render("user/paymentFailure", {
+            pageTitle: "Payment Failed | Naadan Box",
+            ...orderData
+        });
+
+    } catch (error) {
+
+        return next(error);
+    }
 };
 
 
@@ -174,4 +198,4 @@ const verifyRazorpayPayment = async(req,res,next) => {
 
 
  
-module.exports = {loadMyOrders , loadOrderSuccess, loadOrderDetails,cancelOrder, verifyRazorpayPayment , createRazorpayOrder};
+module.exports = {loadMyOrders , loadOrderSuccess,loadOrderFailure,loadOrderDetails,cancelOrder, verifyRazorpayPayment , createRazorpayOrder};

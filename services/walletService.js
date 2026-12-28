@@ -99,7 +99,7 @@ const creditWalletService = async({userId , amountPaise , source ,  referenceId 
     }
 
     
-    const allowedSources = ["TOPUP", "CANCELLATION_REFUND","RETURN_REFUND"];
+    const allowedSources = ["TOPUP", "CANCELLATION_REFUND","RETURN_REFUND","REFERRAL_REWARD"];
     
       if (!allowedSources.includes(source)) {
         throw new ValidationError({
@@ -724,7 +724,7 @@ const getWalletTransactionsService =  async (userId , query= {}) => {
         
     } 
     
-    const allowedSources = ["TOPUP" ,"ORDER_PAYMENT", "CANCELLATION_REFUND", "RETURN_REFUND"];
+    const allowedSources = ["TOPUP" ,"ORDER_PAYMENT", "CANCELLATION_REFUND", "RETURN_REFUND","REFERRAL_REWARD"];
     
     
     if(query.source !== undefined && !allowedSources.includes(query.source)) {

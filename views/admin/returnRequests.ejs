@@ -1165,10 +1165,15 @@
                                             </div>
                                         </td>
 
-                                        <!-- RETURN REASON -->
+                                        <!-- RETURN REASON: preview the first submitted item -->
                                         <td>
-                                            <div class="return-reason" title="<%= returnRequest.reason || '' %>">
-                                                <%= returnRequest.reason || "No reason provided" %>
+                                            <%
+                                                const requestItems = Array.isArray(returnRequest.items) ? returnRequest.items : [];
+                                                const firstReturnItem = requestItems[0];
+                                                const firstReason = firstReturnItem?.reason || "No reason provided";
+                                            %>
+                                            <div class="return-reason" title="<%= firstReason %>">
+                                                <%= requestItems.length > 1 ? `${firstReason} (+${requestItems.length - 1} more)` : firstReason %>
                                             </div>
                                         </td>
 
@@ -1192,8 +1197,12 @@
                                                 data-customer-name="<%= returnRequest.userId?.name || 'Customer unavailable' %>"
                                                 data-customer-email="<%= returnRequest.userId?.email || 'Email unavailable' %>"
                                                 data-customer-phone="<%= returnRequest.userId?.phone || 'Not provided' %>"
-                                                data-reason="<%= returnRequest.reason || 'No reason provided' %>"
-                                                data-additional-details="<%= returnRequest.additionalDetails || 'No additional details provided' %>"
+                                                data-items="<%= JSON.stringify((Array.isArray(returnRequest.items) ? returnRequest.items : []).map((item) => ({
+                                                    productName: item.orderItemId?.productName || 'Order item',
+                                                    variantName: item.orderItemId?.variantName || '',
+                                                    reason: item.reason || 'No reason provided',
+                                                    additionalDetails: item.additionalDetails || 'No additional details provided'
+                                                }))) %>"
                                                 data-status="<%= returnRequest.status || '' %>"
                                                 data-rejection-reason="<%= returnRequest.rejectionReason || '' %>"
                                                 data-requested-at="<%= returnRequest.requestedAt ? new Date(returnRequest.requestedAt).toLocaleString('en-IN') : 'Date unavailable' %>"
@@ -1306,14 +1315,8 @@
                 </div>
             </div>
 
-            <div class="return-details-block">
-                <span class="return-detail-label">Return Reason</span>
-                <span class="return-detail-value" id="modalReturnReason">—</span>
-            </div>
-
-            <div class="return-details-block">
-                <span class="return-detail-label">Customer's Additional Details</span>
-                <span class="return-detail-value" id="modalAdditionalDetails">—</span>
+            <div id="modalReturnItems">
+                <!-- Each requested order item and its reason/details will be rendered here. -->
             </div>
 
             <div class="return-details-block" id="modalRejectionBlock" hidden>
@@ -1497,9 +1500,56 @@
                 setModalText("modalReturnStatus", button.dataset.status);
                 setModalText("modalRequestedAt", button.dataset.requestedAt);
                 setModalText("modalReviewedAt", button.dataset.reviewedAt);
-                setModalText("modalReturnReason", button.dataset.reason);
-                setModalText("modalAdditionalDetails", button.dataset.additionalDetails);
                 setModalText("modalRejectionReason", button.dataset.rejectionReason);
+
+                // Render every selected order item with its own reason and details.
+                const returnItemsContainer = document.getElementById("modalReturnItems");
+                if (returnItemsContainer) {
+                    returnItemsContainer.replaceChildren();
+
+                    let requestItems = [];
+                    try {
+                        requestItems = JSON.parse(button.dataset.items || "[]");
+                    } catch {
+                        requestItems = [];
+                    }
+
+                    if (!Array.isArray(requestItems) || requestItems.length === 0) {
+                        const emptyMessage = document.createElement("div");
+                        emptyMessage.className = "return-details-block";
+                        emptyMessage.textContent = "No return item details were found.";
+                        returnItemsContainer.appendChild(emptyMessage);
+                    } else {
+                        requestItems.forEach((item, index) => {
+                            const block = document.createElement("div");
+                            block.className = "return-details-block";
+
+                            const heading = document.createElement("span");
+                            heading.className = "return-detail-label";
+                            heading.textContent = `Item ${index + 1}: ${item.productName || "Order item"}${item.variantName ? ` — ${item.variantName}` : ""}`;
+
+                            const reasonLabel = document.createElement("span");
+                            reasonLabel.className = "return-detail-label";
+                            reasonLabel.textContent = "Return Reason";
+
+                            const reasonValue = document.createElement("span");
+                            reasonValue.className = "return-detail-value";
+                            reasonValue.textContent = item.reason || "No reason provided";
+
+                            const detailsLabel = document.createElement("span");
+                            detailsLabel.className = "return-detail-label";
+                            detailsLabel.style.marginTop = "10px";
+                            detailsLabel.textContent = "Customer's Additional Details";
+
+                            const detailsValue = document.createElement("span");
+                            detailsValue.className = "return-detail-value";
+                            detailsValue.textContent = item.additionalDetails || "No additional details provided";
+
+                            block.append(heading, reasonLabel, reasonValue, detailsLabel, detailsValue);
+                            returnItemsContainer.appendChild(block);
+                        });
+                    }
+                }
 
                 const rejectionBlock = document.getElementById("modalRejectionBlock");
                 rejectionBlock.hidden = !(button.dataset.rejectionReason || "");

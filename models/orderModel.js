@@ -127,6 +127,24 @@ requestFingerprint: {
             min: 0,
             default: 0
         },
+        
+        couponId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Coupon",
+    default: null,
+    immutable: true
+},
+
+couponCode: {
+    type: String,
+    trim: true,
+    uppercase: true,
+    default: null,
+    immutable: true
+},
+
+
+        
         totalDiscount: {
             type: Number,
             required: true,

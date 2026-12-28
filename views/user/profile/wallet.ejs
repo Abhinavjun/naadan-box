@@ -7,6 +7,7 @@
         ? String(currentQuery.type).toUpperCase()
         : "";
     const hasActiveFilters = Boolean(searchValue || activeType);
+    const initialBalancePaise = Number(safeWallet.balancePaise) || 0;
 
     const formatWalletAmount = (paise) => {
         const value = Number(paise);
@@ -51,7 +52,6 @@
 <style>
     /* =====================================================
        SCOPED NAADAN BOX WALLET TOKENS
-       (Fallbacks keep styling intact inside profile.ejs)
     ===================================================== */
     .wallet-section-card,
     .wallet-modal-backdrop,
@@ -84,7 +84,7 @@
         margin-bottom: 3px;
     }
 
-    /* Emerald-Grid Balance Card */
+    /* Emerald-Grid Balance Card with Brass Hundi Chef */
     .wallet-balance-card {
         position: relative;
         overflow: hidden;
@@ -92,7 +92,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 1.25rem;
-        padding: 1.65rem 1.85rem;
+        padding: 1.45rem 1.7rem;
         margin-bottom: 1.25rem;
         background-color: var(--w-green);
         background-image:
@@ -116,19 +116,105 @@
         background: var(--w-gold-soft);
     }
 
-    .wallet-balance-watermark {
-        position: absolute;
-        right: 16px;
-        bottom: -18px;
-        font-size: 6.5rem;
-        color: rgba(229, 193, 88, 0.08);
-        pointer-events: none;
-        line-height: 1;
+    .wallet-balance-left {
+        display: flex;
+        align-items: center;
+        gap: 1.15rem;
+        min-width: 0;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Compact Hundi Chef Badge */
+    .hundi-chef-wrap {
+        width: 92px;
+        height: 92px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #FFFEFA 0%, #F4EBD6 100%);
+        border: 2.5px solid var(--w-gold-soft);
+        box-shadow: 0 0 0 4px rgba(229, 193, 88, 0.14), 0 10px 22px rgba(0, 0, 0, 0.25);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    .hundi-chef-svg {
+        width: 94px;
+        height: 88px;
+        overflow: visible;
+        display: block;
+    }
+
+    /* Hundi SVG Animation States */
+    .hundi-lid {
+        transform-origin: 68px 58px;
+        transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .hundi-chef-head {
+        transform-origin: 36px 56px;
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        animation: hundiBob 4s ease-in-out infinite;
+    }
+    .hundi-coin {
+        opacity: 0;
+        transform: translateY(6px);
+        transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .hundi-sparkle {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+    .hundi-dust {
+        opacity: 0;
+        transition: opacity 0.25s ease;
+    }
+
+    .hundi-stage.is-empty .hundi-dust { opacity: 0.7; animation: dustFloat 2.4s ease-out infinite; }
+    .hundi-stage.is-empty .hundi-chef-head { transform: rotate(-6deg); }
+
+    .hundi-stage.has-coins-1 .coin-1 { opacity: 1; transform: translateY(0); }
+    .hundi-stage.has-coins-2 .coin-1,
+    .hundi-stage.has-coins-2 .coin-2 { opacity: 1; transform: translateY(0); }
+    .hundi-stage.has-coins-3 .coin-1,
+    .hundi-stage.has-coins-3 .coin-2,
+    .hundi-stage.has-coins-3 .coin-3 { opacity: 1; transform: translateY(0); }
+    .hundi-stage.has-coins-4 .coin-1,
+    .hundi-stage.has-coins-4 .coin-2,
+    .hundi-stage.has-coins-4 .coin-3,
+    .hundi-stage.has-coins-4 .coin-4 { opacity: 1; transform: translateY(0); }
+
+    .hundi-stage.is-open .hundi-lid { transform: translate(-4px, -11px) rotate(-24deg); }
+    .hundi-stage.is-open .hundi-chef-head { animation: none; transform: translate(2px, -2px) rotate(5deg); }
+    .hundi-stage.is-excited .hundi-sparkle { opacity: 1; animation: hundiSparkle 0.9s ease-in-out infinite alternate; }
+    .hundi-stage.is-excited .hundi-lid { transform: translate(-4px, -13px) rotate(-28deg); }
+    .hundi-stage.is-error .hundi-lid { transform: translateY(1px) rotate(0deg); }
+    .hundi-stage.is-error .hundi-chef-head { animation: hundiShake 0.35s ease; transform: rotate(-9deg); }
+
+    @keyframes hundiBob {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-2.5px); }
+    }
+    @keyframes dustFloat {
+        0% { transform: translateY(2px); opacity: 0.2; }
+        50% { opacity: 0.85; }
+        100% { transform: translateY(-10px); opacity: 0; }
+    }
+    @keyframes hundiSparkle {
+        from { transform: scale(0.88); opacity: 0.7; }
+        to { transform: scale(1.12); opacity: 1; }
+    }
+    @keyframes hundiShake {
+        0%, 100% { transform: rotate(-9deg); }
+        30% { transform: rotate(-14deg); }
+        65% { transform: rotate(-4deg); }
     }
 
     .wallet-balance-info {
         position: relative;
         z-index: 1;
+        min-width: 0;
     }
 
     .wallet-balance-label {
@@ -140,11 +226,11 @@
         font-weight: 800;
         letter-spacing: 1.6px;
         text-transform: uppercase;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
     }
 
     .wallet-balance {
-        font-size: clamp(1.85rem, 3.2vw, 2.35rem);
+        font-size: clamp(1.75rem, 3vw, 2.25rem);
         font-weight: 900;
         line-height: 1.1;
         letter-spacing: -0.6px;
@@ -162,8 +248,8 @@
 
     .wallet-balance-note {
         font-size: 11.5px;
-        color: rgba(251, 247, 238, 0.78);
-        margin-top: 6px;
+        color: rgba(251, 247, 238, 0.8);
+        margin-top: 5px;
         font-weight: 500;
     }
 
@@ -204,7 +290,7 @@
         transform: none;
     }
 
-    /* Toolbar (Search + Segmented Filter Tabs) */
+    /* Toolbar */
     .wallet-toolbar {
         display: flex;
         align-items: center;
@@ -253,13 +339,8 @@
         box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
     }
 
-    .wallet-search input::placeholder {
-        color: #8f938c;
-    }
-
-    .wallet-search input::-webkit-search-cancel-button {
-        display: none;
-    }
+    .wallet-search input::placeholder { color: #8f938c; }
+    .wallet-search input::-webkit-search-cancel-button { display: none; }
 
     .wallet-search-clear {
         position: absolute;
@@ -278,18 +359,10 @@
         justify-content: center;
         font-size: 12px;
         cursor: pointer;
-        transition: color 0.18s ease;
     }
+    .wallet-search-clear.visible { display: flex; }
+    .wallet-search-clear:hover { color: var(--w-danger); }
 
-    .wallet-search-clear.visible {
-        display: flex;
-    }
-
-    .wallet-search-clear:hover {
-        color: var(--w-danger);
-    }
-
-    /* Segmented Type Filter Tabs */
     .wallet-filter-tabs {
         display: inline-flex;
         align-items: center;
@@ -317,12 +390,7 @@
         cursor: pointer;
         transition: background 0.18s ease, color 0.18s ease;
     }
-
-    .wallet-filter-tab:hover {
-        color: var(--w-green);
-        background: var(--w-cream);
-    }
-
+    .wallet-filter-tab:hover { color: var(--w-green); background: var(--w-cream); }
     .wallet-filter-tab.active {
         background: var(--w-green);
         color: var(--w-gold-soft);
@@ -344,33 +412,14 @@
         align-items: center;
         gap: 5px;
         cursor: pointer;
-        transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
     }
+    .wallet-reset-btn:hover { border-color: var(--w-green); color: var(--w-green); background: var(--w-white); }
 
-    .wallet-reset-btn:hover {
-        border-color: var(--w-green);
-        color: var(--w-green);
-        background: var(--w-white);
-    }
-
-    /* Dynamic Area Loading State */
-    .wallet-dynamic-area {
-        position: relative;
-        transition: opacity 0.2s ease;
-    }
-
-    .wallet-dynamic-area.loading {
-        opacity: 0.5;
-        pointer-events: none;
-    }
+    .wallet-dynamic-area { position: relative; transition: opacity 0.2s ease; }
+    .wallet-dynamic-area.loading { opacity: 0.5; pointer-events: none; }
 
     /* Transaction Cards */
-    .wallet-transactions-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
+    .wallet-transactions-list { display: flex; flex-direction: column; gap: 10px; }
     .wallet-transaction {
         display: flex;
         align-items: center;
@@ -382,713 +431,231 @@
         border-radius: 12px;
         transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-
     .wallet-transaction:hover {
         border-color: rgba(184, 134, 11, 0.55);
         box-shadow: 0 8px 20px rgba(27, 77, 46, 0.06);
         transform: translateY(-1px);
     }
-
-    .wallet-transaction-left {
-        display: flex;
-        align-items: center;
-        gap: 13px;
-        min-width: 0;
-        flex: 1;
-    }
-
+    .wallet-transaction-left { display: flex; align-items: center; gap: 13px; min-width: 0; flex: 1; }
     .wallet-transaction-icon {
-        width: 42px;
-        height: 42px;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 11px;
-        font-size: 1rem;
+        width: 42px; height: 42px; flex-shrink: 0; display: flex; align-items: center;
+        justify-content: center; border-radius: 11px; font-size: 1rem;
     }
-
-    .wallet-credit-icon {
-        background: rgba(27, 77, 46, 0.1);
-        border: 1px solid rgba(27, 77, 46, 0.2);
-        color: var(--w-green);
-    }
-
-    .wallet-debit-icon {
-        background: rgba(220, 53, 69, 0.1);
-        border: 1px solid rgba(220, 53, 69, 0.22);
-        color: var(--w-danger);
-    }
-
-    .wallet-transaction-meta {
-        min-width: 0;
-        flex: 1;
-    }
-
-    .wallet-transaction-title {
-        font-size: 13.5px;
-        font-weight: 800;
-        color: var(--w-green);
-        margin-bottom: 3px;
-        line-height: 1.3;
-        overflow-wrap: anywhere;
-    }
-
-    .wallet-transaction-date {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--w-muted);
-    }
-
-    .wallet-transaction-right {
-        text-align: right;
-        flex-shrink: 0;
-    }
-
-    .wallet-amount {
-        font-size: 15px;
-        font-weight: 900;
-        letter-spacing: -0.2px;
-        margin-bottom: 4px;
-        white-space: nowrap;
-    }
-
-    .wallet-credit {
-        color: var(--w-green);
-    }
-
-    .wallet-debit {
-        color: var(--w-danger);
-    }
-
+    .wallet-credit-icon { background: rgba(27, 77, 46, 0.1); border: 1px solid rgba(27, 77, 46, 0.2); color: var(--w-green); }
+    .wallet-debit-icon { background: rgba(220, 53, 69, 0.1); border: 1px solid rgba(220, 53, 69, 0.22); color: var(--w-danger); }
+    .wallet-transaction-meta { min-width: 0; flex: 1; }
+    .wallet-transaction-title { font-size: 13.5px; font-weight: 800; color: var(--w-green); margin-bottom: 3px; line-height: 1.3; overflow-wrap: anywhere; }
+    .wallet-transaction-date { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--w-muted); }
+    .wallet-transaction-right { text-align: right; flex-shrink: 0; }
+    .wallet-amount { font-size: 15px; font-weight: 900; letter-spacing: -0.2px; margin-bottom: 4px; white-space: nowrap; }
+    .wallet-credit { color: var(--w-green); }
+    .wallet-debit { color: var(--w-danger); }
     .wallet-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 2px 9px;
-        border-radius: 99px;
-        font-size: 9px;
-        font-weight: 800;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
+        display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 99px;
+        font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
     }
-
-    .wallet-status-success {
-        background: rgba(27, 77, 46, 0.08);
-        border: 1px solid rgba(27, 77, 46, 0.18);
-        color: var(--w-green);
-    }
+    .wallet-status-success { background: rgba(27, 77, 46, 0.08); border: 1px solid rgba(27, 77, 46, 0.18); color: var(--w-green); }
 
     /* Empty State */
     .wallet-empty {
-        text-align: center;
-        padding: 2.75rem 1.25rem;
-        background: var(--w-cream);
-        border: 1.5px dashed var(--w-border);
-        border-radius: 14px;
-        color: var(--w-muted);
+        text-align: center; padding: 2.75rem 1.25rem; background: var(--w-cream);
+        border: 1.5px dashed var(--w-border); border-radius: 14px; color: var(--w-muted);
     }
-
     .wallet-empty-icon {
-        width: 58px;
-        height: 58px;
-        margin: 0 auto 14px;
-        border-radius: 14px;
-        background: var(--w-green);
-        color: var(--w-gold-soft);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.55rem;
-        box-shadow: 0 10px 22px rgba(27, 77, 46, 0.16);
+        width: 58px; height: 58px; margin: 0 auto 14px; border-radius: 14px;
+        background: var(--w-green); color: var(--w-gold-soft); display: flex;
+        align-items: center; justify-content: center; font-size: 1.55rem;
     }
-
-    .wallet-empty h6 {
-        color: var(--w-green);
-        font-size: 15px;
-        font-weight: 900;
-        text-transform: uppercase;
-        letter-spacing: 0.2px;
-        margin-bottom: 5px;
-    }
-
-    .wallet-empty p {
-        font-size: 12.5px;
-        max-width: 320px;
-        margin: 0 auto;
-        line-height: 1.5;
-    }
-
+    .wallet-empty h6 { color: var(--w-green); font-size: 15px; font-weight: 900; text-transform: uppercase; margin-bottom: 5px; }
+    .wallet-empty p { font-size: 12.5px; max-width: 320px; margin: 0 auto; line-height: 1.5; }
     .wallet-empty-action {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        margin-top: 14px;
-        padding: 8px 18px;
-        border: none;
-        border-radius: 9px;
-        background: var(--w-green);
-        color: #ffffff;
-        font-size: 11px;
-        font-weight: 900;
-        letter-spacing: 0.7px;
-        text-transform: uppercase;
-        cursor: pointer;
-        transition: background 0.2s ease, transform 0.2s ease;
-    }
-
-    .wallet-empty-action:hover {
-        background: var(--w-green-dark);
-        transform: translateY(-1px);
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 8px 18px;
+        border: none; border-radius: 9px; background: var(--w-green); color: #ffffff;
+        font-size: 11px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; cursor: pointer;
     }
 
     /* Pagination */
     .wallet-pagination {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 1.25rem;
-        padding-top: 1rem;
-        border-top: 1px dashed var(--w-border);
-        font-size: 11.5px;
-        font-weight: 700;
-        color: var(--w-muted);
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+        gap: 12px; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px dashed var(--w-border);
+        font-size: 11.5px; font-weight: 700; color: var(--w-muted);
     }
-
-    .wallet-pagination-links {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-    }
-
+    .wallet-pagination-links { display: inline-flex; align-items: center; gap: 8px; }
     .wallet-page-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 7px 14px;
-        border: 1.5px solid var(--w-border);
-        border-radius: 8px;
-        background: var(--w-white);
-        color: var(--w-green);
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.4px;
-        text-transform: uppercase;
-        text-decoration: none;
-        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px;
+        border: 1.5px solid var(--w-border); border-radius: 8px; background: var(--w-white);
+        color: var(--w-green); font-size: 11px; font-weight: 800; text-transform: uppercase; text-decoration: none;
     }
+    .wallet-page-link:hover { background: var(--w-green); border-color: var(--w-green); color: var(--w-gold-soft); }
 
-    .wallet-page-link:hover {
-        background: var(--w-green);
-        border-color: var(--w-green);
-        color: var(--w-gold-soft);
-    }
-
-    /* Add Money Modal (Matched to Naadan Box D2C Modal System) */
+    /* Add Money Modal with Interactive Hundi Chef */
     .wallet-modal-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 1200;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 18px;
-        background: rgba(15, 25, 18, 0.62);
-        backdrop-filter: blur(5px);
-        -webkit-backdrop-filter: blur(5px);
+        position: fixed; inset: 0; z-index: 1200; display: none; align-items: center; justify-content: center;
+        padding: 18px; background: rgba(15, 25, 18, 0.62); backdrop-filter: blur(5px);
     }
-
-    .wallet-modal-backdrop.show {
-        display: flex;
-    }
-
+    .wallet-modal-backdrop.show { display: flex; }
     .wallet-topup-modal {
-        width: min(100%, 420px);
-        overflow: hidden;
-        background: var(--w-white);
-        border: 2px solid rgba(229, 193, 88, 0.55);
-        border-radius: 20px;
-        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36);
-        animation: walletModalEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        width: min(100%, 420px); overflow: hidden; background: var(--w-white);
+        border: 2px solid rgba(229, 193, 88, 0.55); border-radius: 20px;
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.36); animation: walletModalEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
     @keyframes walletModalEnter {
         from { opacity: 0; transform: translateY(10px) scale(0.97); }
         to { opacity: 1; transform: translateY(0) scale(1); }
     }
-
     .wallet-modal-banner {
-        position: relative;
-        padding: 18px 20px 22px;
-        text-align: center;
+        position: relative; padding: 16px 20px 14px; text-align: center;
         background-color: var(--w-green);
-        background-image:
-            linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+        background-image: linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
         background-size: 32px 32px;
     }
-
     .wallet-modal-banner::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 56px;
-        height: 3px;
-        border-radius: 0 0 6px 6px;
-        background: var(--w-gold-soft);
+        content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+        width: 56px; height: 3px; border-radius: 0 0 6px 6px; background: var(--w-gold-soft);
     }
-
     .wallet-modal-close {
-        position: absolute;
-        top: 14px;
-        right: 14px;
-        width: 32px;
-        height: 32px;
-        border: 1px solid rgba(251, 247, 238, 0.24);
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.08);
-        color: #ffffff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: background 0.2s ease, border-color 0.2s ease;
+        position: absolute; top: 14px; right: 14px; width: 32px; height: 32px;
+        border: 1px solid rgba(251, 247, 238, 0.24); border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08); color: #ffffff;
+        display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
-
-    .wallet-modal-close:hover:not(:disabled) {
-        background: rgba(229, 193, 88, 0.2);
-        border-color: var(--w-gold-soft);
-        color: var(--w-gold-soft);
+    .modal-hundi-bubble {
+        display: inline-block; padding: 4px 12px; margin-bottom: 8px; border-radius: 99px;
+        background: var(--w-cream); border: 1.5px solid var(--w-gold-soft);
+        color: var(--w-green); font-size: 11px; font-weight: 800;
     }
-
-    .wallet-modal-close:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
-
     .wallet-modal-medallion {
-        width: 54px;
-        height: 54px;
-        margin: 4px auto 0;
-        border-radius: 14px;
-        background: rgba(229, 193, 88, 0.16);
-        border: 1.5px solid rgba(229, 193, 88, 0.55);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--w-gold-soft);
-        font-size: 23px;
+        width: 96px; height: 96px; margin: 0 auto; border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #FFFEFA 0%, #F4EBD6 100%);
+        border: 2.5px solid var(--w-gold-soft); display: flex; align-items: flex-end; justify-content: center;
+        overflow: visible;
     }
-
-    .wallet-modal-body {
-        padding: 22px 26px 26px;
-    }
-
-    .wallet-modal-head-text {
-        text-align: center;
-        margin-bottom: 18px;
-    }
-
-    .wallet-modal-eyebrow {
-        display: block;
-        color: var(--w-gold);
-        font-size: 9.5px;
-        font-weight: 900;
-        letter-spacing: 2.2px;
-        text-transform: uppercase;
-        margin-bottom: 4px;
-    }
-
-    .wallet-modal-title {
-        margin: 0;
-        color: var(--w-green);
-        font-size: 20px;
-        font-weight: 900;
-        text-transform: uppercase;
-        letter-spacing: -0.4px;
-    }
-
-    .wallet-modal-subtitle {
-        margin: 6px 0 0;
-        color: var(--w-muted);
-        font-size: 12.5px;
-        line-height: 1.5;
-    }
-
-    .wallet-modal-label {
-        display: block;
-        margin-bottom: 6px;
-        color: var(--w-muted);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.9px;
-        text-transform: uppercase;
-    }
-
+    .wallet-modal-body { padding: 20px 26px 24px; }
+    .wallet-modal-head-text { text-align: center; margin-bottom: 16px; }
+    .wallet-modal-eyebrow { display: block; color: var(--w-gold); font-size: 9.5px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 3px; }
+    .wallet-modal-title { margin: 0; color: var(--w-green); font-size: 20px; font-weight: 900; text-transform: uppercase; }
+    .wallet-modal-subtitle { margin: 4px 0 0; color: var(--w-muted); font-size: 12.5px; }
+    .wallet-modal-label { display: block; margin-bottom: 6px; color: var(--w-muted); font-size: 10px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; }
     .wallet-modal-input-wrap {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 0 13px;
-        border: 1.5px solid var(--w-border);
-        border-radius: 10px;
-        background: #ffffff;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        display: flex; align-items: center; gap: 8px; padding: 0 13px;
+        border: 1.5px solid var(--w-border); border-radius: 10px; background: #ffffff;
     }
-
-    .wallet-modal-input-wrap:focus-within {
-        border-color: var(--w-gold);
-        box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
-    }
-
-    .wallet-modal-input-wrap.input-error {
-        border-color: var(--w-danger);
-        box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.08);
-    }
-
-    .wallet-modal-currency {
-        color: var(--w-green);
-        font-size: 18px;
-        font-weight: 900;
-    }
-
-    .wallet-modal-input {
-        width: 100%;
-        height: 46px;
-        border: 0;
-        outline: 0;
-        background: transparent;
-        color: var(--w-text);
-        font-size: 18px;
-        font-weight: 800;
-    }
-
-    .wallet-preset-row {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 7px;
-        margin-top: 10px;
-    }
-
+    .wallet-modal-input-wrap:focus-within { border-color: var(--w-gold); box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12); }
+    .wallet-modal-input-wrap.input-error { border-color: var(--w-danger); box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.08); }
+    .wallet-modal-currency { color: var(--w-green); font-size: 18px; font-weight: 900; }
+    .wallet-modal-input { width: 100%; height: 46px; border: 0; outline: 0; background: transparent; color: var(--w-text); font-size: 18px; font-weight: 800; }
+    .wallet-preset-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
     .wallet-preset-chip {
-        height: 33px;
-        border: 1px solid var(--w-border);
-        border-radius: 99px;
-        background: var(--w-card);
-        color: var(--w-green);
-        font-size: 11px;
-        font-weight: 800;
-        cursor: pointer;
-        transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+        height: 33px; border: 1px solid var(--w-border); border-radius: 99px;
+        background: var(--w-card); color: var(--w-green); font-size: 11px; font-weight: 800; cursor: pointer;
     }
-
-    .wallet-preset-chip:hover:not(:disabled) {
-        border-color: var(--w-gold);
-        background: var(--w-cream);
+    .wallet-preset-chip.active { background: var(--w-green); border-color: var(--w-green); color: var(--w-gold-soft); }
+    .wallet-modal-hint { margin: 9px 0 14px; color: var(--w-muted); font-size: 11px; font-weight: 600; }
+    .wallet-modal-error { display: none; margin: -6px 0 14px; color: var(--w-danger); font-size: 11.5px; font-weight: 700; }
+    .wallet-modal-error.show { display: block; }
+    .wallet-modal-actions { display: flex; gap: 9px; }
+    .wallet-modal-cancel, .wallet-modal-submit {
+        flex: 1; min-height: 44px; padding: 0 16px; border-radius: 10px; font-size: 11.5px;
+        font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
     }
+    .wallet-modal-cancel { border: 1.5px solid var(--w-border); background: transparent; color: var(--w-text); }
+    .wallet-modal-submit { border: 1.5px solid var(--w-green); background: var(--w-green); color: #ffffff; }
+    .wallet-modal-cancel:disabled, .wallet-modal-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    body.wallet-modal-open { overflow: hidden; }
 
-    .wallet-preset-chip.active {
-        background: var(--w-green);
-        border-color: var(--w-green);
-        color: var(--w-gold-soft);
-    }
-
-    .wallet-preset-chip:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-    }
-
-    .wallet-modal-hint {
-        margin: 9px 0 14px;
-        color: var(--w-muted);
-        font-size: 11px;
-        font-weight: 600;
-    }
-
-    .wallet-modal-error {
-        display: none;
-        margin: -6px 0 14px;
-        color: var(--w-danger);
-        font-size: 11.5px;
-        font-weight: 700;
-    }
-
-    .wallet-modal-error.show {
-        display: block;
-    }
-
-    .wallet-modal-actions {
-        display: flex;
-        gap: 9px;
-    }
-
-    .wallet-modal-cancel,
-    .wallet-modal-submit {
-        flex: 1;
-        min-height: 44px;
-        padding: 0 16px;
-        border-radius: 10px;
-        font-size: 11.5px;
-        font-weight: 900;
-        letter-spacing: 0.7px;
-        text-transform: uppercase;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        cursor: pointer;
-        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
-
-    .wallet-modal-cancel {
-        border: 1.5px solid var(--w-border);
-        background: transparent;
-        color: var(--w-text);
-    }
-
-    .wallet-modal-cancel:hover:not(:disabled) {
-        border-color: var(--w-green);
-        color: var(--w-green);
-    }
-
-    .wallet-modal-submit {
-        border: 1.5px solid var(--w-green);
-        background: var(--w-green);
-        color: #ffffff;
-    }
-
-    .wallet-modal-submit:hover:not(:disabled) {
-        background: var(--w-green-dark);
-        border-color: var(--w-green-dark);
-    }
-
-    .wallet-modal-cancel:disabled,
-    .wallet-modal-submit:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-    }
-
-    body.wallet-modal-open {
-        overflow: hidden;
-    }
-
-    /* Top-Centered Emerald-Glass Notification Stack (Above Modal) */
+    /* Top-Centered Notification Stack */
     .wallet-notice-stack {
-        position: fixed;
-        top: 82px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 1250;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-        width: min(92vw, 420px);
-        pointer-events: none;
+        position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 1250;
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+        width: min(92vw, 420px); pointer-events: none;
     }
-
     .wallet-notice {
-        position: relative;
-        overflow: hidden;
-        pointer-events: auto;
-        width: 100%;
-        background: rgba(19, 56, 33, 0.96);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        color: #ffffff;
-        border: 1.5px solid rgba(229, 193, 88, 0.55);
-        border-radius: 14px;
-        padding: 13px 16px 15px;
-        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        opacity: 0;
-        transform: translateY(-16px) scale(0.96);
-        transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        position: relative; overflow: hidden; pointer-events: auto; width: 100%;
+        background: rgba(19, 56, 33, 0.96); backdrop-filter: blur(14px); color: #ffffff;
+        border: 1.5px solid rgba(229, 193, 88, 0.55); border-radius: 14px; padding: 13px 16px 15px;
+        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32); display: flex; align-items: center; gap: 12px;
+        opacity: 0; transform: translateY(-16px) scale(0.96); transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
-    .wallet-notice.show {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-
-    .wallet-notice.notice-error {
-        background: rgba(112, 22, 34, 0.96);
-        border-color: rgba(255, 135, 135, 0.6);
-    }
-
+    .wallet-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+    .wallet-notice.notice-error { background: rgba(112, 22, 34, 0.96); border-color: rgba(255, 135, 135, 0.6); }
     .wallet-notice-icon {
-        width: 34px;
-        height: 34px;
-        border-radius: 10px;
-        background: rgba(229, 193, 88, 0.16);
-        color: var(--w-gold-soft);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 16px;
-        flex-shrink: 0;
+        width: 34px; height: 34px; border-radius: 10px; background: rgba(229, 193, 88, 0.16);
+        color: var(--w-gold-soft); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
     }
+    .wallet-notice.notice-error .wallet-notice-icon { background: rgba(255, 135, 135, 0.16); color: #ff8787; }
+    .wallet-notice-body { flex: 1; min-width: 0; }
+    .wallet-notice-title { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: 1.8px; text-transform: uppercase; color: var(--w-gold-soft); margin-bottom: 2px; }
+    .wallet-notice.notice-error .wallet-notice-title { color: #ff9fa8; }
+    .wallet-notice-text { display: block; font-size: 13px; font-weight: 600; color: #ffffff; line-height: 1.4; }
+    .wallet-notice-close { border: none; background: transparent; color: rgba(251, 247, 238, 0.65); font-size: 14px; padding: 4px; cursor: pointer; }
+    .wallet-notice-progress { position: absolute; bottom: 0; left: 0; height: 3px; width: 100%; background: var(--w-gold-soft); transform-origin: left; animation: walletNoticeShrink var(--duration, 3200ms) linear forwards; }
+    .wallet-notice.notice-error .wallet-notice-progress { background: #ff8787; }
+    @keyframes walletNoticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-    .wallet-notice.notice-error .wallet-notice-icon {
-        background: rgba(255, 135, 135, 0.16);
-        color: #ff8787;
-    }
-
-    .wallet-notice-body {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .wallet-notice-title {
-        display: block;
-        font-size: 9.5px;
-        font-weight: 900;
-        letter-spacing: 1.8px;
-        text-transform: uppercase;
-        color: var(--w-gold-soft);
-        margin-bottom: 2px;
-    }
-
-    .wallet-notice.notice-error .wallet-notice-title {
-        color: #ff9fa8;
-    }
-
-    .wallet-notice-text {
-        display: block;
-        font-size: 13px;
-        font-weight: 600;
-        color: #ffffff;
-        line-height: 1.4;
-    }
-
-    .wallet-notice-close {
-        border: none;
-        background: transparent;
-        color: rgba(251, 247, 238, 0.65);
-        font-size: 14px;
-        padding: 4px;
-        cursor: pointer;
-    }
-
-    .wallet-notice-close:hover {
-        color: #ffffff;
-    }
-
-    .wallet-notice-progress {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        height: 3px;
-        width: 100%;
-        background: var(--w-gold-soft);
-        transform-origin: left;
-        animation: walletNoticeShrink var(--duration, 3200ms) linear forwards;
-    }
-
-    .wallet-notice.notice-error .wallet-notice-progress {
-        background: #ff8787;
-    }
-
-    @keyframes walletNoticeShrink {
-        from { transform: scaleX(1); }
-        to { transform: scaleX(0); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .wallet-notice, .wallet-transaction, .wallet-add-button { transition: none; }
-        .wallet-notice-progress, .wallet-topup-modal, .wallet-balance.balance-updated { animation: none; }
-    }
-
-    /* Responsive */
     @media (max-width: 767px) {
-        .wallet-balance-card {
-            align-items: flex-start;
-            flex-direction: column;
-        }
-        .wallet-add-button {
-            width: 100%;
-        }
-        .wallet-toolbar {
-            align-items: stretch;
-            flex-direction: column;
-        }
-        .wallet-search {
-            min-width: 0;
-        }
-        .wallet-filter-tabs {
-            width: 100%;
-        }
-        .wallet-filter-tab {
-            flex: 1;
-            min-width: 0;
-        }
-        .wallet-reset-btn {
-            justify-content: center;
-        }
+        .wallet-balance-card { align-items: flex-start; flex-direction: column; }
+        .wallet-add-button { width: 100%; }
+        .wallet-toolbar { align-items: stretch; flex-direction: column; }
+        .wallet-search { min-width: 0; }
+        .wallet-filter-tabs { width: 100%; }
+        .wallet-filter-tab { flex: 1; min-width: 0; }
+        .wallet-reset-btn { justify-content: center; }
     }
-
     @media (max-width: 575px) {
-        .wallet-balance-card {
-            padding: 1.25rem;
-        }
-        .wallet-transaction {
-            align-items: flex-start;
-            padding: 12px 13px;
-        }
-        .wallet-transaction-icon {
-            width: 38px;
-            height: 38px;
-        }
-        .wallet-balance-watermark {
-            font-size: 4.5rem;
-        }
-        .wallet-modal-body {
-            padding: 20px;
-        }
-        .wallet-modal-actions {
-            flex-direction: column-reverse;
-        }
-        .wallet-notice-stack {
-            top: 72px;
-        }
+        .wallet-balance-card { padding: 1.25rem; }
+        .hundi-chef-wrap { width: 74px; height: 74px; }
+        .hundi-chef-svg { width: 76px; height: 72px; }
+        .wallet-modal-actions { flex-direction: column-reverse; }
     }
 </style>
 
 <!-- Top-Centered UI Notification Stack -->
 <div class="wallet-notice-stack" id="walletNoticeStack" aria-live="polite" aria-atomic="true"></div>
 
-<!-- Add Money Modal (Sibling outside #walletSection for clean fixed positioning) -->
-<div
-    class="wallet-modal-backdrop"
-    id="walletTopUpModal"
-    aria-hidden="true"
->
-    <section
-        class="wallet-topup-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="walletTopUpModalTitle"
-    >
+<!-- Add Money Modal with Live Coin-Stacking Hundi Chef -->
+<div class="wallet-modal-backdrop" id="walletTopUpModal" aria-hidden="true">
+    <section class="wallet-topup-modal" role="dialog" aria-modal="true" aria-labelledby="walletTopUpModalTitle">
         <div class="wallet-modal-banner">
-            <button
-                type="button"
-                class="wallet-modal-close"
-                id="walletTopUpClose"
-                aria-label="Close add money dialog"
-            >
+            <button type="button" class="wallet-modal-close" id="walletTopUpClose" aria-label="Close add money dialog">
                 <i class="bi bi-x-lg"></i>
             </button>
-            <div class="wallet-modal-medallion">
-                <i class="bi bi-wallet2"></i>
+            <div class="modal-hundi-bubble" id="modalHundiBubble">Drop some coins in the hundi!</div>
+            <div class="wallet-modal-medallion hundi-stage is-open" id="modalHundiStage">
+                <svg class="hundi-chef-svg" viewBox="0 0 110 98" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                    <!-- Sparkles -->
+                    <g class="hundi-sparkle" fill="#E5C158">
+                        <path d="M88,18 L90,12 L92,18 L98,20 L92,22 L90,28 L88,22 L82,20 Z"/>
+                        <circle cx="16" cy="24" r="3"/>
+                    </g>
+                    <!-- Chef -->
+                    <path d="M10,98 C10,72 22,64 36,64 C50,64 62,72 62,98 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                    <path d="M27,65 Q36,73 45,65 L46,70 Q36,78 26,70 Z" fill="#1B4D2E"/>
+                    <g class="hundi-chef-head">
+                        <rect x="20" y="30" width="32" height="32" rx="14" fill="#A06B47" stroke="#133821" stroke-width="2"/>
+                        <path d="M22,27 C16,25 16,15 24,14 C26,7 33,6 36,10 C39,6 46,7 48,14 C56,15 56,25 50,27 Z" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                        <rect x="20" y="24" width="32" height="9" rx="3" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                        <rect x="21" y="28.5" width="30" height="2.8" fill="#E5C158"/>
+                        <circle cx="30" cy="45" r="2.2" fill="#1F1814"/>
+                        <circle cx="42" cy="45" r="2.2" fill="#1F1814"/>
+                        <path d="M36,51 C32,49 27,51 24,54 C27,53.5 32,53 36,52 C40,53 45,53.5 48,54 C45,51 40,49 36,51 Z" fill="#1F1814"/>
+                        <path d="M31,56 Q36,60 41,56" fill="none" stroke="#5A2C1B" stroke-width="1.8" stroke-linecap="round"/>
+                    </g>
+                    <!-- Brass Hundi / Spice Coin Jar -->
+                    <ellipse cx="78" cy="86" rx="20" ry="6" fill="#B8860B" stroke="#133821" stroke-width="1.8"/>
+                    <path d="M58,64 C56,74 58,86 78,86 C98,86 100,74 98,64 Z" fill="#E5C158" stroke="#133821" stroke-width="1.8"/>
+                    <ellipse cx="78" cy="64" rx="20" ry="5" fill="#7A5800" stroke="#133821" stroke-width="1.6"/>
+                    <!-- Rising Gold Coins Inside Jar -->
+                    <ellipse class="hundi-coin coin-1" cx="72" cy="63" rx="6" ry="2.5" fill="#FFE999" stroke="#B8860B" stroke-width="1.2"/>
+                    <ellipse class="hundi-coin coin-2" cx="84" cy="61" rx="6" ry="2.5" fill="#FFE999" stroke="#B8860B" stroke-width="1.2"/>
+                    <ellipse class="hundi-coin coin-3" cx="78" cy="57" rx="6.5" ry="2.6" fill="#FFF3B8" stroke="#B8860B" stroke-width="1.2"/>
+                    <ellipse class="hundi-coin coin-4" cx="78" cy="52" rx="6.5" ry="2.6" fill="#FFFFFF" stroke="#B8860B" stroke-width="1.2"/>
+                    <!-- Jar Lid -->
+                    <g class="hundi-lid">
+                        <ellipse cx="78" cy="62" rx="21" ry="4.5" fill="#FBF7EE" stroke="#133821" stroke-width="1.6"/>
+                        <circle cx="78" cy="56" r="3.5" fill="#B8860B" stroke="#133821" stroke-width="1.4"/>
+                    </g>
+                </svg>
             </div>
         </div>
 
@@ -1096,16 +663,11 @@
             <div class="wallet-modal-head-text">
                 <span class="wallet-modal-eyebrow">Naadan Box Wallet</span>
                 <h4 class="wallet-modal-title" id="walletTopUpModalTitle">Add Money</h4>
-                <p class="wallet-modal-subtitle">
-                    Top up securely via UPI, card, or net banking.
-                </p>
+                <p class="wallet-modal-subtitle">Top up securely via UPI, card, or net banking.</p>
             </div>
 
             <form id="walletTopUpForm" novalidate>
-                <label class="wallet-modal-label" for="walletTopUpAmount">
-                    Enter Amount
-                </label>
-
+                <label class="wallet-modal-label" for="walletTopUpAmount">Enter Amount</label>
                 <div class="wallet-modal-input-wrap" id="walletTopUpInputWrap">
                     <span class="wallet-modal-currency" aria-hidden="true">₹</span>
                     <input
@@ -1129,33 +691,12 @@
                     <button type="button" class="wallet-preset-chip" data-preset-amount="5000">₹5,000</button>
                 </div>
 
-                <p class="wallet-modal-hint">
-                    Minimum ₹100 · Maximum ₹10,000 (up to 2 decimal places)
-                </p>
-
-                <p
-                    class="wallet-modal-error"
-                    id="walletTopUpError"
-                    role="alert"
-                    aria-live="polite"
-                ></p>
+                <p class="wallet-modal-hint">Minimum ₹100 · Maximum ₹10,000 (up to 2 decimal places)</p>
+                <p class="wallet-modal-error" id="walletTopUpError" role="alert" aria-live="polite"></p>
 
                 <div class="wallet-modal-actions">
-                    <button
-                        type="button"
-                        class="wallet-modal-cancel"
-                        id="walletTopUpCancel"
-                    >
-                        Cancel
-                    </button>
-
-                    <button
-                        type="submit"
-                        class="wallet-modal-submit"
-                        id="walletTopUpSubmit"
-                    >
-                        Continue to Pay
-                    </button>
+                    <button type="button" class="wallet-modal-cancel" id="walletTopUpCancel">Cancel</button>
+                    <button type="submit" class="wallet-modal-submit" id="walletTopUpSubmit">Continue to Pay</button>
                 </div>
             </form>
         </div>
@@ -1173,46 +714,68 @@
         <div class="wallet-header">
             <span class="wallet-eyebrow">Naadan Box Credits</span>
             <h3 class="section-heading mb-1">My Wallet</h3>
-            <p class="section-subtext mb-0">
-                Manage your balance and track credits or order payments.
-            </p>
+            <p class="section-subtext mb-0">Manage your balance and track credits or order payments.</p>
         </div>
 
-        <!-- WALLET BALANCE CARD -->
+        <!-- WALLET BALANCE CARD WITH BRASS HUNDI CHEF -->
         <div class="wallet-balance-card">
-            <i class="bi bi-wallet2 wallet-balance-watermark" aria-hidden="true"></i>
+            <div class="wallet-balance-left">
+                <div class="hundi-chef-wrap hundi-stage <%= initialBalancePaise <= 0 ? 'is-empty' : (initialBalancePaise >= 150000 ? 'has-coins-4' : (initialBalancePaise >= 50000 ? 'has-coins-3' : 'has-coins-2')) %>" id="cardHundiStage" aria-hidden="true">
+                    <svg class="hundi-chef-svg" viewBox="0 0 110 98" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                        <g class="hundi-sparkle" fill="#E5C158">
+                            <path d="M88,18 L90,12 L92,18 L98,20 L92,22 L90,28 L88,22 L82,20 Z"/>
+                        </g>
+                        <circle class="hundi-dust" cx="78" cy="48" r="3" fill="#E0DACF"/>
+                        <path d="M10,98 C10,72 22,64 36,64 C50,64 62,72 62,98 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                        <path d="M27,65 Q36,73 45,65 L46,70 Q36,78 26,70 Z" fill="#1B4D2E"/>
+                        <g class="hundi-chef-head">
+                            <rect x="20" y="30" width="32" height="32" rx="14" fill="#A06B47" stroke="#133821" stroke-width="2"/>
+                            <path d="M22,27 C16,25 16,15 24,14 C26,7 33,6 36,10 C39,6 46,7 48,14 C56,15 56,25 50,27 Z" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                            <rect x="20" y="24" width="32" height="9" rx="3" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                            <rect x="21" y="28.5" width="30" height="2.8" fill="#E5C158"/>
+                            <circle cx="30" cy="45" r="2.2" fill="#1F1814"/>
+                            <circle cx="42" cy="45" r="2.2" fill="#1F1814"/>
+                            <path d="M36,51 C32,49 27,51 24,54 C27,53.5 32,53 36,52 C40,53 45,53.5 48,54 C45,51 40,49 36,51 Z" fill="#1F1814"/>
+                            <path d="M31,56 Q36,60 41,56" fill="none" stroke="#5A2C1B" stroke-width="1.8" stroke-linecap="round"/>
+                        </g>
+                        <ellipse cx="78" cy="86" rx="20" ry="6" fill="#B8860B" stroke="#133821" stroke-width="1.8"/>
+                        <path d="M58,64 C56,74 58,86 78,86 C98,86 100,74 98,64 Z" fill="#E5C158" stroke="#133821" stroke-width="1.8"/>
+                        <ellipse cx="78" cy="64" rx="20" ry="5" fill="#7A5800" stroke="#133821" stroke-width="1.6"/>
+                        <ellipse class="hundi-coin coin-1" cx="72" cy="63" rx="6" ry="2.5" fill="#FFE999" stroke="#B8860B" stroke-width="1.2"/>
+                        <ellipse class="hundi-coin coin-2" cx="84" cy="61" rx="6" ry="2.5" fill="#FFE999" stroke="#B8860B" stroke-width="1.2"/>
+                        <ellipse class="hundi-coin coin-3" cx="78" cy="57" rx="6.5" ry="2.6" fill="#FFF3B8" stroke="#B8860B" stroke-width="1.2"/>
+                        <ellipse class="hundi-coin coin-4" cx="78" cy="52" rx="6.5" ry="2.6" fill="#FFFFFF" stroke="#B8860B" stroke-width="1.2"/>
+                        <g class="hundi-lid">
+                            <ellipse cx="78" cy="62" rx="21" ry="4.5" fill="#FBF7EE" stroke="#133821" stroke-width="1.6"/>
+                            <circle cx="78" cy="56" r="3.5" fill="#B8860B" stroke="#133821" stroke-width="1.4"/>
+                        </g>
+                    </svg>
+                </div>
 
-            <div class="wallet-balance-info">
-                <div class="wallet-balance-label">
-                    <i class="bi bi-shield-check"></i>
-                    Available Balance
-                </div>
-                <div class="wallet-balance" id="walletBalanceValue">
-                    ₹<%= formatWalletAmount(safeWallet.balancePaise) %>
-                </div>
-                <div class="wallet-balance-note">
-                    Ready to use seamlessly during checkout.
+                <div class="wallet-balance-info">
+                    <div class="wallet-balance-label">
+                        <i class="bi bi-shield-check"></i>
+                        Available Balance
+                    </div>
+                    <div class="wallet-balance" id="walletBalanceValue" data-paise="<%= initialBalancePaise %>">
+                        ₹<%= formatWalletAmount(safeWallet.balancePaise) %>
+                    </div>
+                    <div class="wallet-balance-note" id="walletBalanceNote">
+                        <%= initialBalancePaise <= 0
+                            ? "Time to spice up your wallet!"
+                            : "Ready to use seamlessly during checkout." %>
+                    </div>
                 </div>
             </div>
 
-            <button
-                type="button"
-                class="wallet-add-button"
-                id="btnAddWalletMoney"
-            >
+            <button type="button" class="wallet-add-button" id="btnAddWalletMoney">
                 <i class="bi bi-plus-circle-fill"></i>
                 Add Money
             </button>
         </div>
 
-        <!-- WALLET TOOLBAR (Zero-Reload Search + Segmented Filter Tabs) -->
-        <form
-            action="/wallet/transactions"
-            method="GET"
-            class="wallet-toolbar"
-            id="walletFilterForm"
-            novalidate
-        >
+        <!-- WALLET TOOLBAR -->
+        <form action="/wallet/transactions" method="GET" class="wallet-toolbar" id="walletFilterForm" novalidate>
             <input type="hidden" name="type" id="walletTypeInput" value="<%= activeType %>">
 
             <div class="wallet-search">
@@ -1238,47 +801,17 @@
             </div>
 
             <div class="wallet-filter-tabs" role="tablist" aria-label="Filter transactions by type">
-                <button
-                    type="button"
-                    role="tab"
-                    class="wallet-filter-tab <%= !activeType ? 'active' : '' %>"
-                    aria-selected="<%= !activeType ? 'true' : 'false' %>"
-                    data-wallet-type=""
-                >
-                    All
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    class="wallet-filter-tab <%= activeType === 'CREDIT' ? 'active' : '' %>"
-                    aria-selected="<%= activeType === 'CREDIT' ? 'true' : 'false' %>"
-                    data-wallet-type="CREDIT"
-                >
-                    Credit
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    class="wallet-filter-tab <%= activeType === 'DEBIT' ? 'active' : '' %>"
-                    aria-selected="<%= activeType === 'DEBIT' ? 'true' : 'false' %>"
-                    data-wallet-type="DEBIT"
-                >
-                    Debit
-                </button>
+                <button type="button" role="tab" class="wallet-filter-tab <%= !activeType ? 'active' : '' %>" aria-selected="<%= !activeType ? 'true' : 'false' %>" data-wallet-type="">All</button>
+                <button type="button" role="tab" class="wallet-filter-tab <%= activeType === 'CREDIT' ? 'active' : '' %>" aria-selected="<%= activeType === 'CREDIT' ? 'true' : 'false' %>" data-wallet-type="CREDIT">Credit</button>
+                <button type="button" role="tab" class="wallet-filter-tab <%= activeType === 'DEBIT' ? 'active' : '' %>" aria-selected="<%= activeType === 'DEBIT' ? 'true' : 'false' %>" data-wallet-type="DEBIT">Debit</button>
             </div>
 
-            <button
-                type="button"
-                class="wallet-reset-btn <%= hasActiveFilters ? '' : 'd-none' %>"
-                id="walletResetFilters"
-                title="Reset filters"
-            >
-                <i class="bi bi-arrow-clockwise"></i>
-                Reset
+            <button type="button" class="wallet-reset-btn <%= hasActiveFilters ? '' : 'd-none' %>" id="walletResetFilters" title="Reset filters">
+                <i class="bi bi-arrow-clockwise"></i> Reset
             </button>
         </form>
 
-        <!-- TRANSACTION HISTORY & PAGINATION (Updated In-Place) -->
+        <!-- TRANSACTION HISTORY -->
         <div class="wallet-dynamic-area" id="walletDynamicArea">
             <% if (safeTransactions.length > 0) { %>
                 <div class="wallet-transactions-list">
@@ -1290,7 +823,6 @@
                                 <div class="wallet-transaction-icon <%= isCredit ? 'wallet-credit-icon' : 'wallet-debit-icon' %>">
                                     <i class="bi <%= isCredit ? 'bi-arrow-down-left' : 'bi-arrow-up-right' %>"></i>
                                 </div>
-
                                 <div class="wallet-transaction-meta">
                                     <div class="wallet-transaction-title">
                                         <%= transaction.description || (isCredit ? "Wallet Credit" : "Wallet Debit") %>
@@ -1301,14 +833,12 @@
                                     </div>
                                 </div>
                             </div>
-
                             <div class="wallet-transaction-right">
                                 <div class="wallet-amount <%= isCredit ? 'wallet-credit' : 'wallet-debit' %>">
                                     <%= isCredit ? "+" : "−" %>₹<%= formatWalletAmount(transaction.amountPaise) %>
                                 </div>
                                 <span class="wallet-status wallet-status-success">
-                                    <i class="bi bi-check-circle-fill"></i>
-                                    Completed
+                                    <i class="bi bi-check-circle-fill"></i> Completed
                                 </span>
                             </div>
                         </div>
@@ -1316,9 +846,7 @@
                 </div>
             <% } else { %>
                 <div class="wallet-empty">
-                    <div class="wallet-empty-icon">
-                        <i class="bi bi-wallet2"></i>
-                    </div>
+                    <div class="wallet-empty-icon"><i class="bi bi-wallet2"></i></div>
                     <h6>No Transactions Found</h6>
                     <p>
                         <%= hasActiveFilters
@@ -1327,8 +855,7 @@
                     </p>
                     <% if (hasActiveFilters) { %>
                         <button type="button" class="wallet-empty-action" data-wallet-reset>
-                            <i class="bi bi-arrow-clockwise"></i>
-                            Clear Filters
+                            <i class="bi bi-arrow-clockwise"></i> Clear Filters
                         </button>
                     <% } %>
                 </div>
@@ -1336,30 +863,16 @@
 
             <% if (pagination && pagination.totalPages > 1) { %>
                 <div class="wallet-pagination">
-                    <span>
-                        Page <%= pagination.currentPage %> of <%= pagination.totalPages %>
-                    </span>
-
+                    <span>Page <%= pagination.currentPage %> of <%= pagination.totalPages %></span>
                     <div class="wallet-pagination-links">
                         <% if (pagination.hasPreviousPage) { %>
-                            <a
-                                href="<%= buildWalletUrl({ page: String(pagination.currentPage - 1) }) %>"
-                                class="wallet-page-link"
-                                data-wallet-page-link
-                            >
-                                <i class="bi bi-chevron-left"></i>
-                                Prev
+                            <a href="<%= buildWalletUrl({ page: String(pagination.currentPage - 1) }) %>" class="wallet-page-link" data-wallet-page-link>
+                                <i class="bi bi-chevron-left"></i> Prev
                             </a>
                         <% } %>
-
                         <% if (pagination.hasNextPage) { %>
-                            <a
-                                href="<%= buildWalletUrl({ page: String(pagination.currentPage + 1) }) %>"
-                                class="wallet-page-link"
-                                data-wallet-page-link
-                            >
-                                Next
-                                <i class="bi bi-chevron-right"></i>
+                            <a href="<%= buildWalletUrl({ page: String(pagination.currentPage + 1) }) %>" class="wallet-page-link" data-wallet-page-link>
+                                Next <i class="bi bi-chevron-right"></i>
                             </a>
                         <% } %>
                     </div>
@@ -1400,9 +913,62 @@
             const topUpCancelButton = document.getElementById("walletTopUpCancel");
             const presetChips = topUpModal ? topUpModal.querySelectorAll(".wallet-preset-chip") : [];
 
+            const cardHundiStage = document.getElementById("cardHundiStage");
+            const modalHundiStage = document.getElementById("modalHundiStage");
+            const modalHundiBubble = document.getElementById("modalHundiBubble");
+
             let activeController = null;
             let searchTimer = null;
             let isTopUpBusy = false;
+
+            const HUNDI_CLASSES = ["is-empty", "has-coins-1", "has-coins-2", "has-coins-3", "has-coins-4", "is-open", "is-excited", "is-error"];
+
+            const syncModalHundi = (amountNum, isError = false) => {
+                if (!modalHundiStage) return;
+                modalHundiStage.classList.remove(...HUNDI_CLASSES);
+
+                if (isError) {
+                    modalHundiStage.classList.add("is-error");
+                    if (modalHundiBubble) modalHundiBubble.textContent = "Between ₹100 and ₹10,000, chef!";
+                    return;
+                }
+
+                modalHundiStage.classList.add("is-open");
+                if (!amountNum || amountNum <= 0) {
+                    if (modalHundiBubble) modalHundiBubble.textContent = "Drop some coins in the hundi!";
+                } else if (amountNum >= 5000) {
+                    modalHundiStage.classList.add("has-coins-4", "is-excited");
+                    if (modalHundiBubble) modalHundiBubble.textContent = "Whoa, grand Sadhya budget!";
+                } else if (amountNum >= 1000) {
+                    modalHundiStage.classList.add("has-coins-3");
+                    if (modalHundiBubble) modalHundiBubble.textContent = "Nice! Filling up fast!";
+                } else if (amountNum >= 500) {
+                    modalHundiStage.classList.add("has-coins-2");
+                    if (modalHundiBubble) modalHundiBubble.textContent = "Ooh, shiny curry credits!";
+                } else {
+                    modalHundiStage.classList.add("has-coins-1");
+                    if (modalHundiBubble) modalHundiBubble.textContent = "A great start for the pot!";
+                }
+            };
+
+            const syncCardHundi = (paise, celebrate = false) => {
+                if (!cardHundiStage) return;
+                cardHundiStage.classList.remove(...HUNDI_CLASSES);
+                const val = Number(paise) || 0;
+                if (val <= 0) {
+                    cardHundiStage.classList.add("is-empty");
+                } else if (val >= 150000) {
+                    cardHundiStage.classList.add("has-coins-4");
+                } else if (val >= 50000) {
+                    cardHundiStage.classList.add("has-coins-3");
+                } else {
+                    cardHundiStage.classList.add("has-coins-2");
+                }
+                if (celebrate) {
+                    cardHundiStage.classList.add("is-excited");
+                    setTimeout(() => cardHundiStage.classList.remove("is-excited"), 2200);
+                }
+            };
 
             const showWalletNotice = (message, isError = false, title = "") => {
                 if (!noticeStack) return;
@@ -1415,9 +981,7 @@
 
                 const iconWrap = document.createElement("div");
                 iconWrap.className = "wallet-notice-icon";
-                iconWrap.innerHTML = isError
-                    ? '<i class="bi bi-exclamation-circle-fill"></i>'
-                    : '<i class="bi bi-check2-circle"></i>';
+                iconWrap.innerHTML = isError ? '<i class="bi bi-exclamation-circle-fill"></i>' : '<i class="bi bi-check2-circle"></i>';
 
                 const body = document.createElement("div");
                 body.className = "wallet-notice-body";
@@ -1458,9 +1022,9 @@
                 const raw = topUpAmountInput?.value.trim() || "";
                 const num = Number(raw);
                 presetChips.forEach((chip) => {
-                    const chipVal = Number(chip.dataset.presetAmount);
-                    chip.classList.toggle("active", Boolean(raw) && num === chipVal);
+                    chip.classList.toggle("active", Boolean(raw) && num === Number(chip.dataset.presetAmount));
                 });
+                syncModalHundi(raw ? num : 0, false);
             };
 
             const clearTopUpError = () => {
@@ -1477,6 +1041,7 @@
                     topUpError.classList.add("show");
                 }
                 topUpInputWrap?.classList.add("input-error");
+                syncModalHundi(0, true);
             };
 
             const openTopUpModal = () => {
@@ -1515,37 +1080,19 @@
                 const response = await fetch(url, {
                     method: "POST",
                     credentials: "same-origin",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Accept": "application/json"
-                    },
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
                     body: JSON.stringify(body)
                 });
-
-                if (response.redirected) {
-                    window.location.href = response.url;
-                    return null;
-                }
-
-                if (response.status === 401) {
-                    throw new Error("Please log in to add money to your wallet.");
-                }
+                if (response.redirected) { window.location.href = response.url; return null; }
+                if (response.status === 401) throw new Error("Please log in to add money to your wallet.");
 
                 let data;
-                try {
-                    data = await response.json();
-                } catch {
-                    throw new Error("Unexpected response from the server. Please try again.");
-                }
+                try { data = await response.json(); }
+                catch { throw new Error("Unexpected response from the server. Please try again."); }
 
                 if (!response.ok || data.success === false) {
-                    throw new Error(
-                        data.message ||
-                        data.error ||
-                        "Unable to process your wallet request. Please try again."
-                    );
+                    throw new Error(data.message || data.error || "Unable to process your wallet request. Please try again.");
                 }
-
                 return data;
             };
 
@@ -1554,7 +1101,6 @@
                 const hasType = Boolean(typeInput?.value);
                 searchClearBtn?.classList.toggle("visible", hasSearch);
                 resetBtn?.classList.toggle("d-none", !(hasSearch || hasType));
-
                 filterTabs.forEach((tab) => {
                     const isActive = (tab.dataset.walletType || "") === (typeInput?.value || "");
                     tab.classList.toggle("active", isActive);
@@ -1566,11 +1112,9 @@
                 const params = new URLSearchParams();
                 const search = searchInput?.value.trim() || "";
                 const type = typeInput?.value || "";
-
                 if (search) params.set("search", search);
                 if (type) params.set("type", type);
                 if (page > 1) params.set("page", String(page));
-
                 const qs = params.toString();
                 return qs ? `/wallet/transactions?${qs}` : "/wallet/transactions";
             };
@@ -1578,7 +1122,6 @@
             const fetchTransactions = async (targetUrl, { shouldScrollTop = false, highlightBalance = false } = {}) => {
                 if (activeController) activeController.abort();
                 activeController = new AbortController();
-
                 dynamicArea?.classList.add("loading");
 
                 try {
@@ -1588,32 +1131,22 @@
                         headers: { "X-Requested-With": "XMLHttpRequest" },
                         signal: activeController.signal
                     });
-
-                    if (response.redirected) {
-                        window.location.href = response.url;
-                        return false;
-                    }
-
-                    if (response.status === 401) {
-                        throw new Error("Please log in to view your wallet transactions.");
-                    }
-
-                    if (!response.ok) {
-                        throw new Error("Unable to load wallet transactions.");
-                    }
+                    if (response.redirected) { window.location.href = response.url; return false; }
+                    if (response.status === 401) throw new Error("Please log in to view your wallet transactions.");
+                    if (!response.ok) throw new Error("Unable to load wallet transactions.");
 
                     const html = await response.text();
                     const doc = new DOMParser().parseFromString(html, "text/html");
                     const freshDynamicArea = doc.getElementById("walletDynamicArea");
                     const freshBalance = doc.getElementById("walletBalanceValue");
 
-                    if (!freshDynamicArea) {
-                        throw new Error("Unexpected response while updating wallet.");
-                    }
-
+                    if (!freshDynamicArea) throw new Error("Unexpected response while updating wallet.");
                     if (dynamicArea) dynamicArea.innerHTML = freshDynamicArea.innerHTML;
                     if (balanceValue && freshBalance) {
                         balanceValue.textContent = freshBalance.textContent;
+                        const newPaise = Number(freshBalance.dataset.paise || 0);
+                        balanceValue.dataset.paise = String(newPaise);
+                        syncCardHundi(newPaise, highlightBalance);
                         if (highlightBalance) {
                             balanceValue.classList.remove("balance-updated");
                             void balanceValue.offsetWidth;
@@ -1622,11 +1155,7 @@
                     }
 
                     window.history.replaceState({}, "", targetUrl);
-
-                    if (shouldScrollTop) {
-                        walletSection.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }
-
+                    if (shouldScrollTop) walletSection.scrollIntoView({ behavior: "smooth", block: "start" });
                     return true;
                 } catch (error) {
                     if (error.name === "AbortError") return false;
@@ -1642,31 +1171,17 @@
                     throw new Error("Payment service is temporarily unavailable. Please try again shortly.");
                 }
 
-                // Step 1: Create internal pending top-up request.
                 const topUpData = await sendWalletRequest("/wallet/topup", { amount });
                 if (!topUpData) return;
+                if (!topUpData.topUpId) throw new Error("Unable to create the wallet top-up request.");
 
-                if (!topUpData.topUpId) {
-                    throw new Error("Unable to create the wallet top-up request.");
-                }
-
-                // Step 2: Create or reuse the Razorpay gateway order.
-                const orderData = await sendWalletRequest(
-                    `/wallet/topup/${encodeURIComponent(topUpData.topUpId)}/order`,
-                    {}
-                );
+                const orderData = await sendWalletRequest(`/wallet/topup/${encodeURIComponent(topUpData.topUpId)}/order`, {});
                 if (!orderData) return;
 
-                if (
-                    !orderData.razorpayOrderId ||
-                    !orderData.keyId ||
-                    !Number.isSafeInteger(Number(orderData.amount)) ||
-                    Number(orderData.amount) <= 0
-                ) {
+                if (!orderData.razorpayOrderId || !orderData.keyId || !Number.isSafeInteger(Number(orderData.amount)) || Number(orderData.amount) <= 0) {
                     throw new Error("Invalid payment order information received from the server.");
                 }
 
-                // Step 3: Open Razorpay Checkout.
                 const checkout = new window.Razorpay({
                     key: orderData.keyId,
                     amount: Number(orderData.amount),
@@ -1676,12 +1191,8 @@
                     order_id: orderData.razorpayOrderId,
                     handler: async (paymentResponse) => {
                         try {
-                            const verificationData = await sendWalletRequest(
-                                `/wallet/topup/${encodeURIComponent(topUpData.topUpId)}/verify`,
-                                paymentResponse
-                            );
+                            const verificationData = await sendWalletRequest(`/wallet/topup/${encodeURIComponent(topUpData.topUpId)}/verify`, paymentResponse);
                             if (!verificationData) return;
-
                             if (verificationData.paymentStatus !== "COMPLETED") {
                                 throw new Error("Payment is awaiting confirmation. Please check your wallet shortly.");
                             }
@@ -1690,70 +1201,47 @@
                             syncPresetChips();
                             clearTopUpError();
 
-                            // Refresh balance & transaction list in-place (zero browser reload).
                             clearTimeout(searchTimer);
                             if (searchInput) searchInput.value = "";
                             if (typeInput) typeInput.value = "";
                             syncToolbarState();
 
-                            const refreshed = await fetchTransactions("/wallet/transactions", {
-                                highlightBalance: true
-                            });
-
+                            const refreshed = await fetchTransactions("/wallet/transactions", { highlightBalance: true });
                             showWalletNotice(
-                                refreshed
-                                    ? "Money added to your wallet successfully."
-                                    : "Money added. Your wallet history will update shortly.",
+                                refreshed ? "Money added to your wallet successfully." : "Money added. Your wallet history will update shortly.",
                                 false,
                                 "Top-Up Successful"
                             );
                         } catch (error) {
-                            showWalletNotice(
-                                error.message || "Payment verification could not be completed. Your payment may still be processing.",
-                                true,
-                                "Payment Confirmation"
-                            );
+                            showWalletNotice(error.message || "Payment verification could not be completed.", true, "Payment Confirmation");
                         }
                     },
                     modal: {
                         ondismiss: () => {
                             setTopUpLoading(false);
-                            showWalletNotice(
-                                "Payment window closed. Confirmation may still arrive if payment was successful.",
-                                false,
-                                "Payment Window Closed"
-                            );
+                            showWalletNotice("Payment window closed. Confirmation may still arrive if payment was successful.", false, "Payment Window Closed");
                         }
                     },
-                    theme: {
-                        color: "#1B4D2E"
-                    }
+                    theme: { color: "#1B4D2E" }
                 });
 
                 checkout.on("payment.failed", (failure) => {
-                    const message = failure?.error?.description ||
-                        "Payment could not be completed. Please try again.";
-                    showWalletNotice(message, true, "Payment Failed");
+                    showWalletNotice(failure?.error?.description || "Payment could not be completed. Please try again.", true, "Payment Failed");
                 });
 
                 checkout.open();
                 closeTopUpModal(true);
             };
 
-            // Add Money Modal events
+            // Pop lid on Add Money button hover
+            addMoneyButton?.addEventListener("mouseenter", () => cardHundiStage?.classList.add("is-open"));
+            addMoneyButton?.addEventListener("mouseleave", () => cardHundiStage?.classList.remove("is-open"));
+
             addMoneyButton?.addEventListener("click", openTopUpModal);
             topUpCloseButton?.addEventListener("click", () => closeTopUpModal());
             topUpCancelButton?.addEventListener("click", () => closeTopUpModal());
-
-            topUpModal?.addEventListener("click", (event) => {
-                if (event.target === topUpModal) closeTopUpModal();
-            });
-
-            document.addEventListener("keydown", (event) => {
-                if (event.key === "Escape" && topUpModal?.classList.contains("show")) {
-                    closeTopUpModal();
-                }
-            });
+            topUpModal?.addEventListener("click", (event) => { if (event.target === topUpModal) closeTopUpModal(); });
+            document.addEventListener("keydown", (event) => { if (event.key === "Escape" && topUpModal?.classList.contains("show")) closeTopUpModal(); });
 
             presetChips.forEach((chip) => {
                 chip.addEventListener("click", () => {
@@ -1772,17 +1260,10 @@
 
             topUpForm?.addEventListener("submit", async (event) => {
                 event.preventDefault();
-
                 const rawAmount = topUpAmountInput?.value.trim() || "";
                 const amount = Number(rawAmount);
 
-                if (
-                    !rawAmount ||
-                    !Number.isFinite(amount) ||
-                    amount < 100 ||
-                    amount > 10000 ||
-                    !/^\d+(\.\d{1,2})?$/.test(rawAmount)
-                ) {
+                if (!rawAmount || !Number.isFinite(amount) || amount < 100 || amount > 10000 || !/^\d+(\.\d{1,2})?$/.test(rawAmount)) {
                     showTopUpError("Enter a valid amount between ₹100 and ₹10,000, with up to two decimal places.");
                     topUpAmountInput?.focus();
                     return;
@@ -1790,7 +1271,6 @@
 
                 clearTopUpError();
                 setTopUpLoading(true);
-
                 try {
                     await startWalletTopUp(rawAmount);
                 } catch (error) {
@@ -1800,7 +1280,6 @@
                 }
             });
 
-            // Search, Filter & Pagination events
             const resetAllFilters = () => {
                 clearTimeout(searchTimer);
                 if (searchInput) searchInput.value = "";
@@ -1809,31 +1288,9 @@
                 fetchTransactions(buildRequestUrl(1));
             };
 
-            filterForm?.addEventListener("submit", (e) => {
-                e.preventDefault();
-                clearTimeout(searchTimer);
-                syncToolbarState();
-                fetchTransactions(buildRequestUrl(1));
-            });
-
-            searchInput?.addEventListener("input", () => {
-                syncToolbarState();
-                clearTimeout(searchTimer);
-                searchTimer = setTimeout(() => {
-                    fetchTransactions(buildRequestUrl(1));
-                }, 350);
-            });
-
-            searchClearBtn?.addEventListener("click", () => {
-                clearTimeout(searchTimer);
-                if (searchInput) {
-                    searchInput.value = "";
-                    searchInput.focus();
-                }
-                syncToolbarState();
-                fetchTransactions(buildRequestUrl(1));
-            });
-
+            filterForm?.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(searchTimer); syncToolbarState(); fetchTransactions(buildRequestUrl(1)); });
+            searchInput?.addEventListener("input", () => { syncToolbarState(); clearTimeout(searchTimer); searchTimer = setTimeout(() => fetchTransactions(buildRequestUrl(1)), 350); });
+            searchClearBtn?.addEventListener("click", () => { clearTimeout(searchTimer); if (searchInput) { searchInput.value = ""; searchInput.focus(); } syncToolbarState(); fetchTransactions(buildRequestUrl(1)); });
             filterTabs.forEach((tab) => {
                 tab.addEventListener("click", () => {
                     const nextType = tab.dataset.walletType || "";
@@ -1843,21 +1300,12 @@
                     fetchTransactions(buildRequestUrl(1));
                 });
             });
-
             resetBtn?.addEventListener("click", resetAllFilters);
 
             walletSection.addEventListener("click", (e) => {
-                if (e.target.closest("[data-wallet-reset]")) {
-                    resetAllFilters();
-                    return;
-                }
-
+                if (e.target.closest("[data-wallet-reset]")) { resetAllFilters(); return; }
                 const pageLink = e.target.closest("[data-wallet-page-link]");
-                if (pageLink) {
-                    e.preventDefault();
-                    const href = pageLink.getAttribute("href");
-                    if (href) fetchTransactions(href, { shouldScrollTop: true });
-                }
+                if (pageLink) { e.preventDefault(); const href = pageLink.getAttribute("href"); if (href) fetchTransactions(href, { shouldScrollTop: true }); }
             });
 
             syncToolbarState();

@@ -356,13 +356,11 @@ const verifyOtp = async (req, res) => {
             if (error) {
                 console.error("Signup session regeneration error:", error);
 
-                return res.status(500).render("user/verifyOtp", {
-                    email,
-                    resendRemaining: 0,
-                    otpError: "Something went wrong. Please try again."
+             return res.status(500).render("user/login", {
+                    error: "Your account has been verified, but automatic login failed. Please log in to continue."
                 });
             }
-
+            
             // Store user details in session
             req.session.userId = user._id.toString();
 

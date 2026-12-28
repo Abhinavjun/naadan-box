@@ -29,7 +29,12 @@ const {
     cancelAdminOrder ,
     loadOffers ,
     loadAddOffer,
-    loadEditOffer
+    loadEditOffer,
+    loadCoupons,
+    loadAddCoupon, 
+    loadEditCoupon,
+    loadSalesReport,
+    exportSalesReportExcel
 } = require("../controllers/adminController");
 
 
@@ -193,6 +198,38 @@ router.get(
     isAdminAuthenticated,
     loadProductDetails
 );
+
+router.get("/coupons", isAdminAuthenticated , loadCoupons);
+
+router.get(
+    "/coupons/add",
+    isAdminAuthenticated,
+    loadAddCoupon
+);
+
+
+router.get(
+    "/coupons/:couponId/edit",
+    isAdminAuthenticated,
+    loadEditCoupon
+);
+
+
+
+// SALES REPORTS
+router.get(
+    "/sales-reports",
+    isAdminAuthenticated,
+    loadSalesReport
+);
+
+
+router.get(
+    "/sales-reports/export/excel",
+    isAdminAuthenticated,
+    exportSalesReportExcel
+);
+
 
 
 

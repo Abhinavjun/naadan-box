@@ -221,6 +221,31 @@ router.post(
 );
 
 
+router.post(
+    "/orders/retry-razorpay-payment",
+    isAuthenticated,
+    checkoutController.retryRazorpayPayment
+);
+
+
+
+
+router.post(
+    "/checkout/apply-coupon",
+    isAuthenticated,
+    checkoutController.applyCoupon
+);
+
+
+router.post(
+    "/checkout/remove-coupon",
+    isAuthenticated,
+    checkoutController.removeCoupon
+);
+
+
+
+
 // ============================================
 // ORDER MANAGEMENT - PROTECTED
 // ============================================
@@ -239,11 +264,27 @@ router.get(
     orderController.loadOrderSuccess
 );
 
+
+router.get(
+    "/orders/:orderId/failure",
+    isAuthenticated,
+    noCache,
+    orderController.loadOrderFailure
+);
+
+
 router.get(
     "/orders/:orderId",
     isAuthenticated,
     noCache,
     orderController.loadOrderDetails
+);
+
+
+router.post(
+    "/orders/razorpay/verify",
+    isAuthenticated,
+    orderController.verifyRazorpayPayment
 );
 
 // ============================================

@@ -27,7 +27,8 @@ const walletTransactionSchema = new mongoose.Schema(
         "TOPUP",
         "ORDER_PAYMENT",
         "CANCELLATION_REFUND",
-        "RETURN_REFUND"
+        "RETURN_REFUND",
+        "REFERRAL_REWARD"
       ],
       required: true
     },

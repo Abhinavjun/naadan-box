@@ -18,6 +18,8 @@ const wishlistRoutes = require("./routes/wishlistRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const returnRoutes = require("./routes/returnRoutes");
 const walletRoutes = require("./routes/walletRoutes");
+const couponRoutes = require("./routes/couponRoutes");
+
 
 const razorpayWebhookRoutes = require("./routes/razorpayWebhookRoutes");
 
@@ -142,6 +144,7 @@ app.use(
     offerRoutes
 );
 
+app.use("/api/admin/coupons",adminSession, couponRoutes);
 
 
 // ADMIN PRODUCT VARIANT API ROUTES

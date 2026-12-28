@@ -2,10 +2,8 @@
 const bcrypt = require("bcrypt");
 const User = require("../models/userModel");
 
-const {
-    generateReferralCode,
-    findReferringUser
-} = require("./referralService");
+const {  generateReferralCode,findReferringUser} = require("./referralService");
+const ValidationError = require("../utils/validationError");
 
 
 // LOGIN USER
@@ -141,32 +139,43 @@ const signupUserService = async ({
         };
     }
 
-    // REFERRAL CODE
-    let referredBy = null;
+  // REFERRAL CODE
+let referredBy = null;
+
+if (referralCode !== undefined && referralCode !== null ) {
+
+    if (typeof referralCode !== "string") {
+        throw new Error("INVALID_REFERRAL_CODE");
+    }
+
+    referralCode = referralCode.trim();
 
     if (referralCode) {
-
-        if (typeof referralCode !== "string") {
-            throw new Error("INVALID_REFERRAL_CODE");
-        }
-
-        referralCode = referralCode.trim();
-
-        const referringUser =
-            await findReferringUser(referralCode);
-
-        if (!referringUser) {
-            throw new Error("INVALID_REFERRAL_CODE");
-        }
+        
+         try {
+        const referringUser = await findReferringUser(referralCode);
 
         referredBy = referringUser._id;
+
+    } catch (error) {
+
+        if (error instanceof ValidationError) {
+            throw new Error("INVALID_REFERRAL_CODE");
+        }
+
+        throw error;
     }
+}
+       
+    }
+
+   
 
     // HASH PASSWORD
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // GENERATE REFERRAL CODE
-    const newReferralCode = generateReferralCode();
+    const newReferralCode = await generateReferralCode();
 
     // CREATE USER
     const newUser = new User({
@@ -178,13 +187,24 @@ const signupUserService = async ({
         isVerified: false
     });
 
+// CREATE USER
+let userCreated = false;
+
+for (let attempt = 0; attempt < 3; attempt++) {
+
     try {
         await newUser.save();
+        userCreated = true;
+        break;
 
     } catch (error) {
 
-        // HANDLE DUPLICATE EMAIL RACE CONDITION
-        if (error.code === 11000) {
+        if (error.code !== 11000) {
+            throw error;
+        }
+
+        // HANDLE DUPLICATE EMAIL
+        if (error.keyPattern?.email || error.keyValue?.email) {
 
             const existingUser = await User.findOne({ email });
 
@@ -201,10 +221,31 @@ const signupUserService = async ({
                     user: existingUser
                 };
             }
+
+            throw error;
+        }
+
+        // HANDLE DUPLICATE REFERRAL CODE
+        if (
+            error.keyPattern?.referralCode ||
+            error.keyValue?.referralCode
+        ) {
+
+            if (attempt === 2) {
+                throw new Error("REFERRAL_CODE_GENERATION_FAILED");
+            }
+
+            newUser.referralCode = await generateReferralCode();
+            continue;
         }
 
         throw error;
     }
+}
+
+if (!userCreated) {
+    throw new Error("USER_CREATION_FAILED");
+}
 
     return {
         status: "NEW_USER",
@@ -520,6 +561,10 @@ const resetPasswordAfterOtpService = async (
 };
 
 
+
+
+
+
 module.exports = {
     loginUserService,
     signupUserService,
@@ -534,3 +579,11 @@ module.exports = {
     isPasswordResetVerificationValid,
     checkAccountStatusService
 };
+
+
+
+  
+    
+    
+
+

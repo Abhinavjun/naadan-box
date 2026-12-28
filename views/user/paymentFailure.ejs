@@ -1,0 +1,730 @@
+<%
+    const safeOrder = typeof order !== "undefined" && order ? order : {};
+    const safeItems = Array.isArray(orderItems) ? orderItems : [];
+    const totalQty = safeItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    const isFreeShipping = Number(safeOrder.shippingCharge || 0) === 0;
+
+    const formatPrice = (amount) => Number(amount || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    const formatDate = (date) => {
+        if (!date) return "Not available";
+        const parsedDate = new Date(date);
+        if (Number.isNaN(parsedDate.getTime())) return "Not available";
+        return parsedDate.toLocaleDateString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "numeric",
+            month: "short",
+            year: "numeric"
+        });
+    };
+%>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof pageTitle !== "undefined" && pageTitle ? pageTitle : "Payment Unsuccessful | Naadan Box" %></title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
+        :root {
+            --brand-primary-green: #1B4D2E;
+            --brand-hover-green: #133821;
+            --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
+            --background-cream: #FBF7EE;
+            --card-background: #F8F3E6;
+            --primary-text-dark: #222222;
+            --muted-text: #6C757D;
+            --border-divider-neutral: #E0DACF;
+            --danger-validation-red: #DC3545;
+            --warm-white: #FFFEFA;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--brand-primary-green);
+            color: var(--primary-text-dark);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* --- SHARED HEADER CSS --- */
+        header {
+            background-color: var(--background-cream);
+            border-bottom: 1px solid var(--border-divider-neutral);
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+        .navbar-brand { font-weight: 800; color: var(--brand-primary-green) !important; letter-spacing: 0.5px; }
+        .nav-link { color: var(--primary-text-dark) !important; font-weight: 500; font-size: 0.95rem; transition: color 0.2s ease; }
+        .nav-link:hover, .nav-link.active { color: var(--brand-primary-green) !important; font-weight: 700; }
+        .nav-icon-link { color: var(--primary-text-dark); font-size: 1.1rem; text-decoration: none; position: relative; transition: color 0.2s ease; }
+        .nav-icon-link:hover { color: var(--brand-primary-green); }
+        .cart-badge {
+            position: absolute; top: -6px; right: -8px; background-color: var(--brand-gold); color: #ffffff;
+            font-size: 0.65rem; font-weight: 700; border-radius: 50%; width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* --- FOREST GREEN STAGE --- */
+        .page-wrapper {
+            position: relative;
+            min-height: calc(100vh - 68px);
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+        }
+
+        .floating-food-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .float-food-item {
+            position: absolute;
+            font-size: 28px;
+            opacity: 0.14;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.28));
+            user-select: none;
+            animation: driftFood 14s ease-in-out infinite;
+        }
+        .food-1 { top: 10%; left: 4%; font-size: 32px; animation-duration: 13s; }
+        .food-2 { top: 22%; right: 4%; font-size: 34px; animation-duration: 16s; animation-delay: -3s; }
+        .food-3 { bottom: 16%; left: 5%; font-size: 28px; animation-duration: 15s; animation-delay: -6s; }
+        .food-4 { bottom: 12%; right: 5%; font-size: 30px; animation-duration: 14s; animation-delay: -2s; }
+
+        @keyframes driftFood {
+            0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            33% { transform: translate(10px, -18px) rotate(10deg) scale(1.07); }
+            66% { transform: translate(-8px, -8px) rotate(-8deg) scale(0.95); }
+        }
+
+        /* --- D2C PERFORATED DISPATCH TICKET --- */
+        .dispatch-ticket {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1020px;
+            display: grid;
+            grid-template-columns: 1.42fr 1fr;
+            border-radius: 22px;
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            box-shadow: 0 30px 75px rgba(0, 0, 0, 0.38);
+            opacity: 0;
+            transform: translateY(24px) scale(0.98);
+            animation: ticketGlideIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes ticketGlideIn {
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .ticket-notch-top,
+        .ticket-notch-bottom {
+            position: absolute;
+            left: 58.6%;
+            transform: translateX(-50%);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--brand-primary-green);
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            z-index: 6;
+            pointer-events: none;
+        }
+        .ticket-notch-top { top: -15px; }
+        .ticket-notch-bottom { bottom: -15px; }
+
+        /* --- LEFT SECTION --- */
+        .ticket-main {
+            background: var(--warm-white);
+            border-radius: 20px 0 0 20px;
+            padding: 28px 32px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .ticket-main::after {
+            content: "";
+            position: absolute;
+            top: 22px;
+            bottom: 22px;
+            right: 0;
+            border-right: 2px dashed #D6CCB8;
+            z-index: 4;
+        }
+
+        .ticket-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding-bottom: 18px;
+            margin-bottom: 18px;
+            border-bottom: 1px dashed var(--border-divider-neutral);
+        }
+        .hero-left { display: flex; align-items: center; gap: 15px; }
+
+        .failure-medallion {
+            width: 62px;
+            height: 62px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: rgba(220, 53, 69, 0.1);
+            border: 2px solid rgba(220, 53, 69, 0.45);
+            color: var(--danger-validation-red);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+        }
+
+        .ticket-eyebrow {
+            display: block;
+            color: var(--brand-gold);
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .ticket-title {
+            color: var(--brand-primary-green);
+            font-size: 24px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.6px;
+            margin: 0 0 3px;
+            line-height: 1.08;
+        }
+        .ticket-sub {
+            color: var(--muted-text);
+            font-size: 12.5px;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .order-stamp-seal {
+            flex-shrink: 0;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 2.5px solid var(--danger-validation-red);
+            outline: 1.5px dashed var(--brand-gold);
+            outline-offset: 3px;
+            background: rgba(220, 53, 69, 0.06);
+            color: var(--danger-validation-red);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6px;
+            transform: rotate(-7deg);
+        }
+        .order-stamp-seal i { font-size: 14px; color: var(--brand-gold); margin-bottom: 2px; }
+        .stamp-main { font-size: 9px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; line-height: 1.15; }
+
+        .reference-strip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            background: var(--card-background);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 12px;
+            margin-bottom: 14px;
+        }
+        .ref-label { display: block; color: var(--muted-text); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; }
+        .ref-id { color: var(--brand-primary-green); font-size: 15px; font-weight: 900; letter-spacing: 0.4px; }
+        .btn-copy-id {
+            background: var(--warm-white);
+            color: var(--brand-primary-green);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-copy-id:hover { border-color: var(--brand-primary-green); background: var(--brand-primary-green); color: #fff; }
+
+        .meta-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .meta-cell {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--background-cream);
+            border: 1px solid var(--border-divider-neutral);
+        }
+        .meta-cell small { display: block; color: var(--muted-text); font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; margin-bottom: 2px; }
+        .meta-cell strong { color: var(--primary-text-dark); font-size: 12px; font-weight: 800; }
+
+        .status-banner-inline {
+            display: none;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+        .status-banner-inline.show { display: flex; }
+        .status-banner-inline.is-error {
+            background: #FDF5F5;
+            border: 1px solid rgba(220, 53, 69, 0.35);
+            color: #8F1D2C;
+        }
+        .status-banner-inline.is-info {
+            background: var(--card-background);
+            border: 1px solid rgba(184, 134, 11, 0.4);
+            color: var(--brand-primary-green);
+        }
+
+        /* --- RIGHT STUB --- */
+        .ticket-stub {
+            position: relative;
+            background: var(--brand-hover-green);
+            color: #FBF7EE;
+            border-radius: 0 20px 20px 0;
+            padding: 28px 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .stub-eyebrow { display: block; color: var(--brand-gold-soft); font-size: 9.5px; font-weight: 900; letter-spacing: 2.2px; text-transform: uppercase; margin-bottom: 3px; }
+        .stub-heading { color: #ffffff; font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.4px; margin: 0 0 18px; }
+
+        .stub-ledger { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px dashed rgba(251, 247, 238, 0.18); }
+        .stub-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 12.5px; color: rgba(251, 247, 238, 0.8); }
+        .stub-line:last-child { margin-bottom: 0; }
+        .stub-line strong { color: #ffffff; font-weight: 700; }
+        .stub-line strong.gold-val { color: var(--brand-gold-soft); }
+
+        .stub-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
+        .stub-total span { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(251, 247, 238, 0.82); }
+        .stub-total strong { font-size: 27px; font-weight: 900; color: var(--brand-gold-soft); letter-spacing: -0.6px; }
+
+        .btn-stub-primary {
+            width: 100%;
+            min-height: 46px;
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            background: var(--brand-gold-soft);
+            color: var(--brand-hover-green);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 11.5px;
+            font-weight: 900;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+            transition: all 0.22s ease;
+            margin-bottom: 9px;
+            cursor: pointer;
+        }
+        .btn-stub-primary:hover:not(:disabled) { background: #f0cf6b; transform: translateY(-2px); }
+        .btn-stub-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .btn-stub-outline {
+            width: 100%;
+            min-height: 42px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            background: transparent;
+            color: var(--background-cream);
+            border: 1.5px solid rgba(251, 247, 238, 0.3);
+            text-decoration: none;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+        .btn-stub-outline:hover { border-color: var(--brand-gold-soft); color: var(--brand-gold-soft); }
+
+        /* --- TOP-CENTER EMERALD-GLASS TOAST --- */
+        .naadan-notice-stack {
+            position: fixed;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1090;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: min(92vw, 410px);
+            pointer-events: none;
+        }
+        .naadan-notice {
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto;
+            width: 100%;
+            background: rgba(19, 56, 33, 0.96);
+            backdrop-filter: blur(14px);
+            color: #ffffff;
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            border-radius: 14px;
+            padding: 13px 16px 15px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(-16px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice.notice-error { background: rgba(112, 22, 34, 0.96); border-color: rgba(255, 135, 135, 0.6); }
+        .naadan-notice-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: rgba(229, 193, 88, 0.16); color: var(--brand-gold-soft);
+            display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+        }
+        .naadan-notice.notice-error .naadan-notice-icon { background: rgba(255, 135, 135, 0.16); color: #ff8787; }
+        .naadan-notice-text { font-size: 13px; font-weight: 600; color: #ffffff; }
+        .naadan-notice-progress {
+            position: absolute; bottom: 0; left: 0; height: 3px; width: 100%;
+            background: var(--brand-gold-soft); transform-origin: left;
+            animation: noticeShrink 2800ms linear forwards;
+        }
+        .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
+        @keyframes noticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+        @media (max-width: 991.98px) {
+            .page-wrapper { padding: 24px 16px 48px; }
+            .dispatch-ticket { grid-template-columns: 1fr; }
+            .ticket-notch-top, .ticket-notch-bottom, .ticket-main::after { display: none; }
+            .ticket-main { border-radius: 20px 20px 0 0; padding: 24px 22px; }
+            .ticket-stub { border-radius: 0 0 20px 20px; padding: 24px 22px; }
+        }
+        @media (max-width: 576px) {
+            .ticket-hero { flex-direction: column; align-items: flex-start; }
+            .meta-row { grid-template-columns: 1fr; }
+            .float-food-item { display: none; }
+            .naadan-notice-stack { top: 72px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%- include("partials/userHeader") %>
+
+    <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <div class="page-wrapper">
+        <div class="floating-food-bg" aria-hidden="true">
+            <span class="float-food-item food-1">🍛</span>
+            <span class="float-food-item food-2">🌶️</span>
+            <span class="float-food-item food-3">🌿</span>
+            <span class="float-food-item food-4">🥥</span>
+        </div>
+
+        <main class="dispatch-ticket">
+            <div class="ticket-notch-top"></div>
+            <div class="ticket-notch-bottom"></div>
+
+            <!-- LEFT SECTION -->
+            <section class="ticket-main">
+                <div>
+                    <div class="ticket-hero">
+                        <div class="hero-left">
+                            <div class="failure-medallion">
+                                <i class="bi bi-exclamation-triangle-fill"></i>
+                            </div>
+                            <div>
+                                <span class="ticket-eyebrow">Payment Status</span>
+                                <h1 class="ticket-title">Payment Unsuccessful</h1>
+                                <p class="ticket-sub">
+                                    Your order is saved safely. You can retry the payment anytime from this ticket.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="order-stamp-seal">
+                            <i class="bi bi-clock-history"></i>
+                            <span class="stamp-main">Payment<br>Pending</span>
+                        </div>
+                    </div>
+
+                    <div class="reference-strip">
+                        <div>
+                            <span class="ref-label">Order Reference</span>
+                            <strong class="ref-id" id="orderIdText"><%= safeOrder.orderId || "" %></strong>
+                        </div>
+                        <button type="button" class="btn-copy-id" id="btnCopyOrderId">
+                            <i class="bi bi-clipboard me-1"></i> Copy ID
+                        </button>
+                    </div>
+
+                    <div class="meta-row">
+                        <div class="meta-cell">
+                            <small>Order Date</small>
+                            <strong><%= formatDate(safeOrder.createdAt) %></strong>
+                        </div>
+                        <div class="meta-cell">
+                            <small>Payment Status</small>
+                            <strong><%= safeOrder.paymentStatus || "Pending" %></strong>
+                        </div>
+                        <div class="meta-cell">
+                            <small>Items</small>
+                            <strong><%= totalQty %> <%= totalQty === 1 ? "Item" : "Items" %></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="status-banner-inline" id="paymentNotice" role="status" aria-live="polite">
+                    <i class="bi bi-info-circle-fill" id="paymentNoticeIcon"></i>
+                    <span id="paymentNoticeText"></span>
+                </div>
+            </section>
+
+            <!-- RIGHT STUB -->
+            <aside class="ticket-stub">
+                <div>
+                    <span class="stub-eyebrow">Naadan Box</span>
+                    <h2 class="stub-heading">Payment Receipt</h2>
+
+                    <div class="stub-ledger">
+                        <div class="stub-line">
+                            <span>Subtotal</span>
+                            <strong>₹<%= formatPrice(safeOrder.subtotal ?? safeOrder.finalAmount) %></strong>
+                        </div>
+                        <div class="stub-line">
+                            <span>Shipping Charge</span>
+                            <strong class="<%= isFreeShipping ? 'gold-val' : '' %>">
+                                <%= isFreeShipping ? "FREE" : `₹${formatPrice(safeOrder.shippingCharge)}` %>
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="stub-total">
+                        <span>Total Amount</span>
+                        <strong>₹<%= formatPrice(safeOrder.finalAmount) %></strong>
+                    </div>
+                </div>
+
+                <div>
+                    <button type="button" class="btn-stub-primary" id="retryPaymentButton">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Retry Payment</span>
+                    </button>
+
+                    <a href="/" class="btn-stub-outline">
+                        <i class="bi bi-house"></i> Continue Shopping
+                    </a>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <%- include("partials/accountBlockedModal") %>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/home.js"></script>
+    <script src="/js/accountStatus.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const orderId = <%- JSON.stringify(safeOrder.orderId || "") %>;
+            const retryButton = document.getElementById("retryPaymentButton");
+            const retryButtonLabel = retryButton?.querySelector("span");
+            const paymentNotice = document.getElementById("paymentNotice");
+            const paymentNoticeIcon = document.getElementById("paymentNoticeIcon");
+            const paymentNoticeText = document.getElementById("paymentNoticeText");
+            const noticeStack = document.getElementById("noticeStack");
+            const copyBtn = document.getElementById("btnCopyOrderId");
+
+            const showToast = (message, isError = true) => {
+                if (!noticeStack) return;
+                const notice = document.createElement("div");
+                notice.className = `naadan-notice ${isError ? "notice-error" : ""}`;
+                notice.innerHTML = `
+                    <div class="naadan-notice-icon"><i class="bi ${isError ? "bi-exclamation-circle-fill" : "bi-check2-circle"}"></i></div>
+                    <span class="naadan-notice-text"></span>
+                    <div class="naadan-notice-progress"></div>
+                `;
+                notice.querySelector(".naadan-notice-text").textContent = message;
+                noticeStack.appendChild(notice);
+                requestAnimationFrame(() => notice.classList.add("show"));
+                setTimeout(() => {
+                    notice.classList.remove("show");
+                    setTimeout(() => notice.remove(), 280);
+                }, 2800);
+            };
+
+            const setInlineStatus = (message, isError = true) => {
+                if (!paymentNotice || !paymentNoticeText || !paymentNoticeIcon) return;
+                paymentNoticeText.textContent = message;
+                paymentNoticeIcon.className = `bi ${isError ? "bi-exclamation-circle-fill" : "bi-info-circle-fill"}`;
+                paymentNotice.className = `status-banner-inline show ${isError ? "is-error" : "is-info"}`;
+            };
+
+            const clearInlineStatus = () => {
+                if (!paymentNotice) return;
+                paymentNotice.className = "status-banner-inline";
+                if (paymentNoticeText) paymentNoticeText.textContent = "";
+            };
+
+            const parseJsonResponse = async (response) => {
+                try {
+                    return await response.json();
+                } catch {
+                    throw new Error("Unable to process the server response. Please try again.");
+                }
+            };
+
+            const setRetryLabel = (text, disabled) => {
+                if (retryButton) retryButton.disabled = disabled;
+                if (retryButtonLabel) retryButtonLabel.textContent = text;
+            };
+
+            copyBtn?.addEventListener("click", async () => {
+                if (!orderId) return;
+                try {
+                    await navigator.clipboard.writeText(orderId);
+                    showToast("Order ID copied to clipboard.", false);
+                } catch {
+                    showToast("Unable to copy Order ID.", true);
+                }
+            });
+
+            const retryPayment = async () => {
+                if (!orderId) {
+                    setInlineStatus("Order reference is missing.", true);
+                    return;
+                }
+
+                try {
+                    setRetryLabel("Preparing Payment...", true);
+                    clearInlineStatus();
+
+                    if (typeof window.Razorpay !== "function") {
+                        throw new Error("Online payment is currently unavailable. Please try again later.");
+                    }
+
+                    const response = await fetch("/orders/retry-razorpay-payment", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify({ orderId })
+                    });
+
+                    const result = await parseJsonResponse(response);
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.errors?.order || result.message || "Unable to retry payment.");
+                    }
+
+                    const checkout = new window.Razorpay({
+                        key: result.keyId,
+                        amount: result.amount,
+                        currency: result.currency,
+                        name: "Naadan Box",
+                        description: `Payment for order ${orderId}`,
+                        order_id: result.razorpayOrderId,
+                        handler: async (paymentResponse) => {
+                            try {
+                                setInlineStatus("Verifying your payment...", false);
+
+                                const verifyResponse = await fetch("/orders/razorpay/verify", {
+                                    method: "POST",
+                                    credentials: "same-origin",
+                                    headers: {
+                                        "Content-Type": "application/json",
+                                        "Accept": "application/json"
+                                    },
+                                    body: JSON.stringify(paymentResponse)
+                                });
+
+                                const verifyResult = await parseJsonResponse(verifyResponse);
+                                if (!verifyResponse.ok || !verifyResult.success || verifyResult.paymentStatus !== "Paid" || !verifyResult.redirectUrl) {
+                                    throw new Error(verifyResult.message || "Payment confirmation is pending. Please try again later.");
+                                }
+
+                                showToast("Payment confirmed! Redirecting...", false);
+                                window.location.href = verifyResult.redirectUrl;
+                            } catch (error) {
+                                const msg = error.message || "Unable to verify payment.";
+                                setInlineStatus(msg, true);
+                                showToast(msg, true);
+                                setRetryLabel("Retry Payment", false);
+                            }
+                        },
+                        modal: {
+                            ondismiss: () => {
+                                const msg = "Payment was not completed. You can retry using the same order.";
+                                setInlineStatus(msg, true);
+                                showToast(msg, true);
+                                setRetryLabel("Retry Payment", false);
+                            }
+                        },
+                        theme: { color: "#1B4D2E" }
+                    });
+
+                    checkout.on("payment.failed", (failure) => {
+                        const msg = failure?.error?.description || "Payment could not be completed. Please try again.";
+                        setInlineStatus(msg, true);
+                        showToast(msg, true);
+                    });
+
+                    checkout.open();
+                    setRetryLabel("Payment Window Opened", false);
+                } catch (error) {
+                    const msg = error.message || "Unable to retry payment.";
+                    setInlineStatus(msg, true);
+                    showToast(msg, true);
+                    setRetryLabel("Retry Payment", false);
+                }
+            };
+
+            retryButton?.addEventListener("click", retryPayment);
+        });
+    </script>
+</body>
+
+</html>

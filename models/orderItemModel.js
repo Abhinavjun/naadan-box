@@ -149,6 +149,22 @@ offerDiscount: {
     immutable: true
 },
         
+
+
+// COUPON DISCOUNT PER orderItems (IN RUPEES)
+couponDiscount: {
+    type: Number,
+    required: true,
+    min: 0,
+    default: 0,
+    validate: {
+        validator: Number.isFinite,
+        message: "Coupon discount must be a valid finite number"
+    },
+    immutable: true
+},
+
+
         
         // ORDERED QUANTITY
         quantity: {

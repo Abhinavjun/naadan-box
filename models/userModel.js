@@ -64,6 +64,18 @@ referredBy: {
     ref: "User",
     default: null
 },
+
+referralCount: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 5,
+    validate: {
+        validator: Number.isSafeInteger,
+        message: "Referral count must be a safe integer."
+    }
+},
+
 isVerified: {
     type: Boolean,
     default: false

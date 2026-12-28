@@ -1,571 +1,798 @@
 <style>
-    /* =========================================
-       NAADAN BOX - ADDRESS SECTION
-       ========================================= */
-
-    .address-section-wrapper {
-        position:relative;
-    }
-
+    /* =====================================================
+       NAADAN BOX D2C - MY ADDRESSES (DISPATCH STAMP + CHEF)
+       (Scoped tokens with fallbacks to keep profile.ejs safe)
+    ===================================================== */
     .address-section-card,
     .address-form-card {
-        position:relative;
-        overflow:hidden;
+        --ad-green: var(--brand-primary-green, #1B4D2E);
+        --ad-green-dark: var(--brand-hover-green, #133821);
+        --ad-gold: var(--brand-gold, #B8860B);
+        --ad-gold-soft: var(--brand-gold-soft, #E5C158);
+        --ad-cream: var(--background-cream, #FBF7EE);
+        --ad-card: var(--card-background, #F8F3E6);
+        --ad-white: var(--warm-white, #FFFEFA);
+        --ad-text: var(--primary-text-dark, #222222);
+        --ad-muted: var(--muted-text, #6C757D);
+        --ad-border: var(--border-divider-neutral, #E0DACF);
+        --ad-danger: var(--danger-validation-red, #DC3545);
+        --ad-input-bg: var(--input-bg-subtle, #FAF7F0);
+
+        position: relative;
+        background: var(--ad-white);
+        border: 1.5px solid rgba(229, 193, 88, 0.52);
+        border-radius: 18px;
+        padding: 1.65rem 1.75rem;
+        box-shadow: 0 14px 34px rgba(27, 77, 46, 0.08);
     }
 
     .address-section-card::before,
     .address-form-card::before {
-        content:"";
-        position:absolute;
-        width:150px;
-        height:95px;
-        right:-55px;
-        top:-38px;
-        background:rgba(27,77,46,.035);
-        border-radius:70% 30% 70% 30%;
-        transform:rotate(-18deg);
-        pointer-events:none;
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 28px;
+        width: 56px;
+        height: 3.5px;
+        border-radius: 0 0 6px 6px;
+        background: var(--ad-gold-soft);
     }
 
-    .address-section-card::after,
-    .address-form-card::after {
-        content:"";
-        position:absolute;
-        width:85px;
-        height:55px;
-        left:-35px;
-        bottom:-25px;
-        background:rgba(200,155,60,.035);
-        border-radius:30% 70% 30% 70%;
-        transform:rotate(25deg);
-        pointer-events:none;
+    .address-inner,
+    .address-form-inner {
+        position: relative;
+        z-index: 1;
     }
 
-    .address-inner {
-        position:relative;
-        z-index:1;
-    }
-
-    /* =========================================
-       ADDRESS HEADER
-       ========================================= */
-
+    /* =====================================================
+       HEADER & DISPATCH STAMP EYEBROW
+    ===================================================== */
     .address-header {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:1rem;
-        margin-bottom:.8rem;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.15rem;
     }
 
-    .address-header-content {
-        min-width:0;
+    .address-header-content { min-width: 0; }
+
+    .address-dispatch-stamp {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        margin-bottom: 8px;
+        border-radius: 99px;
+        background: var(--ad-card);
+        border: 1px solid rgba(184, 134, 11, 0.35);
+        color: #7A5800;
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 1.1px;
+        text-transform: uppercase;
     }
+    .address-dispatch-stamp i { color: var(--ad-gold); }
 
     .address-heading-row {
-        display:flex;
-        align-items:center;
-        gap:.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
     }
 
-    .address-heading-icon {
-        width:32px;
-        height:32px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        flex-shrink:0;
-        color:var(--brand-primary-green);
-        background:rgba(27,77,46,.06);
-        border:1px solid rgba(27,77,46,.08);
-        border-radius:8px;
-        font-size:.82rem;
+    .address-heading-icon,
+    .address-form-icon {
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--ad-gold-soft);
+        background: var(--ad-green);
+        border-radius: 9px;
+        font-size: 0.9rem;
+        box-shadow: 0 6px 14px rgba(27, 77, 46, 0.16);
     }
 
-    .address-heading-row .section-heading {
-        margin:0;
-        color:var(--brand-primary-green);
-        font-size:1.25rem;
-        font-weight:800;
+    .address-heading-row .section-heading,
+    .address-form-heading .section-heading {
+        margin: 0;
+        color: var(--ad-green);
+        font-size: 1.3rem;
+        font-weight: 900;
+        letter-spacing: -0.3px;
+        text-transform: uppercase;
+        line-height: 1.2;
     }
 
-    .address-header .section-subtext {
-        margin:.18rem 0 0 2.5rem;
-        font-size:.8rem;
+    .address-header .section-subtext,
+    .address-form-heading .section-subtext {
+        margin: 0.3rem 0 0;
+        color: var(--ad-muted);
+        font-size: 0.8rem;
+        line-height: 1.45;
     }
 
     .address-add-btn {
-        position:relative;
-        z-index:2;
-        display:inline-flex;
-        align-items:center;
-        justify-content:center;
-        gap:.3rem;
-        flex-shrink:0;
-        padding:.4rem .72rem;
-        border-radius:7px;
-        font-size:.72rem;
-        font-weight:700;
-        white-space:nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.38rem;
+        min-height: 38px;
+        padding: 0.5rem 1rem;
+        border-radius: 9px;
+        background: var(--ad-green);
+        border: 1.5px solid var(--ad-green);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        white-space: nowrap;
+        box-shadow: 0 6px 16px rgba(27, 77, 46, 0.16);
+        transition: all 0.2s ease;
+    }
+    .address-add-btn:hover {
+        background: var(--ad-green-dark);
+        border-color: var(--ad-green-dark);
+        color: #ffffff;
+        transform: translateY(-1px);
     }
 
-    /* =========================================
+    /* =====================================================
+       EMERALD-GRID BANNER WITH MAP-PIN NAVIGATOR CHEF
+    ===================================================== */
+    .address-hero-banner {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 1.15rem;
+        padding: 1.15rem 1.45rem;
+        margin-bottom: 1.2rem;
+        background-color: var(--ad-green);
+        background-image:
+            linear-gradient(rgba(251, 247, 238, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(251, 247, 238, 0.06) 1px, transparent 1px);
+        background-size: 38px 38px;
+        border: 1.5px solid rgba(229, 193, 88, 0.45);
+        border-radius: 15px;
+        color: #ffffff;
+        box-shadow: 0 14px 32px rgba(27, 77, 46, 0.2);
+    }
+
+    .addr-chef-wrap {
+        width: 90px;
+        height: 90px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 40%, #FFFEFA 0%, #F4EBD6 100%);
+        border: 2.5px solid var(--ad-gold-soft);
+        box-shadow: 0 0 0 4px rgba(229, 193, 88, 0.14), 0 10px 22px rgba(0, 0, 0, 0.25);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        overflow: visible;
+    }
+
+    .addr-chef-svg {
+        width: 92px;
+        height: 86px;
+        overflow: visible;
+        display: block;
+    }
+
+    .addr-chef-head {
+        transform-origin: 36px 56px;
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        animation: addrBob 3.8s ease-in-out infinite;
+    }
+    .addr-map-pin {
+        transform-origin: 80px 64px;
+        transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .addr-sparkles {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+    .addr-pupils { transition: transform 0.18s ease; }
+
+    /* Chef States */
+    .addr-chef-wrap.state-mapping .addr-chef-head {
+        animation: none;
+        transform: translate(3px, 0) rotate(5deg);
+    }
+    .addr-chef-wrap.state-mapping .addr-pupils { transform: translate(2.5px, 1.5px); }
+    .addr-chef-wrap.state-mapping .addr-map-pin { transform: translateY(-5px) scale(1.06); }
+
+    .addr-chef-wrap.state-searching .addr-chef-head {
+        animation: addrScan 0.9s ease-in-out infinite alternate;
+    }
+    .addr-chef-wrap.state-searching .addr-map-pin {
+        animation: pinBounce 0.55s ease-in-out infinite alternate;
+    }
+
+    .addr-chef-wrap.state-locked .addr-chef-head {
+        animation: addrCheer 0.45s ease-in-out 2;
+    }
+    .addr-chef-wrap.state-locked .addr-map-pin {
+        transform: translateY(0) scale(1.1);
+    }
+    .addr-chef-wrap.state-locked .addr-sparkles {
+        opacity: 1;
+        animation: addrSparkle 0.85s ease-in-out infinite alternate;
+    }
+
+    .addr-chef-wrap.state-oops .addr-chef-head {
+        animation: none;
+        transform: translate(-2px, 2px) rotate(-9deg);
+    }
+    .addr-chef-wrap.state-oops .addr-map-pin {
+        transform: rotate(16deg) translateY(2px);
+    }
+
+    @keyframes addrBob {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-2.5px); }
+    }
+    @keyframes addrScan {
+        from { transform: translate(0, 0) rotate(-3deg); }
+        to { transform: translate(4px, 1px) rotate(6deg); }
+    }
+    @keyframes pinBounce {
+        from { transform: translateY(-2px); }
+        to { transform: translateY(-9px); }
+    }
+    @keyframes addrCheer {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px) rotate(3deg); }
+    }
+    @keyframes addrSparkle {
+        from { transform: scale(0.88); opacity: 0.7; }
+        to { transform: scale(1.12); opacity: 1; }
+    }
+
+    .address-hero-eyebrow {
+        display: block;
+        color: var(--ad-gold-soft);
+        font-size: 9.5px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 2px;
+    }
+
+    .address-hero-title {
+        margin: 0;
+        color: #ffffff;
+        font-size: 1.08rem;
+        font-weight: 900;
+        line-height: 1.25;
+    }
+
+    .address-hero-desc {
+        margin: 3px 0 0;
+        color: rgba(251, 247, 238, 0.8);
+        font-size: 0.77rem;
+        line-height: 1.45;
+    }
+
+    /* =====================================================
        EMPTY STATE
-       ========================================= */
-
+    ===================================================== */
     .address-empty-state {
-        position:relative;
-        min-height:125px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        padding:1rem;
-        overflow:hidden;
-        background:rgba(248,244,234,.58);
-        border:1px dashed rgba(27,77,46,.13);
-        border-radius:10px;
+        position: relative;
+        min-height: 155px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.4rem 1rem;
+        background: var(--ad-cream);
+        border: 1.5px dashed rgba(184, 134, 11, 0.42);
+        border-radius: 14px;
     }
 
-    .address-empty-state::before {
-        content:"";
-        position:absolute;
-        width:100px;
-        height:65px;
-        left:-35px;
-        bottom:-20px;
-        background:rgba(27,77,46,.035);
-        border-radius:70% 30% 70% 30%;
-        transform:rotate(-20deg);
-    }
-
-    .address-empty-state::after {
-        content:"";
-        position:absolute;
-        width:80px;
-        height:55px;
-        right:-30px;
-        top:-20px;
-        background:rgba(200,155,60,.04);
-        border-radius:30% 70% 30% 70%;
-        transform:rotate(20deg);
-    }
-
-    .address-empty-content {
-        position:relative;
-        z-index:1;
-        text-align:center;
-    }
+    .address-empty-content { text-align: center; }
 
     .address-empty-icon {
-        width:36px;
-        height:36px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        margin:0 auto .45rem;
-        color:var(--brand-primary-green);
-        background:rgba(27,77,46,.065);
-        border:1px solid rgba(27,77,46,.08);
-        border-radius:50%;
-        font-size:.9rem;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 0.7rem;
+        color: var(--ad-gold-soft);
+        background: var(--ad-green);
+        border-radius: 14px;
+        font-size: 1.3rem;
+        box-shadow: 0 10px 22px rgba(27, 77, 46, 0.16);
     }
 
     .address-empty-title {
-        margin:0 0 .12rem;
-        color:var(--primary-text-dark);
-        font-size:.85rem;
-        font-weight:800;
+        margin: 0 0 0.25rem;
+        color: var(--ad-green);
+        font-size: 0.96rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.2px;
     }
 
     .address-empty-text {
-        margin:0 0 .6rem;
-        color:var(--muted-text);
-        font-size:.72rem;
+        margin: 0 0 0.9rem;
+        color: var(--ad-muted);
+        font-size: 0.78rem;
     }
 
     .address-empty-btn {
-        display:inline-flex;
-        align-items:center;
-        justify-content:center;
-        gap:.25rem;
-        padding:.35rem .68rem;
-        border-radius:6px;
-        font-size:.68rem;
-        font-weight:700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        min-height: 36px;
+        padding: 0.45rem 1rem;
+        border-radius: 9px;
+        background: var(--ad-green);
+        border: 1.5px solid var(--ad-green);
+        color: #ffffff;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        transition: all 0.2s ease;
+    }
+    .address-empty-btn:hover {
+        background: var(--ad-green-dark);
+        border-color: var(--ad-green-dark);
+        color: #ffffff;
+        transform: translateY(-1px);
     }
 
-    /* =========================================
-       SAVED ADDRESS LIST
-       ========================================= */
-
+    /* =====================================================
+       SAVED ADDRESS LIST (PARCEL SHIPPING LABEL CARDS)
+    ===================================================== */
     #addressList {
-        position:relative;
-        z-index:1;
-        display:flex;
-        flex-direction:column;
-        gap:.6rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
     }
 
     #addressList > div {
-        position:relative;
-        margin:0!important;
-        padding:.8rem .9rem!important;
-        background:#fff!important;
-        border:1px solid rgba(27,77,46,.09)!important;
-        border-radius:9px!important;
-        box-shadow:0 4px 14px rgba(27,77,46,.035);
-        transition:all .2s ease;
+        position: relative;
+        margin: 0 !important;
+        padding: 1rem 1.15rem 1rem 1.3rem !important;
+        background: var(--ad-cream) !important;
+        border: 1.5px solid var(--ad-border) !important;
+        border-radius: 13px !important;
+        box-shadow: 0 4px 12px rgba(27, 77, 46, 0.04);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, background 0.2s ease;
     }
 
     #addressList > div::before {
-        content:"";
-        position:absolute;
-        left:0;
-        top:12px;
-        bottom:12px;
-        width:2px;
-        background:var(--brand-gold);
-        border-radius:0 2px 2px 0;
-        opacity:.75;
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 12px;
+        bottom: 12px;
+        width: 3.5px;
+        background: var(--ad-gold-soft);
+        border-radius: 0 4px 4px 0;
     }
 
     #addressList > div:hover {
-        border-color:rgba(27,77,46,.15)!important;
-        box-shadow:0 7px 18px rgba(27,77,46,.055);
-        transform:translateY(-1px);
+        background: #ffffff !important;
+        border-color: rgba(184, 134, 11, 0.55) !important;
+        box-shadow: 0 10px 22px rgba(27, 77, 46, 0.08);
+        transform: translateY(-1px);
     }
 
-    #addressList h5 {
-        color:var(--primary-text-dark);
-        font-size:.9rem;
+    #addressList h5,
+    #addressList h6 {
+        color: var(--ad-green);
+        font-size: 0.94rem;
+        font-weight: 900;
     }
 
     #addressList p {
-        color:var(--muted-text);
-        font-size:.75rem;
-        line-height:1.4;
+        color: #4A4A4A;
+        font-size: 0.78rem;
+        line-height: 1.48;
     }
 
     #addressList .badge {
-        padding:.22rem .42rem;
-        border-radius:5px;
-        font-size:.6rem;
-        font-weight:700;
+        padding: 0.26rem 0.55rem;
+        border-radius: 99px;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
     }
 
     #addressList .btn {
-        padding:.28rem .5rem;
-        border-radius:6px;
-        font-size:.65rem;
-        font-weight:700;
+        padding: 0.34rem 0.68rem;
+        border-radius: 7px;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
     }
 
-    /* =========================================
-       ADD / EDIT FORM
-       ========================================= */
-
+    /* =====================================================
+       ADD / EDIT FORM CARD
+    ===================================================== */
     .address-form-card {
-        margin-top:.7rem!important;
-        padding:1rem 1.1rem!important;
-    }
-
-    .address-form-inner {
-        position:relative;
-        z-index:1;
+        margin-top: 1rem !important;
+        padding: 1.4rem 1.6rem !important;
     }
 
     .address-form-header {
-        display:flex;
-        align-items:center;
-        gap:.55rem;
-        margin-bottom:.75rem;
-        padding-bottom:.65rem;
-        border-bottom:1px solid rgba(27,77,46,.07);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.1rem;
+        padding-bottom: 0.9rem;
+        border-bottom: 1px dashed var(--ad-border);
     }
 
-    .address-form-icon {
-        width:32px;
-        height:32px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        flex-shrink:0;
-        color:var(--brand-primary-green);
-        background:rgba(27,77,46,.06);
-        border:1px solid rgba(27,77,46,.08);
-        border-radius:8px;
-        font-size:.82rem;
-    }
-
-    .address-form-heading {
-        min-width:0;
-    }
-
-    .address-form-heading .section-heading {
-        margin:0;
-        color:var(--brand-primary-green);
-        font-size:1.15rem;
-        font-weight:800;
-    }
-
-    .address-form-heading .section-subtext {
-        margin:.12rem 0 0;
-        font-size:.8rem;
-    }
-
-    /* =========================================
-       FORM SECTIONS
-       ========================================= */
+    .address-form-heading { min-width: 0; }
 
     .address-form-section {
-        margin-bottom:.75rem;
-        padding-bottom:.7rem;
-        border-bottom:1px solid rgba(27,77,46,.06);
+        margin-bottom: 1.05rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px dashed var(--ad-border);
     }
-
     .address-form-section:last-of-type {
-        margin-bottom:0;
-        padding-bottom:0;
-        border-bottom:0;
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: 0;
     }
 
     .address-form-section-title {
-        display:flex;
-        align-items:center;
-        gap:.35rem;
-        margin-bottom:.55rem;
-        color:var(--brand-primary-green);
-        font-size:.72rem;
-        font-weight:800;
-        letter-spacing:.8px;
-        text-transform:uppercase;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.75rem;
+        color: var(--ad-green);
+        font-size: 0.7rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-transform: uppercase;
     }
-
     .address-form-section-title::before {
-        content:"";
-        width:15px;
-        height:2px;
-        flex-shrink:0;
-        background:var(--brand-gold);
-        border-radius:2px;
+        content: "";
+        width: 18px;
+        height: 2px;
+        flex-shrink: 0;
+        background: var(--ad-gold);
+        border-radius: 2px;
     }
 
     .address-form-row {
-        --bs-gutter-x:.7rem;
-        --bs-gutter-y:.45rem;
+        --bs-gutter-x: 0.85rem;
+        --bs-gutter-y: 0.65rem;
     }
 
     .address-form-label {
-        display:block;
-        margin-bottom:.2rem;
-        color:#596961;
-        font-size:.68rem;
-        font-weight:800;
-        letter-spacing:.4px;
-        text-transform:uppercase;
+        display: block;
+        margin-bottom: 0.32rem;
+        color: var(--ad-text);
+        font-size: 0.69rem;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
     }
 
     .address-form-input,
-    .address-form-select,
     .address-form-textarea {
-        width:100%;
-        color:var(--primary-text-dark);
-        background:#FBF9F4;
-        border:1px solid rgba(27,77,46,.1);
-        border-radius:7px;
-        font-size:.8rem;
-        transition:all .2s ease;
+        width: 100%;
+        color: var(--ad-text);
+        background: var(--ad-input-bg);
+        border: 1.5px solid var(--ad-border);
+        border-radius: 9px;
+        font-size: 0.82rem;
+        font-weight: 500;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
-    .address-form-input,
-    .address-form-select {
-        height:34px;
-        padding:.38rem .6rem;
+    .address-form-input {
+        height: 40px;
+        padding: 0.45rem 0.75rem;
     }
 
     .address-form-textarea {
-        min-height:58px;
-        padding:.45rem .6rem;
-        resize:vertical;
+        min-height: 68px;
+        padding: 0.55rem 0.75rem;
+        resize: vertical;
     }
 
     .address-form-input::placeholder,
-    .address-form-textarea::placeholder {
-        color:#A6ADA8;
-    }
+    .address-form-textarea::placeholder { color: #9A9E98; }
 
     .address-form-input:focus,
-    .address-form-select:focus,
     .address-form-textarea:focus {
-        background:#fff;
-        border-color:rgba(27,77,46,.42);
-        box-shadow:0 0 0 .12rem rgba(27,77,46,.055);
-        outline:none;
+        background: #ffffff;
+        border-color: var(--ad-gold);
+        box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
+        outline: none;
     }
 
     .address-form-input[readonly] {
-        color:#737C77;
-        background:#F0EEE8;
+        color: var(--ad-muted);
+        background: var(--ad-card);
     }
 
     .address-error {
-        display:block;
-        min-height:12px;
-        margin-top:.15rem;
-        color:var(--danger-validation-red);
-        font-size:.6rem;
+        display: block;
+        min-height: 14px;
+        margin-top: 0.22rem;
+        color: var(--ad-danger);
+        font-size: 0.66rem;
+        font-weight: 700;
     }
 
-  #pincodeMessage {
-    display: block;
-    min-height: 12px;
-    margin-top: .15rem !important;
-    font-size: .6rem;
-}
+    #pincodeMessage {
+        display: block;
+        min-height: 14px;
+        margin-top: 0.22rem !important;
+        font-size: 0.66rem;
+        font-weight: 700;
+    }
+    #pincodeMessage.error { color: var(--ad-danger); }
+    #pincodeMessage.success { color: var(--ad-green); }
 
-#pincodeMessage.error {
-    color: red;
-}
+    /* =====================================================
+       CUSTOM SEARCHABLE STATE DROPDOWN (Zero Native <select>)
+    ===================================================== */
+    .addr-select-wrap { position: relative; width: 100%; }
 
-#pincodeMessage.success {
-    color: var(--brand-primary-green);
-}
+    .addr-select-trigger {
+        width: 100%;
+        height: 40px;
+        padding: 0 0.75rem;
+        background: var(--ad-input-bg);
+        border: 1.5px solid var(--ad-border);
+        border-radius: 9px;
+        color: var(--ad-muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .addr-select-trigger.has-value { color: var(--ad-text); }
+    .addr-select-trigger:hover,
+    .addr-select-wrap.open .addr-select-trigger,
+    .addr-select-trigger:focus {
+        background: #ffffff;
+        border-color: var(--ad-gold);
+        box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
+        outline: none;
+    }
+    .addr-select-trigger span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .addr-select-trigger i {
+        color: var(--ad-gold);
+        font-size: 11px;
+        flex-shrink: 0;
+        transition: transform 0.2s ease;
+    }
+    .addr-select-wrap.open .addr-select-trigger i { transform: rotate(180deg); }
 
-    /* =========================================
-       DEFAULT ADDRESS
-       ========================================= */
+    .addr-select-menu {
+        position: absolute;
+        top: calc(100% + 5px);
+        left: 0;
+        right: 0;
+        padding: 6px;
+        background: var(--ad-white);
+        border: 1.5px solid rgba(229, 193, 88, 0.65);
+        border-radius: 11px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16);
+        display: none;
+        flex-direction: column;
+        gap: 4px;
+        z-index: 40;
+    }
+    .addr-select-wrap.open .addr-select-menu { display: flex; }
 
+    .addr-select-search {
+        width: 100%;
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid var(--ad-border);
+        border-radius: 7px;
+        background: var(--ad-cream);
+        color: var(--ad-text);
+        font-size: 0.78rem;
+        outline: none;
+    }
+    .addr-select-search:focus { background: #ffffff; border-color: var(--ad-gold); }
+
+    .addr-select-options {
+        max-height: 195px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .addr-select-option {
+        width: 100%;
+        padding: 7px 10px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--ad-text);
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .addr-select-option:hover,
+    .addr-select-option.selected {
+        background: var(--ad-card);
+        color: var(--ad-green);
+        font-weight: 800;
+    }
+    .addr-select-option.selected::after {
+        content: "\F26A";
+        font-family: "bootstrap-icons";
+        color: var(--ad-gold);
+        font-size: 12px;
+    }
+    .addr-select-empty {
+        padding: 8px 10px;
+        color: var(--ad-muted);
+        font-size: 0.75rem;
+        text-align: center;
+    }
+
+    /* =====================================================
+       SEGMENTED ADDRESS TYPE PILLS (Home | Work | Other)
+    ===================================================== */
+    .address-type-pills {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        height: 40px;
+        padding: 3px;
+        gap: 3px;
+        background: var(--ad-input-bg);
+        border: 1.5px solid var(--ad-border);
+        border-radius: 9px;
+    }
+
+    .address-type-pill {
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ad-muted);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        transition: background 0.18s ease, color 0.18s ease;
+    }
+    .address-type-pill:hover { color: var(--ad-green); background: var(--ad-card); }
+    .address-type-pill.active {
+        background: var(--ad-green);
+        color: var(--ad-gold-soft);
+        box-shadow: 0 3px 8px rgba(27, 77, 46, 0.18);
+    }
+
+    /* =====================================================
+       DEFAULT ADDRESS TOGGLE
+    ===================================================== */
     .default-address-wrap {
-        height:34px;
-        display:flex;
-        align-items:center;
-        padding:0 .55rem;
-        background:var(--background-cream);
-        border:1px solid rgba(27,77,46,.07);
-        border-radius:7px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        padding: 0 0.7rem;
+        background: var(--ad-cream);
+        border: 1.5px solid var(--ad-border);
+        border-radius: 9px;
     }
 
     .default-address-wrap .form-check {
-        display:flex;
-        align-items:center;
-        gap:.35rem;
-        margin:0;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 0;
     }
 
     .default-address-wrap .form-check-input {
-        width:14px;
-        height:14px;
-        margin:0;
-        border-color:rgba(27,77,46,.2);
-        cursor:pointer;
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        border-color: rgba(27, 77, 46, 0.3);
+        cursor: pointer;
     }
-
     .default-address-wrap .form-check-input:checked {
-        background-color:var(--brand-primary-green);
-        border-color:var(--brand-primary-green);
+        background-color: var(--ad-green);
+        border-color: var(--ad-green);
     }
-
     .default-address-wrap .form-check-label {
-        color:var(--primary-text-dark);
-        font-size:.68rem;
-        font-weight:600;
-        cursor:pointer;
+        color: var(--ad-text);
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
     }
 
-    /* =========================================
-       FORM BUTTONS
-       ========================================= */
-
+    /* =====================================================
+       FORM ACTION BUTTONS
+    ===================================================== */
     .address-form-actions {
-        display:flex;
-        align-items:center;
-        justify-content:flex-end;
-        gap:.4rem;
-        margin-top:.75rem;
-        padding-top:.65rem;
-        border-top:1px solid rgba(27,77,46,.07);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.55rem;
+        margin-top: 1.1rem;
+        padding-top: 0.9rem;
+        border-top: 1px dashed var(--ad-border);
     }
 
     .address-action-btn {
-        display:inline-flex;
-        align-items:center;
-        justify-content:center;
-        gap:.28rem;
-        min-width:76px;
-        height:32px;
-        padding:.3rem .65rem;
-        border-radius:6px;
-        font-size:.68rem;
-        font-weight:700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.32rem;
+        min-width: 92px;
+        height: 38px;
+        padding: 0.4rem 0.95rem;
+        border-radius: 9px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        transition: all 0.2s ease;
     }
 
-    .address-save-btn {
-        min-width:102px;
+    .address-save-btn { min-width: 128px; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .addr-chef-head, .addr-map-pin, .addr-sparkles { animation: none !important; }
     }
 
-    /* =========================================
+    /* =====================================================
        RESPONSIVE
-       ========================================= */
-
-    @media (max-width:767px) {
-
-        .address-header {
-            align-items:flex-start;
-        }
-
-        .address-header .section-subtext {
-            margin-left:0;
-        }
-
+    ===================================================== */
+    @media (max-width: 767px) {
+        .address-section-card,
         .address-form-card {
-            padding:.9rem!important;
+            padding: 1.2rem !important;
+            border-radius: 14px;
         }
-
-        .address-form-header {
-            align-items:flex-start;
+        .address-hero-banner {
+            flex-direction: column;
+            align-items: flex-start;
         }
-
-        .address-form-section {
-            margin-bottom:.65rem;
-            padding-bottom:.6rem;
-        }
-
-        .address-form-actions {
-            justify-content:stretch;
-        }
-
-        .address-action-btn {
-            flex:1;
-        }
-
-        #addressList > div {
-            padding:.72rem!important;
-        }
+        .address-form-actions { justify-content: stretch; }
+        .address-action-btn { flex: 1; }
     }
 
-    @media (max-width:575px) {
-
+    @media (max-width: 575px) {
         .address-header {
-            flex-direction:column;
-            gap:.55rem;
+            flex-direction: column;
+            gap: 0.75rem;
         }
-
-        .address-add-btn {
-            width:auto;
-        }
-
-        .address-empty-state {
-            min-height:120px;
-        }
-
-        .address-form-actions {
-            flex-direction:column-reverse;
-        }
-
+        .address-add-btn { width: 100%; }
+        .addr-chef-wrap { width: 76px; height: 76px; }
+        .addr-chef-svg { width: 78px; height: 74px; }
+        .address-empty-state { min-height: 145px; }
+        .address-form-actions { flex-direction: column-reverse; }
         .address-action-btn,
-        .address-save-btn {
-            width:100%;
-        }
+        .address-save-btn { width: 100%; }
     }
 </style>
 
@@ -575,31 +802,21 @@
     <!-- =========================================
          SAVED ADDRESSES
          ========================================= -->
-
     <div class="content-card address-section-card">
-
         <div class="address-inner">
 
             <div class="address-header">
-
                 <div class="address-header-content">
-
+                    <span class="address-dispatch-stamp">
+                        <i class="bi bi-truck"></i> Naadan Box Dispatch · Saved Locations
+                    </span>
                     <div class="address-heading-row">
-
                         <span class="address-heading-icon">
-                            <i class="bi bi-geo-alt"></i>
+                            <i class="bi bi-geo-alt-fill"></i>
                         </span>
-
-                        <h3 class="section-heading">
-                            My Addresses
-                        </h3>
-
+                        <h3 class="section-heading">My Addresses</h3>
                     </div>
-
-                    <p class="section-subtext">
-                        Manage your saved delivery addresses.
-                    </p>
-
+                    <p class="section-subtext">Manage your saved delivery addresses for faster checkout.</p>
                 </div>
 
                 <button
@@ -607,123 +824,115 @@
                     class="btn btn-profile-primary address-add-btn"
                     id="btnAddAddress"
                 >
-                    <i class="bi bi-plus-lg"></i>
-                    Add Address
+                    <i class="bi bi-plus-lg"></i> Add Address
                 </button>
-
             </div>
 
+            <!-- EMERALD-GRID BANNER WITH MAP-PIN NAVIGATOR CHEF -->
+            <div class="address-hero-banner">
+                <div class="addr-chef-wrap" id="addrChefStage" aria-hidden="true">
+                    <svg class="addr-chef-svg" viewBox="0 0 112 98" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                        <!-- Golden Sparkles -->
+                        <g class="addr-sparkles" fill="#E5C158">
+                            <path d="M91,18 L93,12 L95,18 L101,20 L95,22 L93,28 L91,22 L85,20 Z"/>
+                            <circle cx="17" cy="24" r="2.8"/>
+                        </g>
+
+                        <!-- Chef -->
+                        <path d="M10,98 C10,72 22,64 36,64 C50,64 62,72 62,98 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                        <path d="M27,65 Q36,73 45,65 L46,70 Q36,78 26,70 Z" fill="#1B4D2E"/>
+                        <g class="addr-chef-head">
+                            <rect x="20" y="30" width="32" height="32" rx="14" fill="#A06B47" stroke="#133821" stroke-width="2"/>
+                            <path d="M22,27 C16,25 16,15 24,14 C26,7 33,6 36,10 C39,6 46,7 48,14 C56,15 56,25 50,27 Z" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                            <rect x="20" y="24" width="32" height="9" rx="3" fill="#FFFEFA" stroke="#133821" stroke-width="1.8"/>
+                            <rect x="21" y="28.5" width="30" height="2.8" fill="#E5C158"/>
+                            <g class="addr-pupils">
+                                <circle cx="30" cy="45" r="2.2" fill="#1F1814"/>
+                                <circle cx="42" cy="45" r="2.2" fill="#1F1814"/>
+                            </g>
+                            <path d="M36,51 C32,49 27,51 24,54 C27,53.5 32,53 36,52 C40,53 45,53.5 48,54 C45,51 40,49 36,51 Z" fill="#1F1814"/>
+                            <path d="M31,56 Q36,60 41,56" fill="none" stroke="#5A2C1B" stroke-width="1.8" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Folded Delivery Map -->
+                        <g>
+                            <polygon points="57,66 71,61 71,86 57,91" fill="#FBF7EE" stroke="#133821" stroke-width="1.7" stroke-linejoin="round"/>
+                            <polygon points="71,61 86,66 86,91 71,86" fill="#E8E0CE" stroke="#133821" stroke-width="1.7" stroke-linejoin="round"/>
+                            <polygon points="86,66 99,61 99,86 86,91" fill="#FBF7EE" stroke="#133821" stroke-width="1.7" stroke-linejoin="round"/>
+                            <!-- Dashed Route Line -->
+                            <path d="M62,82 Q72,70 80,75 T93,70" fill="none" stroke="#1B4D2E" stroke-width="1.8" stroke-dasharray="3 2.5" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Golden Location Pin -->
+                        <g class="addr-map-pin">
+                            <path
+                                d="M80,38 C73,38 68,43 68,50 C68,59 80,70 80,70 C80,70 92,59 92,50 C92,43 87,38 80,38 Z"
+                                fill="#E5C158"
+                                stroke="#133821"
+                                stroke-width="1.9"
+                                stroke-linejoin="round"
+                            />
+                            <circle cx="80" cy="49.5" r="4.5" fill="#1B4D2E"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <div>
+                    <span class="address-hero-eyebrow" id="addrChefLabel">Chef Navigator</span>
+                    <h4 class="address-hero-title" id="addrChefTitle">Where should we deliver your box?</h4>
+                    <p class="address-hero-desc">Pin your home, office, or family kitchen for smooth doorstep delivery.</p>
+                </div>
+            </div>
 
             <!-- SAVED ADDRESS LIST -->
-
             <div id="addressList"></div>
 
-
             <!-- EMPTY STATE -->
-
-            <div
-                id="noAddresses"
-                class="address-empty-state"
-            >
-
+            <div id="noAddresses" class="address-empty-state">
                 <div class="address-empty-content">
-
                     <div class="address-empty-icon">
-                        <i class="bi bi-house-heart"></i>
+                        <i class="bi bi-house-heart-fill"></i>
                     </div>
-
-                    <h5 class="address-empty-title">
-                        No saved addresses
-                    </h5>
-
-                    <p class="address-empty-text">
-                        Save a delivery address for a faster checkout.
-                    </p>
-
+                    <h5 class="address-empty-title">No Saved Addresses</h5>
+                    <p class="address-empty-text">Save a delivery address for a faster checkout.</p>
                     <button
                         type="button"
                         class="btn btn-profile-primary address-empty-btn"
                         id="btnAddFirstAddress"
                     >
-                        <i class="bi bi-plus-lg"></i>
-                        Add First Address
+                        <i class="bi bi-plus-lg"></i> Add First Address
                     </button>
-
                 </div>
-
             </div>
 
         </div>
-
     </div>
-
 
     <!-- =========================================
          ADD / EDIT ADDRESS FORM
          ========================================= -->
-
-    <div
-        class="content-card address-form-card d-none"
-        id="addressFormCard"
-    >
-
+    <div class="content-card address-form-card d-none" id="addressFormCard">
         <div class="address-form-inner">
 
             <div class="address-form-header">
-
                 <div class="address-form-icon">
-                    <i class="bi bi-geo-alt"></i>
+                    <i class="bi bi-pin-map-fill"></i>
                 </div>
-
                 <div class="address-form-heading">
-
-                    <h3
-                        class="section-heading"
-                        id="addressFormTitle"
-                    >
-                        Add New Address
-                    </h3>
-
-                    <p class="section-subtext">
-                        Enter your delivery details.
-                    </p>
-
+                    <h3 class="section-heading" id="addressFormTitle">Add New Address</h3>
+                    <p class="section-subtext">Enter your delivery details below.</p>
                 </div>
-
             </div>
 
-
             <form id="addressForm" novalidate>
+                <input type="hidden" id="addressId">
 
-                <input
-                    type="hidden"
-                    id="addressId"
-                >
-
-
-                <!-- =================================
-                     CONTACT DETAILS
-                     ================================= -->
-
+                <!-- CONTACT DETAILS -->
                 <div class="address-form-section">
-
-                    <div class="address-form-section-title">
-                        Contact Details
-                    </div>
-
+                    <div class="address-form-section-title">Contact Details</div>
                     <div class="row address-form-row">
-
-                        <!-- FULL NAME -->
-
                         <div class="col-12 col-md-6">
-
-                            <label
-                                for="addressFullName"
-                                class="address-form-label"
-                            >
-                                Full Name
-                            </label>
-
+                            <label for="addressFullName" class="address-form-label">Full Name</label>
                             <input
                                 type="text"
                                 id="addressFullName"
@@ -732,26 +941,11 @@
                                 placeholder="Enter full name"
                                 required
                             >
-
-                            <small
-                                id="addressFullNameError"
-                                class="address-error"
-                            ></small>
-
+                            <small id="addressFullNameError" class="address-error"></small>
                         </div>
 
-
-                        <!-- PHONE -->
-
                         <div class="col-12 col-md-6">
-
-                            <label
-                                for="addressPhone"
-                                class="address-form-label"
-                            >
-                                Phone Number
-                            </label>
-
+                            <label for="addressPhone" class="address-form-label">Phone Number</label>
                             <input
                                 type="tel"
                                 id="addressPhone"
@@ -761,42 +955,17 @@
                                 placeholder="10-digit phone number"
                                 required
                             >
-
-                            <small
-                                id="addressPhoneError"
-                                class="address-error"
-                            ></small>
-
+                            <small id="addressPhoneError" class="address-error"></small>
                         </div>
-
                     </div>
-
                 </div>
 
-
-                <!-- =================================
-                     DELIVERY LOCATION
-                     ================================= -->
-
+                <!-- DELIVERY LOCATION -->
                 <div class="address-form-section">
-
-                    <div class="address-form-section-title">
-                        Delivery Location
-                    </div>
-
+                    <div class="address-form-section-title">Delivery Location</div>
                     <div class="row address-form-row">
-
-                        <!-- ADDRESS -->
-
                         <div class="col-12">
-
-                            <label
-                                for="addressLine"
-                                class="address-form-label"
-                            >
-                                Address
-                            </label>
-
+                            <label for="addressLine" class="address-form-label">Address</label>
                             <textarea
                                 id="addressLine"
                                 class="address-form-textarea"
@@ -805,26 +974,11 @@
                                 placeholder="House no, street, area"
                                 required
                             ></textarea>
-
-                            <small
-                                id="addressLineError"
-                                class="address-error"
-                            ></small>
-
+                            <small id="addressLineError" class="address-error"></small>
                         </div>
 
-
-                        <!-- PIN CODE -->
-
                         <div class="col-12 col-md-4">
-
-                            <label
-                                for="addressPincode"
-                                class="address-form-label"
-                            >
-                                PIN Code
-                            </label>
-
+                            <label for="addressPincode" class="address-form-label">PIN Code</label>
                             <input
                                 type="text"
                                 id="addressPincode"
@@ -834,26 +988,11 @@
                                 placeholder="6-digit PIN code"
                                 required
                             >
-
-                            <small
-                                id="pincodeMessage"
-                                class="d-block"
-                            ></small>
-
+                            <small id="pincodeMessage" class="d-block"></small>
                         </div>
 
-
-                        <!-- CITY -->
-
                         <div class="col-12 col-md-4">
-
-                            <label
-                                for="addressCity"
-                                class="address-form-label"
-                            >
-                                City
-                            </label>
-
+                            <label for="addressCity" class="address-form-label">City</label>
                             <input
                                 type="text"
                                 id="addressCity"
@@ -862,215 +1001,47 @@
                                 readonly
                                 required
                             >
-
                         </div>
-
-
-                        <!-- STATE -->
 
                         <div class="col-12 col-md-4">
-
-                            <label
-                                for="addressState"
-                                class="address-form-label"
-                            >
-                                State
-                            </label>
-
-                            <select
-                                id="addressState"
-                                class="address-form-select"
-                                required
-                            >
-
-                                <option value="">
-                                    Select State
-                                </option>
-
-                                <option value="Andhra Pradesh">
-                                    Andhra Pradesh
-                                </option>
-
-                                <option value="Arunachal Pradesh">
-                                    Arunachal Pradesh
-                                </option>
-
-                                <option value="Assam">
-                                    Assam
-                                </option>
-
-                                <option value="Bihar">
-                                    Bihar
-                                </option>
-
-                                <option value="Chhattisgarh">
-                                    Chhattisgarh
-                                </option>
-
-                                <option value="Goa">
-                                    Goa
-                                </option>
-
-                                <option value="Gujarat">
-                                    Gujarat
-                                </option>
-
-                                <option value="Haryana">
-                                    Haryana
-                                </option>
-
-                                <option value="Himachal Pradesh">
-                                    Himachal Pradesh
-                                </option>
-
-                                <option value="Jharkhand">
-                                    Jharkhand
-                                </option>
-
-                                <option value="Karnataka">
-                                    Karnataka
-                                </option>
-
-                                <option value="Kerala">
-                                    Kerala
-                                </option>
-
-                                <option value="Madhya Pradesh">
-                                    Madhya Pradesh
-                                </option>
-
-                                <option value="Maharashtra">
-                                    Maharashtra
-                                </option>
-
-                                <option value="Manipur">
-                                    Manipur
-                                </option>
-
-                                <option value="Meghalaya">
-                                    Meghalaya
-                                </option>
-
-                                <option value="Mizoram">
-                                    Mizoram
-                                </option>
-
-                                <option value="Nagaland">
-                                    Nagaland
-                                </option>
-
-                                <option value="Odisha">
-                                    Odisha
-                                </option>
-
-                                <option value="Punjab">
-                                    Punjab
-                                </option>
-
-                                <option value="Rajasthan">
-                                    Rajasthan
-                                </option>
-
-                                <option value="Sikkim">
-                                    Sikkim
-                                </option>
-
-                                <option value="Tamil Nadu">
-                                    Tamil Nadu
-                                </option>
-
-                                <option value="Telangana">
-                                    Telangana
-                                </option>
-
-                                <option value="Tripura">
-                                    Tripura
-                                </option>
-
-                                <option value="Uttar Pradesh">
-                                    Uttar Pradesh
-                                </option>
-
-                                <option value="Uttarakhand">
-                                    Uttarakhand
-                                </option>
-
-                                <option value="West Bengal">
-                                    West Bengal
-                                </option>
-
-                                <option value="Delhi">
-                                    Delhi
-                                </option>
-
-                                <option value="Jammu and Kashmir">
-                                    Jammu and Kashmir
-                                </option>
-
-                                <option value="Ladakh">
-                                    Ladakh
-                                </option>
-
-                                <option value="Puducherry">
-                                    Puducherry
-                                </option>
-
-                                <option value="Chandigarh">
-                                    Chandigarh
-                                </option>
-
-                                <option value="Dadra and Nagar Haveli and Daman and Diu">
-                                    Dadra and Nagar Haveli and Daman and Diu
-                                </option>
-
-                                <option value="Lakshadweep">
-                                    Lakshadweep
-                                </option>
-
-                                <option value="Andaman and Nicobar Islands">
-                                    Andaman and Nicobar Islands
-                                </option>
-
-                            </select>
-
-                            <small
-                                id="addressStateError"
-                                class="address-error"
-                            ></small>
-
+                            <label class="address-form-label" id="addressStateLabel">State</label>
+                            <div class="addr-select-wrap" id="addrStateDropdown">
+                                <input type="hidden" id="addressState" value="">
+                                <button
+                                    type="button"
+                                    class="addr-select-trigger"
+                                    id="addrStateTrigger"
+                                    aria-labelledby="addressStateLabel"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false"
+                                >
+                                    <span id="addrStateText">Select State</span>
+                                    <i class="bi bi-chevron-down"></i>
+                                </button>
+                                <div class="addr-select-menu" role="listbox">
+                                    <input
+                                        type="text"
+                                        class="addr-select-search"
+                                        id="addrStateSearch"
+                                        placeholder="Search state..."
+                                        autocomplete="off"
+                                    >
+                                    <div class="addr-select-options" id="addrStateOptions"></div>
+                                </div>
+                            </div>
+                            <small id="addressStateError" class="address-error"></small>
                         </div>
-
                     </div>
-
                 </div>
 
-
-                <!-- =================================
-                     ADDITIONAL DETAILS
-                     ================================= -->
-
+                <!-- ADDITIONAL DETAILS -->
                 <div class="address-form-section">
-
-                    <div class="address-form-section-title">
-                        Additional Details
-                    </div>
-
+                    <div class="address-form-section-title">Additional Details</div>
                     <div class="row address-form-row">
-
-                        <!-- LANDMARK -->
-
-                        <div class="col-12 col-md-6">
-
-                            <label
-                                for="addressLandmark"
-                                class="address-form-label"
-                            >
-                                Landmark
-                                <span class="text-muted">
-                                    (Optional)
-                                </span>
+                        <div class="col-12 col-md-5">
+                            <label for="addressLandmark" class="address-form-label">
+                                Landmark <span class="text-muted">(Optional)</span>
                             </label>
-
                             <input
                                 type="text"
                                 id="addressLandmark"
@@ -1078,86 +1049,32 @@
                                 maxlength="100"
                                 placeholder="Nearby landmark"
                             >
-
                         </div>
 
-
-                        <!-- ADDRESS TYPE -->
-
-                        <div class="col-12 col-md-3">
-
-                            <label
-                                for="addressType"
-                                class="address-form-label"
-                            >
-                                Address Type
-                            </label>
-
-                            <select
-                                id="addressType"
-                                class="address-form-select"
-                                required
-                            >
-
-                                <option value="Home">
-                                    Home
-                                </option>
-
-                                <option value="Work">
-                                    Work
-                                </option>
-
-                                <option value="Other">
-                                    Other
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        <!-- DEFAULT ADDRESS -->
-
-                        <div class="col-12 col-md-3">
-
-                            <label class="address-form-label">
-                                Preferences
-                            </label>
-
-                            <div class="default-address-wrap">
-
-                                <div class="form-check">
-
-                                    <input
-                                        class="form-check-input"
-                                        type="checkbox"
-                                        id="addressDefault"
-                                    >
-
-                                    <label
-                                        class="form-check-label"
-                                        for="addressDefault"
-                                    >
-                                        Set as default
-                                    </label>
-
-                                </div>
-
+                        <div class="col-12 col-md-4">
+                            <label class="address-form-label">Address Type</label>
+                            <input type="hidden" id="addressType" value="Home">
+                            <div class="address-type-pills" id="addressTypePills" role="radiogroup" aria-label="Address Type">
+                                <button type="button" role="radio" aria-checked="true" class="address-type-pill active" data-value="Home">Home</button>
+                                <button type="button" role="radio" aria-checked="false" class="address-type-pill" data-value="Work">Work</button>
+                                <button type="button" role="radio" aria-checked="false" class="address-type-pill" data-value="Other">Other</button>
                             </div>
-
                         </div>
 
+                        <div class="col-12 col-md-3">
+                            <label class="address-form-label">Preferences</label>
+                            <div class="default-address-wrap">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="addressDefault">
+                                    <label class="form-check-label" for="addressDefault">Set as default</label>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-
                 </div>
 
-
-                <!-- =================================
-                     ACTION BUTTONS
-                     ================================= -->
-
+                <!-- ACTION BUTTONS -->
                 <div class="address-form-actions">
-
                     <button
                         type="button"
                         class="btn btn-profile-outline address-action-btn"
@@ -1171,16 +1088,192 @@
                         class="btn btn-profile-primary address-action-btn address-save-btn"
                         id="btnSaveAddress"
                     >
-                        <i class="bi bi-check-lg"></i>
-                        Save Address
+                        <i class="bi bi-check-lg"></i> Save Address
                     </button>
-
                 </div>
-
             </form>
 
         </div>
-
     </div>
 
 </div>
+
+<script>
+(() => {
+    const initAddressCustomControls = () => {
+        const stateDropdown = document.getElementById("addrStateDropdown");
+        const stateInput = document.getElementById("addressState");
+        const stateTrigger = document.getElementById("addrStateTrigger");
+        const stateText = document.getElementById("addrStateText");
+        const stateSearch = document.getElementById("addrStateSearch");
+        const stateOptions = document.getElementById("addrStateOptions");
+        const typeInput = document.getElementById("addressType");
+        const typePills = document.querySelectorAll("#addressTypePills .address-type-pill");
+        const pincodeInput = document.getElementById("addressPincode");
+        const pincodeMessage = document.getElementById("pincodeMessage");
+        const formCard = document.getElementById("addressFormCard");
+
+        const addrChefStage = document.getElementById("addrChefStage");
+        const addrChefLabel = document.getElementById("addrChefLabel");
+        const addrChefTitle = document.getElementById("addrChefTitle");
+
+        if (!stateDropdown || !stateInput || stateDropdown.dataset.bound === "true") return;
+        stateDropdown.dataset.bound = "true";
+
+        const setAddrChefState = (stateClass, label, title) => {
+            if (!addrChefStage) return;
+            addrChefStage.classList.remove("state-mapping", "state-searching", "state-locked", "state-oops");
+            if (stateClass) {
+                void addrChefStage.offsetWidth;
+                addrChefStage.classList.add(stateClass);
+            }
+            if (addrChefLabel && label) addrChefLabel.textContent = label;
+            if (addrChefTitle && title) addrChefTitle.textContent = title;
+        };
+
+        const INDIAN_STATES = [
+            "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+            "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+            "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+            "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+            "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+            "Delhi", "Jammu and Kashmir", "Ladakh", "Puducherry", "Chandigarh",
+            "Dadra and Nagar Haveli and Daman and Diu", "Lakshadweep",
+            "Andaman and Nicobar Islands"
+        ];
+
+        const syncStateUI = () => {
+            const val = (stateInput.value || "").trim();
+            stateText.textContent = val || "Select State";
+            stateTrigger.classList.toggle("has-value", Boolean(val));
+            renderStateOptions(stateSearch?.value || "");
+        };
+
+        const syncTypeUI = () => {
+            const val = (typeInput?.value || "Home").trim();
+            typePills.forEach((pill) => {
+                const isActive = pill.dataset.value === val;
+                pill.classList.toggle("active", isActive);
+                pill.setAttribute("aria-checked", String(isActive));
+            });
+        };
+
+        const renderStateOptions = (query = "") => {
+            if (!stateOptions) return;
+            stateOptions.innerHTML = "";
+            const q = query.toLowerCase().trim();
+            const filtered = q
+                ? INDIAN_STATES.filter((s) => s.toLowerCase().includes(q))
+                : INDIAN_STATES;
+
+            if (!filtered.length) {
+                const empty = document.createElement("div");
+                empty.className = "addr-select-empty";
+                empty.textContent = "No matching state found";
+                stateOptions.appendChild(empty);
+                return;
+            }
+
+            filtered.forEach((stateName) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `addr-select-option ${stateInput.value === stateName ? "selected" : ""}`;
+                btn.textContent = stateName;
+                btn.addEventListener("click", () => {
+                    stateInput.value = stateName;
+                    stateInput.dispatchEvent(new Event("change", { bubbles: true }));
+                    syncStateUI();
+                    closeStateMenu();
+                    setAddrChefState("state-locked", "Route Locked", `Delivering to ${stateName}!`);
+                });
+                stateOptions.appendChild(btn);
+            });
+        };
+
+        const closeStateMenu = () => {
+            stateDropdown.classList.remove("open");
+            stateTrigger.setAttribute("aria-expanded", "false");
+        };
+
+        stateTrigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = stateDropdown.classList.toggle("open");
+            stateTrigger.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen && stateSearch) {
+                stateSearch.value = "";
+                renderStateOptions("");
+                requestAnimationFrame(() => stateSearch.focus());
+            }
+        });
+
+        stateSearch?.addEventListener("click", (e) => e.stopPropagation());
+        stateSearch?.addEventListener("input", () => renderStateOptions(stateSearch.value));
+
+        typePills.forEach((pill) => {
+            pill.addEventListener("click", () => {
+                if (!typeInput) return;
+                typeInput.value = pill.dataset.value || "Home";
+                typeInput.dispatchEvent(new Event("change", { bubbles: true }));
+                syncTypeUI();
+            });
+        });
+
+        // React to PIN code typing
+        pincodeInput?.addEventListener("input", () => {
+            const digits = pincodeInput.value.replace(/\D/g, "");
+            if (digits.length === 0) {
+                setAddrChefState("state-mapping", "Plotting Route", "Plotting a new spice drop!");
+            } else if (digits.length < 6) {
+                setAddrChefState("state-searching", "Checking Map", "Checking delivery routes…");
+            }
+        });
+
+        // React to PIN code lookup result set by external address.js
+        if (pincodeMessage) {
+            const pinObserver = new MutationObserver(() => {
+                if (pincodeMessage.classList.contains("success")) {
+                    setAddrChefState("state-locked", "Route Locked", "PIN verified! Ready to dispatch.");
+                } else if (pincodeMessage.classList.contains("error")) {
+                    setAddrChefState("state-oops", "Check PIN Code", "Hmm, double-check that PIN code!");
+                }
+            });
+            pinObserver.observe(pincodeMessage, { attributes: true, attributeFilter: ["class"], childList: true });
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!stateDropdown.contains(e.target)) closeStateMenu();
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && stateDropdown.classList.contains("open")) closeStateMenu();
+        });
+
+        stateInput.addEventListener("change", syncStateUI);
+        typeInput?.addEventListener("change", syncTypeUI);
+
+        if (formCard) {
+            const observer = new MutationObserver(() => {
+                syncStateUI();
+                syncTypeUI();
+                const isFormOpen = !formCard.classList.contains("d-none");
+                if (isFormOpen) {
+                    setAddrChefState("state-mapping", "Plotting Route", "Plotting a new spice drop!");
+                } else {
+                    setAddrChefState("", "Chef Navigator", "Where should we deliver your box?");
+                }
+            });
+            observer.observe(formCard, { attributes: true, attributeFilter: ["class"] });
+        }
+
+        renderStateOptions("");
+        syncStateUI();
+        syncTypeUI();
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initAddressCustomControls);
+    } else {
+        initAddressCustomControls();
+    }
+})();
+</script>

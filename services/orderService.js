@@ -16,7 +16,7 @@ const { calculateCartOffersService } = require("./offerCalculationService");
 const { debitWalletService , creditWalletService } = require("./walletService");
 const crypto = require("crypto");
 
-const {reserveOfferUsageService,consumeOfferUsageService } = require("./offerUsageService");
+const {reserveOfferUsageService,consumeOfferUsageService ,releaseOfferUsageService } = require("./offerUsageService");
 
 const ValidationError = require("../utils/validationError");
 const ReturnRequest = require("../models/returnRequestModel");
@@ -24,28 +24,39 @@ const ReturnRequest = require("../models/returnRequestModel");
 const {   getEligibleStockService, allocateStockByFEFO } = require("./inventoryService");
 const razorpay = require("../config/razorpay");
 
+const {  applyCouponService,allocateCouponDiscountService } = require("./couponService");
 
 
- const validatePlaceOrderData =(data) => {
-    const allowedFields = ["addressId", "paymentMethod"];
-    
-    
-    if(!data || typeof data !== "object"  || Array.isArray(data)) {
-        throw new ValidationError({ order : "Inavalid order request."});
+
+const validatePlaceOrderData = (data) => {
+
+    const allowedFields = [
+        "addressId",
+        "paymentMethod",
+        "couponCode"
+    ];
+
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new ValidationError({
+            order: "Invalid order request."
+        });
     }
-    
-    
-    const unexpectedFields = Object.keys(data).filter((field) => !allowedFields.includes(field));
-    
-    
-    if(unexpectedFields.length > 0) {
-        throw new ValidationError({  order: " Invalid fields found in order request."});
-    } 
-    
-    
-    const { addressId , paymentMethod} = data;
-    
-    
+
+    const unexpectedFields = Object.keys(data).filter(
+        (field) => !allowedFields.includes(field)
+    );
+
+    if (unexpectedFields.length > 0) {
+        throw new ValidationError({
+            order: "Invalid fields found in order request."
+        });
+    }
+
+    const { addressId, paymentMethod } = data;
+
+    let couponCode = null;
+
+    // Validate delivery address.
     if (
         typeof addressId !== "string" ||
         !mongoose.Types.ObjectId.isValid(addressId) ||
@@ -55,28 +66,53 @@ const razorpay = require("../config/razorpay");
             addressId: "Please select a valid delivery address."
         });
     }
-    
-    
-    
-   if (  typeof paymentMethod !== "string" || !["COD", "WALLET"].includes(paymentMethod)) {
-    throw new ValidationError({       paymentMethod: "Invalid payment method selected." });
-}
 
-    
-      return {
+    // Validate payment method.
+    if (
+        typeof paymentMethod !== "string" ||
+        !["COD", "WALLET"].includes(paymentMethod)
+    ) {
+        throw new ValidationError({
+            paymentMethod: "Invalid payment method selected."
+        });
+    }
+
+    // Validate optional coupon code.
+    if (data.couponCode !== undefined && data.couponCode !== null) {
+
+        if (typeof data.couponCode !== "string") {
+            throw new ValidationError({
+                couponCode: "Invalid coupon code."
+            });
+        }
+
+        couponCode = data.couponCode.trim().toUpperCase();
+
+        // Empty string means no coupon selected.
+        if (couponCode === "") {
+            couponCode = null;
+        } else if (!/^[A-Z0-9_-]{3,30}$/.test(couponCode)) {
+            throw new ValidationError({
+                couponCode: "Invalid coupon code format."
+            });
+        }
+    }
+
+    return {
         addressId,
-        paymentMethod
+        paymentMethod,
+        couponCode
     };
-    
- }
- 
- 
+};
+
  
  
  const validateRazorpayOrderData = (data) => {
     
     
-    const allowedFields =  [ "addressId" , "paymentMethod"];
+    const allowedFields =  [ "addressId" , "paymentMethod","couponCode"];
+   
+    let couponCode = null;
     
         if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new ValidationError({
@@ -119,7 +155,27 @@ const razorpay = require("../config/razorpay");
     
     
     
-    return { addressId , paymentMethod};
+    
+    if (data.couponCode !== undefined && data.couponCode !== null) {
+
+    if (typeof data.couponCode !== "string") {
+        throw new ValidationError({
+            couponCode: "Invalid coupon code."
+        });
+    }
+
+    couponCode = data.couponCode.trim().toUpperCase();
+
+    if (couponCode === "") {
+        couponCode = null;
+    } else if (!/^[A-Z0-9_-]{3,30}$/.test(couponCode)) {
+        throw new ValidationError({
+            couponCode: "Invalid coupon code format."
+        });
+    }
+}
+    
+    return { addressId , paymentMethod, couponCode};
     
     
     
@@ -450,29 +506,77 @@ if(!allocation || !allocation.batchId || !mongoose.Types.ObjectId.isValid (alloc
 
  
  
- const calculateOrderTotalService = (cartItems) => {
-    
-     if (!Array.isArray(cartItems) || cartItems.length === 0) {
+const calculateOrderTotalService = ( cartItems,   couponDiscountInPaise = 0, couponAllocations = new Map()) => {
+
+    if (!Array.isArray(cartItems) || cartItems.length === 0) {
         throw new ValidationError({
             cart: "No cart items available for order calculation."
         });
     }
-    
-    
-    let subtotalInPaise = 0;
-    let productDiscountInPaise =0;
-    
-    
-    // calculate individual product details
-    
-    const updatedCartItem = cartItems.map((item) => {
-        
-        if(!item || !item.variantId || !Number.isFinite(item.variantId.price) || item.variantId.price <=0 ||   item.variantId.price > 99999999 ) {
-            throw new ValidationError({price :"Invalid product price was found. Please try again"})
-            
+
+    if (
+        !Number.isSafeInteger(couponDiscountInPaise) ||
+        couponDiscountInPaise < 0
+    ) {
+        throw new ValidationError({
+            coupon: "Invalid coupon discount amount."
+        });
+    }
+
+    // Validate coupon allocation Map.
+    if (!(couponAllocations instanceof Map)) {
+        throw new ValidationError({
+            coupon: "Invalid coupon allocation information."
+        });
+    }
+
+    let allocatedCouponDiscountInPaise = 0;
+
+    for (const [cartItemId, discount] of couponAllocations) {
+
+        if (
+            !mongoose.isValidObjectId(cartItemId) ||
+            !Number.isSafeInteger(discount) ||
+            discount < 0
+        ) {
+            throw new ValidationError({
+                coupon: "Invalid coupon discount allocation."
+            });
         }
-        
-        
+
+        allocatedCouponDiscountInPaise += discount;
+
+        if (!Number.isSafeInteger(allocatedCouponDiscountInPaise)) {
+            throw new ValidationError({
+                coupon: "Total coupon discount exceeds the allowed limit."
+            });
+        }
+    }
+
+    if (allocatedCouponDiscountInPaise !== couponDiscountInPaise) {
+        throw new ValidationError({
+            coupon: "Coupon allocation does not match the total coupon discount."
+        });
+    }
+
+    let subtotalInPaise = 0;
+    let productDiscountInPaise = 0;
+
+    // Calculate individual product details.
+    const updatedCartItem = cartItems.map((item) => {
+
+        if (
+            !item ||
+            !item.variantId ||
+            !Number.isFinite(item.variantId.price) ||
+            item.variantId.price <= 0 ||
+            item.variantId.price > 99999999
+        ) {
+            throw new ValidationError({
+                price: "Invalid product price was found. Please try again."
+            });
+        }
+
         if (
             !Number.isSafeInteger(item.quantity) ||
             item.quantity < 1 ||
@@ -483,12 +587,11 @@ if(!allocation || !allocation.batchId || !mongoose.Types.ObjectId.isValid (alloc
             });
         }
 
-        
         const originalPricePaise = item.originalPricePaise;
         const discountAmountPaise = item.discountAmountPaise;
         const finalPricePaise = item.finalPricePaise;
-        
-          if (
+
+        if (
             !Number.isSafeInteger(originalPricePaise) ||
             originalPricePaise <= 0 ||
             !Number.isSafeInteger(discountAmountPaise) ||
@@ -502,16 +605,12 @@ if(!allocation || !allocation.batchId || !mongoose.Types.ObjectId.isValid (alloc
                 price: "Invalid product offer calculation. Please refresh and try again."
             });
         }
-        
-        
-        
-      const originalItemTotalPaise = originalPricePaise * item.quantity;
-      const discountedItemTotalPaise = finalPricePaise * item.quantity;
-      const itemDiscountPaise = discountAmountPaise * item.quantity;
-      
-      
-        
-            if (
+
+        const originalItemTotalPaise = originalPricePaise * item.quantity;
+        const discountedItemTotalPaise = finalPricePaise * item.quantity;
+        const itemDiscountPaise = discountAmountPaise * item.quantity;
+
+        if (
             !Number.isSafeInteger(originalItemTotalPaise) ||
             !Number.isSafeInteger(discountedItemTotalPaise) ||
             !Number.isSafeInteger(itemDiscountPaise)
@@ -520,13 +619,11 @@ if(!allocation || !allocation.batchId || !mongoose.Types.ObjectId.isValid (alloc
                 amount: "Product total is outside the allowed range."
             });
         }
-        
-        
+
         subtotalInPaise += originalItemTotalPaise;
         productDiscountInPaise += itemDiscountPaise;
-        
-        
-         if (
+
+        if (
             !Number.isSafeInteger(subtotalInPaise) ||
             !Number.isSafeInteger(productDiscountInPaise)
         ) {
@@ -534,18 +631,58 @@ if(!allocation || !allocation.batchId || !mongoose.Types.ObjectId.isValid (alloc
                 amount: "Order subtotal is outside the allowed range."
             });
         }
-        
-        
-        
-        return {...item, itemTotal : discountedItemTotalPaise / 100};
-        
-        
-         });
-    
-         
-const discountedSubtotalInPaise = subtotalInPaise - productDiscountInPaise;
-         
+
+        // Get coupon discount allocated to this cart item.
+        const cartItemId = item._id?.toString();
+
+        if (!mongoose.isValidObjectId(cartItemId)) {
+            throw new ValidationError({
+                cart: "Invalid cart item information."
+            });
+        }
+
+        const itemCouponDiscountInPaise =   couponAllocations.get(cartItemId) ?? 0;
+
+        const minimumSellingPricePaise = item.minimumSellingPricePaise;
+
+        const maximumCouponDiscountInPaise =   (finalPricePaise - minimumSellingPricePaise) * item.quantity;
+
         if (
+            !Number.isSafeInteger(minimumSellingPricePaise) ||
+            minimumSellingPricePaise < 0 ||
+            minimumSellingPricePaise > finalPricePaise ||
+            !Number.isSafeInteger(maximumCouponDiscountInPaise) ||
+            !Number.isSafeInteger(itemCouponDiscountInPaise) ||
+            itemCouponDiscountInPaise < 0 ||
+            itemCouponDiscountInPaise > maximumCouponDiscountInPaise
+        ) {
+            throw new ValidationError({
+                coupon: "Coupon discount exceeds the allowed product discount."
+            });
+        }
+
+        const finalItemTotalPaise =
+            discountedItemTotalPaise - itemCouponDiscountInPaise;
+
+        if (
+            !Number.isSafeInteger(finalItemTotalPaise) ||
+            finalItemTotalPaise <= 0
+        ) {
+            throw new ValidationError({
+                amount: "Invalid final product amount after coupon discount."
+            });
+        }
+
+        return {
+            ...item,
+            itemTotal: finalItemTotalPaise / 100
+        };
+
+    });
+
+    const discountedSubtotalInPaise = subtotalInPaise - productDiscountInPaise;
+
+    if (
         !Number.isSafeInteger(discountedSubtotalInPaise) ||
         discountedSubtotalInPaise < 0
     ) {
@@ -553,16 +690,25 @@ const discountedSubtotalInPaise = subtotalInPaise - productDiscountInPaise;
             amount: "Invalid discounted order subtotal."
         });
     }
-    
-    
-    const couponDiscountInPaise =0;
+
+    if (couponDiscountInPaise > discountedSubtotalInPaise) {
+        throw new ValidationError({
+            coupon: "Coupon discount cannot exceed the discounted subtotal."
+        });
+    }
+
     const totalDiscountInPaise = productDiscountInPaise + couponDiscountInPaise;
-    
-    const shippingChargeInPaise = subtotalInPaise >= 50000 ? 0: 5000;
-    
-    const finalAmountInPaise = subtotalInPaise + shippingChargeInPaise - totalDiscountInPaise;
-    
-    
+
+    if (!Number.isSafeInteger(totalDiscountInPaise)) {
+        throw new ValidationError({
+            amount: "Total discount exceeds the allowed limit."
+        });
+    }
+
+    const shippingChargeInPaise = subtotalInPaise >= 50000 ? 0 : 5000;
+
+    const finalAmountInPaise =subtotalInPaise + shippingChargeInPaise - totalDiscountInPaise;
+
     if (
         !Number.isSafeInteger(finalAmountInPaise) ||
         finalAmountInPaise < 0
@@ -571,30 +717,35 @@ const discountedSubtotalInPaise = subtotalInPaise - productDiscountInPaise;
             amount: "Invalid final order amount."
         });
     }
-        
+
     return {
-        
-        cartItems : updatedCartItem,
-        subtotal : subtotalInPaise / 100,
-        
-        productDiscount : productDiscountInPaise / 100,
-        couponDiscount : couponDiscountInPaise / 100,
-        totalDiscount : totalDiscountInPaise / 100,
-        
-        shippingCharge : shippingChargeInPaise / 100,
-        
-        finalAmount : finalAmountInPaise / 100
-        
-        
-        
+
+        cartItems: updatedCartItem,
+
+        subtotal: subtotalInPaise / 100,
+
+        productDiscount: productDiscountInPaise / 100,
+
+        couponDiscount: couponDiscountInPaise / 100,
+
+        totalDiscount: totalDiscountInPaise / 100,
+
+        shippingCharge: shippingChargeInPaise / 100,
+
+        finalAmount: finalAmountInPaise / 100
+
     };
-    
-    
-    
- };
+
+};
+
  
  
- const prepareOrderItemsData = (cartItems) => {
+ 
+ 
+ 
+ 
+ 
+const prepareOrderItemsData = (cartItems, couponAllocations = new Map()) => {
 
     if (!Array.isArray(cartItems) || cartItems.length === 0) {
         throw new ValidationError({
@@ -602,13 +753,55 @@ const discountedSubtotalInPaise = subtotalInPaise - productDiscountInPaise;
         });
     }
 
+    if (!(couponAllocations instanceof Map)) {
+        throw new ValidationError({
+            coupon: "Invalid coupon allocation information."
+        });
+    }
+
+    const cartItemIds = new Set();
+    let totalCouponDiscountInPaise = 0;
+
+    // Validate coupon allocation entries.
+    for (const [cartItemId, discount] of couponAllocations) {
+
+        if (
+            !mongoose.isValidObjectId(cartItemId) ||
+            !Number.isSafeInteger(discount) ||
+            discount < 0
+        ) {
+            throw new ValidationError({
+                coupon: "Invalid coupon discount allocation."
+            });
+        }
+
+        if (cartItemIds.has(cartItemId.toString())) {
+            throw new ValidationError({
+                coupon: "Duplicate cart item allocation found."
+            });
+        }
+
+        cartItemIds.add(cartItemId.toString());
+
+        totalCouponDiscountInPaise += discount;
+
+        if (!Number.isSafeInteger(totalCouponDiscountInPaise)) {
+            throw new ValidationError({
+                coupon: "Total coupon discount exceeds the allowed limit."
+            });
+        }
+    }
+
+    const orderItemIds = new Set();
+
     const orderItemsData = cartItems.map((item) => {
 
-        // validating product and variant information
+        // Validate product and variant information.
         if (
             !item ||
             !item.variantId ||
             !item.variantId.productId ||
+            !mongoose.Types.ObjectId.isValid(item._id) ||
             !mongoose.Types.ObjectId.isValid(item.variantId._id) ||
             !mongoose.Types.ObjectId.isValid(item.variantId.productId._id) ||
             typeof item.variantId.productId.name !== "string" ||
@@ -621,55 +814,95 @@ const discountedSubtotalInPaise = subtotalInPaise - productDiscountInPaise;
             });
         }
 
-      
-// validate price, quantity and item total
-if (
-    typeof item.variantId.price !== "number" ||
-    !Number.isFinite(item.variantId.price) ||
-    item.variantId.price <= 0 ||
-    item.variantId.price > 99999999 ||
-    !Number.isSafeInteger(item.quantity) ||
-    item.quantity < 1 ||
-    item.quantity > 10 ||
-    typeof item.itemTotal !== "number" ||
-    !Number.isFinite(item.itemTotal) ||
-    item.itemTotal <= 0
-) {
-    throw new ValidationError({
-        amount: "Invalid order item information."
-    });
-}
+        const cartItemId = item._id.toString();
 
-const originalPricePaise = item.originalPricePaise;
-const discountAmountPaise = item.discountAmountPaise;
-const finalPricePaise = item.finalPricePaise;
-const itemTotalInPaise = Math.round(item.itemTotal * 100);
+        // Prevent duplicate cart items.
+        if (orderItemIds.has(cartItemId)) {
+            throw new ValidationError({
+                cart: "Duplicate cart item found."
+            });
+        }
 
-if (
-    !Number.isSafeInteger(originalPricePaise) ||
-    originalPricePaise <= 0 ||
-    !Number.isSafeInteger(discountAmountPaise) ||
-    discountAmountPaise < 0 ||
-    !Number.isSafeInteger(finalPricePaise) ||
-    finalPricePaise <= 0 ||
-    originalPricePaise !== Math.round(item.variantId.price * 100) ||
-    originalPricePaise - discountAmountPaise !== finalPricePaise ||
-    !Number.isSafeInteger(itemTotalInPaise) ||
-    itemTotalInPaise !== finalPricePaise * item.quantity
-) {
-    throw new ValidationError({
-        amount: "Order item total does not match the discounted product price and quantity."
-    });
-}
-  
-        
-        
-        
-        
-        
-        
-        
-        // validate stock allocation
+        orderItemIds.add(cartItemId);
+
+        // Validate price, quantity and item total.
+        if (
+            typeof item.variantId.price !== "number" ||
+            !Number.isFinite(item.variantId.price) ||
+            item.variantId.price <= 0 ||
+            item.variantId.price > 99999999 ||
+            !Number.isSafeInteger(item.quantity) ||
+            item.quantity < 1 ||
+            item.quantity > 10 ||
+            typeof item.itemTotal !== "number" ||
+            !Number.isFinite(item.itemTotal) ||
+            item.itemTotal <= 0
+        ) {
+            throw new ValidationError({
+                amount: "Invalid order item information."
+            });
+        }
+
+        const originalPricePaise = item.originalPricePaise;
+        const discountAmountPaise = item.discountAmountPaise;
+        const finalPricePaise = item.finalPricePaise;
+        const minimumSellingPricePaise = item.minimumSellingPricePaise;
+
+        const itemTotalInPaise = Math.round(item.itemTotal * 100);
+
+        if (
+            !Number.isSafeInteger(originalPricePaise) ||
+            originalPricePaise <= 0 ||
+            !Number.isSafeInteger(discountAmountPaise) ||
+            discountAmountPaise < 0 ||
+            discountAmountPaise > originalPricePaise ||
+            !Number.isSafeInteger(finalPricePaise) ||
+            finalPricePaise <= 0 ||
+            !Number.isSafeInteger(minimumSellingPricePaise) ||
+            minimumSellingPricePaise < 0 ||
+            minimumSellingPricePaise > finalPricePaise ||
+            originalPricePaise !== Math.round(item.variantId.price * 100) ||
+            originalPricePaise - discountAmountPaise !== finalPricePaise
+        ) {
+            throw new ValidationError({
+                amount: "Invalid product pricing information."
+            });
+        }
+
+        // Get the coupon discount allocated to this cart item.
+        const couponDiscountInPaise =
+            couponAllocations.get(cartItemId) ?? 0;
+
+        const maximumCouponDiscountInPaise =
+            (finalPricePaise - minimumSellingPricePaise) * item.quantity;
+
+        if (
+            !Number.isSafeInteger(maximumCouponDiscountInPaise) ||
+            !Number.isSafeInteger(couponDiscountInPaise) ||
+            couponDiscountInPaise < 0 ||
+            couponDiscountInPaise > maximumCouponDiscountInPaise
+        ) {
+            throw new ValidationError({
+                coupon: "Coupon discount exceeds the allowed product discount."
+            });
+        }
+
+        // Calculate expected item total after coupon discount.
+        const expectedItemTotalInPaise =
+            (finalPricePaise * item.quantity) - couponDiscountInPaise;
+
+        if (
+            !Number.isSafeInteger(itemTotalInPaise) ||
+            itemTotalInPaise <= 0 ||
+            !Number.isSafeInteger(expectedItemTotalInPaise) ||
+            itemTotalInPaise !== expectedItemTotalInPaise
+        ) {
+            throw new ValidationError({
+                amount: "Order item total does not match the product and coupon discounts."
+            });
+        }
+
+        // Validate stock allocation.
         if (
             !Array.isArray(item.stockAllocation) ||
             item.stockAllocation.length === 0
@@ -682,7 +915,7 @@ if (
         let totalAllocatedQuantity = 0;
         const allocatedBatchIds = new Set();
 
-        // preparing snapshots for stock allocation
+        // Prepare stock allocation snapshots.
         const stockAllocation = item.stockAllocation.map((allocation) => {
 
             if (
@@ -701,7 +934,9 @@ if (
                 });
             }
 
-            const expiryDate = new Date(`${allocation.expiryDate}T00:00:00.000Z`);
+            const expiryDate = new Date(
+                `${allocation.expiryDate}T00:00:00.000Z`
+            );
 
             if (
                 Number.isNaN(expiryDate.getTime()) ||
@@ -736,47 +971,53 @@ if (
                 allocatedQuantity: allocation.allocatedQuantity,
                 expiryDate: allocation.expiryDate
             };
-
         });
 
-        if(totalAllocatedQuantity !== item.quantity) {
+        if (totalAllocatedQuantity !== item.quantity) {
             throw new ValidationError({
                 stock: "Allocated stock quantity does not match the ordered quantity."
             });
         }
 
-        // this is prepare the order item data.
+        return {
 
-     
-return {
-    
-    
-    cartItemId : item._id,
-    productId: item.variantId.productId._id,
-    variantId: item.variantId._id,
-    productName: item.variantId.productId.name,
-    variantName: item.variantId.variantName,
+            cartItemId: item._id,
+            productId: item.variantId.productId._id,
+            variantId: item.variantId._id,
+            productName: item.variantId.productId.name,
+            variantName: item.variantId.variantName,
 
-    // Price snapshots in rupees
-    originalPrice: originalPricePaise / 100,
-    price: finalPricePaise / 100,
-    offerDiscount: discountAmountPaise / 100,
+            // Price snapshots in rupees.
+            originalPrice: originalPricePaise / 100,
+            price: finalPricePaise / 100,
+            offerDiscount: discountAmountPaise / 100,
+            couponDiscount: couponDiscountInPaise / 100,
 
-    // Applied offer information
-    appliedOfferId: item.appliedOffer?.offerId || null,
-    appliedOfferType: item.appliedOffer?.offerType || null,
+            // Applied offer information.
+            appliedOfferId: item.appliedOffer?.offerId || null,
+            appliedOfferType: item.appliedOffer?.offerType || null,
 
-    quantity: item.quantity,
-    itemTotal: item.itemTotal,
-    stockAllocations: stockAllocation
-};
-
-
+            quantity: item.quantity,
+            itemTotal: itemTotalInPaise / 100,
+            stockAllocations: stockAllocation
+        };
     });
 
-    return orderItemsData;
+    // Ensure every allocation belongs to an actual order item.
+    for (const cartItemId of cartItemIds) {
 
+        if (!orderItemIds.has(cartItemId)) {
+            throw new ValidationError({
+                coupon: "Coupon allocation contains an unknown cart item."
+            });
+        }
+    }
+
+    return orderItemsData;
 };
+
+
+
 
 
 
@@ -803,7 +1044,8 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
     const requestFingerprint= crypto.createHash("sha256")
     .update(JSON.stringify({ userId : String(userId) , 
         addressId : validatedData.addressId.toLowerCase(),
-        paymentMethod : validatedData.paymentMethod
+        paymentMethod : validatedData.paymentMethod,
+        couponCode : validatedData.couponCode
         
     })). digest("hex");
     
@@ -848,12 +1090,27 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
             const cartItemsWithOffers = await calculateCartOffersService(stockvalidatedCartItems);
             
             
-            const allocatedCartItems = allocateOrderStockService(cartItemsWithOffers);
-            
-            
-            const orderTotals = calculateOrderTotalService( allocatedCartItems);
-            
-            const orderItemsData = prepareOrderItemsData(orderTotals.cartItems);
+           const allocatedCartItems = allocateOrderStockService(cartItemsWithOffers);
+
+let couponDetails = null;
+let couponDiscountInPaise = 0;
+let couponAllocations = new Map();
+
+if (validatedData.couponCode) {
+
+couponDetails = await applyCouponService(
+        validatedData.couponCode,
+        allocatedCartItems
+    );
+
+    couponDiscountInPaise = couponDetails.couponDiscountInPaise;
+
+    couponAllocations = allocateCouponDiscountService( allocatedCartItems, couponDiscountInPaise);
+}
+
+const orderTotals = calculateOrderTotalService( allocatedCartItems,  couponDiscountInPaise , couponAllocations);
+
+const orderItemsData = prepareOrderItemsData( orderTotals.cartItems,couponAllocations );
             
             await deductOrderStockService(orderTotals.cartItems , session);
             
@@ -877,6 +1134,8 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
                 subtotal: orderTotals.subtotal,
                 productDiscount: orderTotals.productDiscount,
                 couponDiscount: orderTotals.couponDiscount,
+                couponId: couponDetails?.couponId || null,
+                couponCode: couponDetails?.couponCode || null,
                 totalDiscount: orderTotals.totalDiscount,
                 shippingCharge: orderTotals.shippingCharge,
                 finalAmount: orderTotals.finalAmount,
@@ -1027,7 +1286,8 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
         .update(JSON.stringify({
             userId: String(userId),
             addressId: validatedData.addressId.toLowerCase(),
-            paymentMethod: validatedData.paymentMethod
+            paymentMethod: validatedData.paymentMethod,
+            couponCode : validatedData.couponCode
         }))
         .digest("hex");
         
@@ -1110,16 +1370,29 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
                 const cartItemsWithOffers = await calculateCartOffersService(stockValidatedCartItems);
                 
                 
-                //allocate invent using FEFO
+                                //allocate invent using FEFO
+
+                const allocatedCartItems = allocateOrderStockService(cartItemsWithOffers)
                 
-                const allocatedCartItems = allocateOrderStockService(cartItemsWithOffers);
                 
-                // final order amount
                 
-                const orderTotals = calculateOrderTotalService ( allocatedCartItems);
-                
-                const orderItemsData = prepareOrderItemsData(orderTotals.cartItems);
-                
+              
+                let couponDetails = null;
+             let couponDiscountInPaise = 0;
+             let couponAllocations = new Map();
+
+if (validatedData.couponCode) {
+
+    couponDetails = await applyCouponService(   validatedData.couponCode, allocatedCartItems);
+
+    couponDiscountInPaise = couponDetails.couponDiscountInPaise;
+
+    couponAllocations = allocateCouponDiscountService(    allocatedCartItems,couponDiscountInPaise);
+}
+
+const orderTotals = calculateOrderTotalService(   allocatedCartItems, couponDiscountInPaise,couponAllocations );
+
+const orderItemsData = prepareOrderItemsData( orderTotals.cartItems,   couponAllocations);
                 
                 // deduct stock in a active transaction
                 await deductOrderStockService(orderTotals.cartItems , session);
@@ -1146,6 +1419,8 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
                 subtotal: orderTotals.subtotal,
                 productDiscount: orderTotals.productDiscount,
                 couponDiscount: orderTotals.couponDiscount,
+                couponId: couponDetails?.couponId || null,
+                couponCode: couponDetails?.couponCode || null,
                 totalDiscount: orderTotals.totalDiscount,
                 shippingCharge: orderTotals.shippingCharge,
                 finalAmount: orderTotals.finalAmount,
@@ -1192,7 +1467,7 @@ const validatedIdempotencyKey = validateIdempotencyKey(idempotencyKey);
             for(const offerId of appliedOfferIds) {
                 
                 
-                await reserveOfferUsageService(offerId , userId, order._id , session);
+                await reserveOfferUsageService(offerId , userId, order._id.toString() , session);
                 
             }
             
@@ -1277,7 +1552,8 @@ const createRazorpayGatewayOrderService = async(orderId , userId) => {
     
     
     const order = await Order.findOne({orderId , userId , paymentMethod : "Razorpay"})
-    .select("orderId finalAmount paymentStatus orderStatus paymentExpiresAt razorpayOrderId");
+    .select("orderId finalAmount paymentStatus orderStatus paymentExpiresAt razorpayOrderId")
+    .lean()
     
     
     
@@ -1682,7 +1958,7 @@ const processRazorpaySuccessfulPaymentService = async(orderId , razorpayPayment 
     
     
       for (const offerUsage of offerUsages) {
-        await consumeOfferUsageService(offerUsage._id, session);
+        await consumeOfferUsageService(offerUsage._id.toString(), session);
     }
     
     
@@ -2083,6 +2359,12 @@ const getMyOrdersService = async (userId, page = 1, limit = 10) => {
                         throw new ValidationError({order : "Order not found"});
                     }
                     
+                    
+                    // Only pending Razorpay orders can access the payment failure page.
+    
+                    
+                    
+                    
                     const orderItems = await OrderItem.find({orderId : order._id}).select( "productName variantName price quantity itemTotal itemStatus cancellationReason returnStatus returnReason")
                                          .sort({createdAt :1 , _id:1}).lean();
                                          
@@ -2095,6 +2377,81 @@ const getMyOrdersService = async (userId, page = 1, limit = 10) => {
                     
     
     }
+    
+    
+    
+    
+    const getOrderFailureService = async (orderId, userId) => {
+
+    if (
+        typeof orderId !== "string" ||
+        !/^NB[A-F0-9]{16}$/.test(orderId)
+    ) {
+        throw new ValidationError({
+            order: "Invalid order ID."
+        });
+    }
+
+    if (
+        typeof userId !== "string" ||
+        !/^[a-fA-F0-9]{24}$/.test(userId) ||
+        !mongoose.Types.ObjectId.isValid(userId)
+    ) {
+        throw new ValidationError({
+            user: "Invalid user information."
+        });
+    }
+
+    const order = await Order.findOne({
+        orderId,
+        userId,
+        paymentMethod: "Razorpay"
+    })
+    .select("orderId createdAt orderStatus subtotal productDiscount couponDiscount totalDiscount shippingCharge finalAmount paymentMethod paymentStatus address expectedDelivery paymentExpiresAt")
+    .lean();
+
+    if (!order) {
+        throw new ValidationError({
+            order: "Order not found."
+        });
+    }
+
+    if (
+        order.paymentStatus !== "Pending" ||
+        order.orderStatus !== "Pending Payment"
+    ) {
+        throw new ValidationError({
+            payment: "This order is not eligible for payment retry."
+        });
+    }
+
+    const orderItems = await OrderItem.find({
+        orderId: order._id
+    })
+    .select("productName variantName price quantity itemTotal")
+    .sort({ createdAt: 1, _id: 1 })
+    .lean();
+
+    if (!orderItems || orderItems.length === 0) {
+        throw new ValidationError({
+            order: "Order items were not found."
+        });
+    }
+
+    return {
+        order,
+        orderItems
+    };
+};
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
   
 const restoreOrderItemStockService = async (orderItem, session) => {
@@ -2196,6 +2553,117 @@ const restoreOrderItemStockService = async (orderItem, session) => {
 
     
     
+
+
+
+const expirePendingRazorpayOrdersService = async () => {
+
+    const now = new Date();
+
+    // Find expired Razorpay orders.
+    const expiredOrders = await Order.find({
+        paymentMethod: "Razorpay",
+        paymentStatus: "Pending",
+        orderStatus: "Pending Payment",
+        paymentExpiresAt: { $lte: now }
+    })
+        .select("_id")
+        .limit(100)
+        .lean();
+
+    let expiredCount = 0;
+
+    for (const expiredOrder of expiredOrders) {
+
+        const session = await mongoose.startSession();
+
+        try {
+
+            await session.withTransaction(async () => {
+
+                const order = await Order.findOneAndUpdate(
+                    {
+                        _id: expiredOrder._id,
+                        paymentMethod: "Razorpay",
+                        paymentStatus: "Pending",
+                        orderStatus: "Pending Payment",
+                        paymentExpiresAt: { $lte: now }
+                    },
+                    {
+                        $set: {
+                            paymentStatus: "Failed",
+                            orderStatus: "Cancelled"
+                        },
+                        $push: {
+                            statusHistory: {
+                                status: "Cancelled",
+                                updatedAt: now
+                            }
+                        }
+                    },
+                    {
+                        new: true,
+                        session,
+                        runValidators: true
+                    }
+                );
+
+                // Another process may have already completed or expired it.
+                if (!order) {
+                    return;
+                }
+
+                // Restore the originally allocated inventory.
+                const orderItems = await OrderItem.find({
+                    orderId: order._id
+                }).session(session);
+
+                if (!orderItems || orderItems.length === 0) {
+                    throw new ValidationError({
+                        order: "No order items found during payment expiry."
+                    });
+                }
+
+                for (const item of orderItems) {
+                    await restoreOrderItemStockService(item, session);
+                }
+
+                // Release reserved offer usage.
+                const reservedOffers = await OfferUsage.find({
+                    orderId: order._id,
+                    status: "RESERVED"
+                }).session(session);
+
+                for (const offerUsage of reservedOffers) {
+                    await releaseOfferUsageService(
+                        offerUsage._id.toString(),
+                        session
+                    );
+                }
+
+                expiredCount++;
+
+            });
+
+        } finally {
+            await session.endSession();
+        }
+    }
+
+    return {
+        expiredCount
+    };
+};
+
+
+
+
+
+
+
+
+
+
 const cancelOrderItemsService = async(orderId, userId, itemId = null , cancellationReason = null , isAdmin = false) => {
     
     if (
@@ -2415,13 +2883,15 @@ const remainingItems = await OrderItem.find({
     orderId: order._id,
     itemStatus: {$ne: "Cancelled"}
 })
-.select("originalPrice offerDiscount itemTotal quantity")
+.select("originalPrice offerDiscount itemTotal quantity couponDiscount")
 .session(session)
 .lean();
 
 let subtotalInPaise = 0;
 let productDiscountInPaise = 0;
 let discountedSubtotalInPaise = 0;
+let couponDiscountInPaise = 0;
+
 
 
 
@@ -2435,7 +2905,8 @@ for (const item of remainingItems) {
         !Number.isSafeInteger(item.quantity) ||
         item.quantity <= 0 ||
         !Number.isFinite(item.itemTotal) ||
-        item.itemTotal <= 0
+        item.itemTotal <= 0 || 
+        !Number.isFinite(item.couponDiscount) || item.couponDiscount < 0 
     ) {
         throw new ValidationError({
             amount: "Invalid remaining order item amount."
@@ -2448,11 +2919,15 @@ for (const item of remainingItems) {
     
     
     const itemTotalInPaise = Math.round(item.itemTotal * 100);
+    
+    const itemCouponDiscountPaise = Math.round(item.couponDiscount * 100);
 
   if (
     !Number.isSafeInteger(originalPricePaise) ||
     !Number.isSafeInteger(discountPaise) ||
     !Number.isSafeInteger(itemTotalInPaise) ||
+    !Number.isSafeInteger(itemCouponDiscountPaise) ||
+   Math.abs(item.couponDiscount * 100 - itemCouponDiscountPaise) > 0.000001 ||
     Math.abs(item.originalPrice * 100 - originalPricePaise) > 0.000001 ||
     Math.abs(item.offerDiscount * 100 - discountPaise) > 0.000001 ||
     Math.abs(item.itemTotal * 100 - itemTotalInPaise) > 0.000001
@@ -2471,10 +2946,13 @@ for (const item of remainingItems) {
     
     
     
-  if (
+if (
     !Number.isSafeInteger(originalItemTotalPaise) ||
     !Number.isSafeInteger(itemDiscountPaise) ||
-    originalItemTotalPaise - itemDiscountPaise !== itemTotalInPaise
+    !Number.isSafeInteger(itemCouponDiscountPaise) ||
+    originalItemTotalPaise -
+        itemDiscountPaise -
+        itemCouponDiscountPaise !== itemTotalInPaise
 ) {
         throw new ValidationError({
             amount: "Remaining order item calculation is inconsistent."
@@ -2490,6 +2968,8 @@ for (const item of remainingItems) {
     
     discountedSubtotalInPaise += itemTotalInPaise;
     
+    couponDiscountInPaise += itemCouponDiscountPaise;
+    
 
      if (
         !Number.isSafeInteger(subtotalInPaise) ||
@@ -2502,23 +2982,17 @@ for (const item of remainingItems) {
     }
 }
 
-const couponDiscountInPaise = 0;
 const totalDiscountInPaise = productDiscountInPaise + couponDiscountInPaise;
 
-const shippingChargeInPaise = subtotalInPaise === 0
-    ? 0
-    : subtotalInPaise >= 50000
-        ? 0
-        : 5000;
+const shippingChargeInPaise = subtotalInPaise === 0? 0    : subtotalInPaise >= 50000 ? 0  : 5000;
 
 const finalAmountInPaise =
     subtotalInPaise + shippingChargeInPaise - totalDiscountInPaise;
 
 if (
-    !Number.isSafeInteger(finalAmountInPaise) ||
-    finalAmountInPaise < 0 ||
-    subtotalInPaise - productDiscountInPaise !== discountedSubtotalInPaise
-) {
+    !Number.isSafeInteger(finalAmountInPaise) ||   finalAmountInPaise < 0 || !Number.isSafeInteger(totalDiscountInPaise) || 
+    subtotalInPaise - productDiscountInPaise -  couponDiscountInPaise !== discountedSubtotalInPaise ) {
+        
     throw new ValidationError({
         amount: "Invalid final order amount."
     });
@@ -2703,4 +3177,8 @@ finalAmount: recalculatedOrder.finalAmount
     
     
  
-module.exports = {validatePlaceOrderData, placeOrderService,getMyOrdersService,getOrderSuccessService , getOrderDetailsService, cancelOrderItemsService ,createRazorpayPendingOrderService , createRazorpayGatewayOrderService, verifyRazorpayPaymentSignatureService, verifyRazorpayPaymentService, processRazorpaySuccessfulPaymentService};
+module.exports = {validatePlaceOrderData, placeOrderService,getMyOrdersService,getOrderSuccessService , getOrderDetailsService, cancelOrderItemsService ,createRazorpayPendingOrderService , createRazorpayGatewayOrderService, verifyRazorpayPaymentSignatureService, verifyRazorpayPaymentService, processRazorpaySuccessfulPaymentService
+    
+     , expirePendingRazorpayOrdersService , getOrderFailureService
+    
+};

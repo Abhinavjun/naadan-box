@@ -1,17 +1,24 @@
+<%
+    const safeEmail = typeof email !== "undefined" && email ? String(email) : "your email address";
+    const safeOtpError = typeof otpError !== "undefined" && otpError ? String(otpError) : "";
+    const safeOtpSuccess = typeof otpSuccess !== "undefined" && otpSuccess ? String(otpSuccess) : "";
+    const safeResendRemaining = typeof resendRemaining !== "undefined" && Number.isFinite(Number(resendRemaining))
+        ? Math.max(0, Math.floor(Number(resendRemaining)))
+        : 0;
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Email Verification - Naadan Box</title>
+    <title>Verify Email - Naadan Box</title>
 
-    <!-- Bootstrap -->
+    <!-- Bootstrap 5 CSS -->
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
         rel="stylesheet"
     >
-
     <!-- Bootstrap Icons -->
     <link
         rel="stylesheet"
@@ -19,667 +26,697 @@
     >
 
     <style>
+        /* --- NAADAN BOX BRAND PALETTE --- */
         :root {
             --brand-primary-green: #1B4D2E;
             --brand-hover-green: #133821;
-            --brand-gold: #C89B3C;
+            --brand-gold: #B8860B;
+            --brand-gold-soft: #E5C158;
             --background-cream: #FBF7EE;
             --card-background: #F8F3E6;
-            --primary-text-dark: #1F2D26;
-            --muted-text: #718078;
-            --border-divider-neutral: #E3DED3;
-            --input-bg-subtle: #FAF7F0;
+            --primary-text-dark: #222222;
+            --muted-text: #6C757D;
+            --border-divider-neutral: #E0DACF;
             --danger-validation-red: #DC3545;
-            --success-green: #198754;
+            --warm-white: #FFFEFA;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
 
-        html,
         body {
-            width: 100%;
-            height: 100%;
             margin: 0;
             padding: 0;
-        }
-
-        body {
-            background: var(--background-cream);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--brand-primary-green);
             color: var(--primary-text-dark);
-            font-family:
-                -apple-system,
-                BlinkMacSystemFont,
-                "Segoe UI",
-                Roboto,
-                "Helvetica Neue",
-                Arial,
-                sans-serif;
-            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow-x: hidden;
         }
 
-        /* ================================
-           HEADER
-        ================================= */
-
+        /* --- SHARED HEADER --- */
         .auth-header {
-            height: 72px;
+            height: 68px;
+            flex-shrink: 0;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             padding: 0 4%;
             background: var(--background-cream);
             border-bottom: 1px solid var(--border-divider-neutral);
-            position: relative;
-            z-index: 10;
-            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1040;
         }
 
         .auth-brand {
             color: var(--brand-primary-green);
             text-decoration: none;
-            font-size: 1.7rem;
+            font-size: 1.45rem;
             font-weight: 800;
-            letter-spacing: .6px;
+            letter-spacing: 0.5px;
         }
+        .auth-brand:hover { color: var(--brand-primary-green); }
 
-        .auth-brand:hover {
+        .header-store-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 99px;
+            border: 1.5px solid var(--border-divider-neutral);
+            background: var(--warm-white);
             color: var(--brand-primary-green);
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+        .header-store-link:hover {
+            border-color: var(--brand-primary-green);
+            background: var(--brand-primary-green);
+            color: #ffffff;
         }
 
-        /* ================================
-           MAIN
-        ================================= */
-
+        /* --- FOREST GREEN D2C GRID STAGE --- */
         .verify-main {
-            height: calc(100vh - 72px - 58px);
-            min-height: 0;
+            position: relative;
+            flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 1rem 6%;
-            position: relative;
+            padding: 24px 4%;
+            background-color: var(--brand-primary-green);
+            background-image:
+                linear-gradient(rgba(251, 247, 238, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 247, 238, 0.055) 1px, transparent 1px);
+            background-size: 56px 56px;
             overflow: hidden;
         }
 
-        /* ================================
-           LEAF DECORATIONS
-        ================================= */
-
-        .leaf {
+        /* Ambient Culinary Accents */
+        .floating-spice-bg {
             position: absolute;
+            inset: 0;
             pointer-events: none;
-            z-index: 1;
-            background:
-                linear-gradient(
-                    135deg,
-                    rgba(27, 77, 46, .07),
-                    rgba(200, 155, 60, .04)
-                );
+            z-index: 0;
+            overflow: hidden;
         }
-
-        .leaf-one {
-            width: 190px;
-            height: 190px;
-            left: -75px;
-            bottom: -75px;
-            border-radius: 0 80% 0 80%;
-            transform: rotate(25deg);
-            opacity: .6;
-        }
-
-        .leaf-one::after {
-            content: "";
+        .float-spice {
             position: absolute;
-            width: 2px;
-            height: 155px;
-            background: rgba(200, 155, 60, .10);
-            left: 49%;
-            top: 15px;
-            transform: rotate(-35deg);
+            font-size: 26px;
+            opacity: 0.13;
+            user-select: none;
+            animation: driftSpice 15s ease-in-out infinite;
+        }
+        .spice-1 { top: 10%; left: 4%; font-size: 30px; }
+        .spice-2 { top: 24%; right: 4%; font-size: 32px; animation-delay: -4s; animation-duration: 18s; }
+        .spice-3 { bottom: 14%; left: 3%; font-size: 24px; animation-delay: -6s; animation-duration: 16s; }
+        .spice-4 { bottom: 9%; right: 5%; font-size: 26px; animation-delay: -2s; animation-duration: 14s; }
+
+        @keyframes driftSpice {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(8px, -14px) rotate(8deg); }
         }
 
-        .leaf-two {
-            width: 210px;
-            height: 210px;
-            right: -75px;
-            top: -75px;
-            border-radius: 80% 0 80% 0;
-            transform: rotate(25deg);
-            opacity: .6;
-        }
-
-        .leaf-two::after {
-            content: "";
-            position: absolute;
-            width: 2px;
-            height: 175px;
-            background: rgba(200, 155, 60, .10);
-            left: 49%;
-            top: 12px;
-            transform: rotate(35deg);
-        }
-
-        .leaf-three {
-            width: 115px;
-            height: 115px;
-            right: 8%;
-            bottom: -75px;
-            border-radius: 80% 0 80% 0;
-            transform: rotate(65deg);
-            opacity: .25;
-        }
-
-        /* ================================
-           VERIFICATION CARD
-        ================================= */
-
+        /* --- MAIN VERIFICATION CARD --- */
         .verification-card {
-            width: 100%;
-            max-width: 520px;
-            background: #FFFFFF;
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 18px;
-            box-shadow: 0 14px 38px rgba(27, 77, 46, .07);
-            padding: 2.5rem 2.75rem;
             position: relative;
             z-index: 2;
+            width: 100%;
+            max-width: 490px;
+            background: var(--warm-white);
+            border: 2px solid rgba(229, 193, 88, 0.55);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.34);
         }
 
-        /* ================================
-           ICON
-        ================================= */
-
-        .verification-icon {
-            width: 58px;
-            height: 58px;
-            margin: 0 auto 1rem;
-            border-radius: 50%;
-            background: #EAF3EC;
-            color: var(--brand-primary-green);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.45rem;
-            border: 1px solid rgba(27, 77, 46, .08);
-        }
-
-        .verification-icon i {
-            transform: translateY(1px);
-        }
-
-        /* ================================
-           HEADING
-        ================================= */
-
-        .verification-heading {
+        /* --- EMERALD BANNER + COMPACT TRACKING CHEF --- */
+        .verify-banner {
+            position: relative;
+            padding: 18px 20px 14px;
             text-align: center;
-            margin-bottom: 1.25rem;
+            background: linear-gradient(160deg, #133821 0%, #1B4D2E 100%);
+            border-bottom: 1.5px solid rgba(229, 193, 88, 0.38);
+        }
+        .verify-banner::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 64px;
+            height: 3.5px;
+            border-radius: 0 0 6px 6px;
+            background: var(--brand-gold-soft);
+        }
+
+        .verify-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            margin-bottom: 10px;
+            border-radius: 99px;
+            background: rgba(229, 193, 88, 0.14);
+            border: 1px solid rgba(229, 193, 88, 0.45);
+            color: var(--brand-gold-soft);
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+        }
+
+        .chef-otp-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .chef-mini-bubble {
+            position: relative;
+            padding: 4px 13px;
+            margin-bottom: 9px;
+            border-radius: 99px;
+            background: var(--background-cream);
+            border: 1.5px solid var(--brand-gold-soft);
+            color: var(--brand-primary-green);
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.25;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+            transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+        }
+        .chef-mini-bubble::after {
+            content: "";
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 9px;
+            height: 9px;
+            background: var(--background-cream);
+            border-right: 1.5px solid var(--brand-gold-soft);
+            border-bottom: 1.5px solid var(--brand-gold-soft);
+        }
+
+        .chef-medallion {
+            position: relative;
+            width: 118px;
+            height: 118px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 38%, #FFFEFA 0%, #F4EBD6 100%);
+            border: 2.5px solid var(--brand-gold-soft);
+            box-shadow:
+                0 0 0 5px rgba(229, 193, 88, 0.14),
+                0 12px 26px rgba(0, 0, 0, 0.28);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .chef-svg {
+            width: 122px;
+            height: 114px;
+            overflow: visible;
+            display: block;
+            margin-bottom: -1px;
+        }
+
+        /* Chef Transitions & States */
+        .chef-head {
+            transform-origin: 120px 142px;
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: chefIdleBob 4s ease-in-out infinite;
+        }
+        .chef-eyes {
+            transform-origin: 120px 105px;
+            animation: chefBlink 4.8s infinite;
+        }
+        .chef-pupils {
+            transform: translate(var(--pupil-x, 0px), var(--pupil-y, 1.5px));
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .chef-brow-left,
+        .chef-brow-right {
+            transform-box: fill-box;
+            transform-origin: center;
+            transition: transform 0.22s ease;
+        }
+        .chef-sparkles { opacity: 0; transition: opacity 0.2s ease; }
+        .chef-mouth { opacity: 0; transition: opacity 0.14s ease; }
+
+        .chef-otp-stage.state-idle .mouth-smile,
+        .chef-otp-stage.state-tracking .mouth-smile { opacity: 1; }
+
+        .chef-otp-stage.state-tracking .chef-head {
+            animation: none;
+            transform: translateY(3px) rotate(var(--head-tilt, 0deg));
+        }
+
+        .chef-otp-stage.state-complete .chef-head,
+        .chef-otp-stage.state-sent .chef-head {
+            animation: chefCelebrate 0.55s ease-in-out infinite alternate;
+        }
+        .chef-otp-stage.state-complete .mouth-wow,
+        .chef-otp-stage.state-sent .mouth-wow { opacity: 1; }
+        .chef-otp-stage.state-complete .chef-sparkles,
+        .chef-otp-stage.state-sent .chef-sparkles {
+            opacity: 1;
+            animation: sparkleTwinkle 1s ease-in-out infinite alternate;
+        }
+        .chef-otp-stage.state-complete .chef-mini-bubble,
+        .chef-otp-stage.state-sent .chef-mini-bubble {
+            background: var(--brand-gold-soft);
+            color: var(--brand-hover-green);
+            transform: scale(1.03);
+        }
+        .chef-otp-stage.state-complete .chef-mini-bubble::after,
+        .chef-otp-stage.state-sent .chef-mini-bubble::after {
+            background: var(--brand-gold-soft);
+        }
+
+        .chef-otp-stage.state-error .chef-head {
+            animation: none;
+            transform: translateY(2px) rotate(-10deg);
+        }
+        .chef-otp-stage.state-error .chef-brow-left { transform: translateY(-3px) rotate(-9deg); }
+        .chef-otp-stage.state-error .chef-brow-right { transform: translateY(2px) rotate(9deg); }
+        .chef-otp-stage.state-error .mouth-oops { opacity: 1; }
+        .chef-otp-stage.state-error .chef-mini-bubble {
+            background: #FFF0F0;
+            border-color: #FF8787;
+            color: #A61E2A;
+        }
+        .chef-otp-stage.state-error .chef-mini-bubble::after {
+            background: #FFF0F0;
+            border-color: #FF8787;
+        }
+
+        @keyframes chefIdleBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        @keyframes chefCelebrate {
+            from { transform: translateY(0) rotate(-2deg); }
+            to { transform: translateY(-4px) rotate(2deg); }
+        }
+        @keyframes chefBlink {
+            0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+            48%, 98% { transform: scaleY(0.1); }
+        }
+        @keyframes sparkleTwinkle {
+            from { transform: scale(0.92); opacity: 0.7; }
+            to { transform: scale(1.08); opacity: 1; }
+        }
+
+        /* --- CARD BODY --- */
+        .verify-body {
+            padding: 1.5rem 2rem 1.75rem;
+            text-align: center;
         }
 
         .verification-heading h1 {
             color: var(--brand-primary-green);
-            font-size: 1.65rem;
-            font-weight: 800;
-            margin: 0 0 .4rem;
-            letter-spacing: -.3px;
+            font-size: 1.55rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+            margin: 0 0 6px;
         }
 
         .verification-heading p {
             color: var(--muted-text);
-            font-size: .8rem;
-            line-height: 1.55;
+            font-size: 0.84rem;
+            line-height: 1.5;
             margin: 0;
         }
 
-        .verification-email {
-            color: var(--brand-primary-green);
-            font-size: .82rem;
-            font-weight: 700;
-            word-break: break-word;
-            margin-top: .2rem;
-        }
-
-        .heading-decoration {
-            display: flex;
+        .email-pill {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            gap: .35rem;
-            margin-top: .8rem;
+            gap: 6px;
+            max-width: 100%;
+            margin-top: 8px;
+            padding: 4px 12px;
+            border-radius: 99px;
+            background: var(--card-background);
+            border: 1px solid var(--border-divider-neutral);
+            color: var(--brand-primary-green);
+            font-size: 12px;
+            font-weight: 800;
+            word-break: break-word;
         }
+        .email-pill i { color: var(--brand-gold); font-size: 12px; }
 
-        .heading-decoration span:nth-child(1),
-        .heading-decoration span:nth-child(3) {
-            width: 32px;
-            height: 2px;
-            background: var(--brand-gold);
-        }
-
-        .heading-decoration span:nth-child(2) {
-            width: 5px;
-            height: 5px;
-            background: var(--brand-gold);
-            transform: rotate(45deg);
-        }
-
-        /* ================================
-           ALERTS
-        ================================= */
-
-        .otp-alert {
-            border-radius: 8px;
-            font-size: .72rem;
-            padding: .65rem .75rem;
-            margin-bottom: 1rem;
-            text-align: left;
-        }
-
-        .otp-alert-danger {
-            color: var(--danger-validation-red);
-            background: #FDF2F2;
-            border: 1px solid rgba(220, 53, 69, .2);
-        }
-
-        .otp-alert-success {
-            color: var(--success-green);
-            background: #F0F8F2;
-            border: 1px solid rgba(25, 135, 84, .2);
-        }
-
-        /* ================================
-           OTP
-        ================================= */
-
+        /* --- OTP BOXES --- */
         .otp-label {
             color: var(--primary-text-dark);
-            font-size: .75rem;
-            font-weight: 700;
-            margin-bottom: .65rem;
-            text-align: center;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin: 18px 0 10px;
         }
 
         .otp-container {
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: .55rem;
-            margin: .7rem 0 1.25rem;
+            gap: 10px;
+            margin-bottom: 6px;
         }
 
         .otp-input {
-            width: 48px;
-            height: 52px;
+            width: 50px;
+            height: 54px;
             padding: 0;
             text-align: center;
-            font-size: 1.15rem;
-            font-weight: 700;
+            font-size: 1.3rem;
+            font-weight: 900;
             color: var(--brand-primary-green);
-            background: var(--input-bg-subtle);
-            border: 1px solid var(--border-divider-neutral);
-            border-radius: 9px;
+            background: var(--background-cream);
+            border: 1.5px solid var(--border-divider-neutral);
+            border-radius: 11px;
             outline: none;
-            transition: all .2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.15s ease;
         }
-
-        .otp-input::selection {
-            background: rgba(27, 77, 46, .15);
+        .otp-input::selection { background: rgba(27, 77, 46, 0.15); }
+        .otp-input.is-filled {
+            background: #ffffff;
+            border-color: var(--brand-gold);
         }
-
         .otp-input:focus {
-            background: #FFFFFF;
+            background: #ffffff;
             border-color: var(--brand-primary-green);
-            box-shadow: 0 0 0 3px rgba(27, 77, 46, .08);
+            box-shadow: 0 0 0 3px rgba(27, 77, 46, 0.12);
+            transform: translateY(-2px);
+        }
+        .otp-input.is-error {
+            border-color: var(--danger-validation-red);
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+            animation: otpShake 0.3s ease;
+        }
+        @keyframes otpShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
         }
 
-        /* ================================
-           VERIFY BUTTON
-        ================================= */
+        .otp-inline-error {
+            min-height: 18px;
+            margin-bottom: 12px;
+            color: var(--danger-validation-red);
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
 
+        /* --- VERIFY BUTTON --- */
         .btn-brand {
             width: 100%;
-            height: 44px;
+            height: 46px;
             background: var(--brand-primary-green);
-            border: 1px solid var(--brand-primary-green);
-            border-radius: 8px;
-            color: #FFFFFF;
-            font-size: .8rem;
-            font-weight: 700;
-            transition: all .2s ease;
+            border: 1.5px solid var(--brand-primary-green);
+            border-radius: 10px;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 10px 24px rgba(27, 77, 46, 0.2);
+            transition: all 0.2s ease;
         }
-
-        .btn-brand:hover {
+        .btn-brand:hover:not(:disabled) {
             background: var(--brand-hover-green);
             border-color: var(--brand-hover-green);
-            color: #FFFFFF;
+            color: #ffffff;
             transform: translateY(-1px);
         }
-
         .btn-brand:disabled {
-            opacity: .7;
+            opacity: 0.65;
             cursor: not-allowed;
             transform: none;
         }
 
-        /* ================================
-           RESEND
-        ================================= */
-
+        /* --- RESEND ROW --- */
         .resend-section {
-            text-align: center;
-            margin-top: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
         }
 
         .resend-text {
             color: var(--muted-text);
-            font-size: .72rem;
+            font-size: 12.5px;
             margin: 0;
         }
 
         .btn-resend {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
             background: none;
             border: none;
             color: var(--brand-gold);
-            font-size: .72rem;
-            font-weight: 700;
+            font-size: 12.5px;
+            font-weight: 800;
             padding: 0;
+            margin-left: 3px;
             cursor: pointer;
+            transition: color 0.2s ease;
         }
-
         .btn-resend:hover:not(:disabled) {
-            color: #A67D24;
+            color: var(--brand-primary-green);
+            text-decoration: underline;
         }
-
         .btn-resend:disabled {
-            color: #CDBB91;
+            color: #B5A888;
             cursor: not-allowed;
+            text-decoration: none;
         }
 
-        .timer-display {
-            color: var(--muted-text);
-            font-size: .68rem;
-            font-weight: 700;
-            margin-top: .35rem;
-            min-height: 17px;
-        }
-
-        /* ================================
-           DIVIDER
-        ================================= */
-
-        .verification-divider {
-            display: flex;
+        .timer-pill {
+            display: inline-flex;
             align-items: center;
-            gap: .75rem;
-            margin: 1.15rem 0;
+            gap: 4px;
+            padding: 2px 9px;
+            border-radius: 99px;
+            background: var(--card-background);
+            border: 1px solid var(--border-divider-neutral);
+            color: var(--brand-primary-green);
+            font-size: 11px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
         }
+        .timer-pill i { color: var(--brand-gold); font-size: 10.5px; }
 
-        .verification-divider::before,
-        .verification-divider::after {
-            content: "";
-            flex: 1;
-            height: 1px;
-            background: var(--border-divider-neutral);
+        /* --- DIVIDER & META NOTES --- */
+        .verification-divider {
+            border-top: 1px dashed var(--border-divider-neutral);
+            margin: 16px 0 12px;
         }
-
-        /* ================================
-           EXPIRY NOTE
-        ================================= */
 
         .expiry-note {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: .4rem;
+            gap: 6px;
             color: var(--muted-text);
-            font-size: .67rem;
-            line-height: 1.4;
-            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
         }
+        .expiry-note i { color: var(--brand-gold); font-size: 12px; }
 
-        .expiry-note i {
-            color: var(--brand-gold);
-            font-size: .78rem;
-        }
-
-        /* ================================
-           FOOTER
-        ================================= */
-
-        .auth-footer {
-            height: 58px;
-            flex-shrink: 0;
-            display: flex;
+        .wrong-email-link {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            padding: 0 4%;
-            background: var(--background-cream);
-            border-top: 1px solid var(--border-divider-neutral);
-            position: relative;
-            z-index: 5;
+            gap: 4px;
+            margin-top: 8px;
+            color: var(--brand-primary-green);
+            font-size: 11.5px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .wrong-email-link:hover {
+            color: var(--brand-gold);
+            text-decoration: underline;
         }
 
+        /* --- FOOTER --- */
+        .auth-footer {
+            flex-shrink: 0;
+            padding: 13px 4%;
+            background: var(--card-background);
+            border-top: 1px solid var(--border-divider-neutral);
+        }
         .footer-inner {
-            width: 100%;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem;
+            flex-wrap: wrap;
+            gap: 12px;
         }
-
         .footer-brand {
             color: var(--brand-primary-green);
-            font-size: .72rem;
+            font-size: 12px;
             font-weight: 800;
-            letter-spacing: .4px;
+            letter-spacing: 0.4px;
         }
-
         .footer-links {
             display: flex;
             align-items: center;
-            gap: 1.25rem;
+            flex-wrap: wrap;
+            gap: 18px;
         }
-
         .footer-links a {
             color: var(--muted-text);
-            font-size: .65rem;
+            font-size: 11px;
+            font-weight: 600;
             text-decoration: none;
+            transition: color 0.2s;
         }
-
-        .footer-links a:hover {
-            color: var(--brand-primary-green);
-        }
-
+        .footer-links a:hover { color: var(--brand-primary-green); }
         .footer-copy {
             color: var(--muted-text);
-            font-size: .65rem;
+            font-size: 11px;
+            font-weight: 600;
         }
 
-        /* ================================
-           SHORT DESKTOP HEIGHT
-        ================================= */
-
-        @media (max-height: 700px) and (min-width: 992px) {
-
-            .verify-main {
-                padding-top: .5rem;
-                padding-bottom: .5rem;
-            }
-
-            .verification-card {
-                padding: 1.7rem 2.25rem;
-            }
-
-            .verification-icon {
-                width: 50px;
-                height: 50px;
-                font-size: 1.25rem;
-                margin-bottom: .7rem;
-            }
-
-            .verification-heading {
-                margin-bottom: .9rem;
-            }
-
-            .verification-heading h1 {
-                font-size: 1.45rem;
-            }
-
-            .otp-input {
-                height: 48px;
-            }
-
-            .otp-container {
-                margin-top: .5rem;
-                margin-bottom: .9rem;
-            }
-
-            .verification-divider {
-                margin: .8rem 0;
-            }
+        /* --- TOP-CENTER EMERALD-GLASS NOTIFICATION STACK --- */
+        .naadan-notice-stack {
+            position: fixed;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: min(92vw, 420px);
+            pointer-events: none;
         }
-
-        /* ================================
-           TABLET
-        ================================= */
-
-        @media (max-width: 991px) {
-
-            body {
-                overflow: auto;
-            }
-
-            .auth-header {
-                height: 64px;
-                padding: 0 1.5rem;
-            }
-
-            .auth-brand {
-                font-size: 1.45rem;
-            }
-
-            .verify-main {
-                height: auto;
-                min-height: calc(100vh - 64px);
-                padding: 2rem 1.25rem;
-                overflow: visible;
-            }
-
-            .verification-card {
-                max-width: 520px;
-            }
-
-            .auth-footer {
-                height: auto;
-                padding: .9rem 1.25rem;
-            }
-
-            .footer-inner {
-                flex-direction: column;
-                justify-content: center;
-            }
-
-            .leaf-three {
-                display: none;
-            }
+        .naadan-notice {
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto;
+            width: 100%;
+            background: rgba(19, 56, 33, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #ffffff;
+            border: 1.5px solid rgba(229, 193, 88, 0.55);
+            border-radius: 14px;
+            padding: 13px 16px 15px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(-16px) scale(0.96);
+            transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
+        .naadan-notice.show { opacity: 1; transform: translateY(0) scale(1); }
+        .naadan-notice.notice-error {
+            background: rgba(112, 22, 34, 0.96);
+            border-color: rgba(255, 135, 135, 0.6);
+        }
+        .naadan-notice-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(229, 193, 88, 0.16);
+            color: var(--brand-gold-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .naadan-notice.notice-error .naadan-notice-icon {
+            background: rgba(255, 135, 135, 0.16);
+            color: #ff8787;
+        }
+        .naadan-notice-body { flex: 1; min-width: 0; }
+        .naadan-notice-title {
+            display: block;
+            font-size: 9.5px;
+            font-weight: 900;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: var(--brand-gold-soft);
+            margin-bottom: 2px;
+        }
+        .naadan-notice.notice-error .naadan-notice-title { color: #ff9fa8; }
+        .naadan-notice-text {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ffffff;
+            line-height: 1.4;
+        }
+        .naadan-notice-close {
+            border: none;
+            background: transparent;
+            color: rgba(251, 247, 238, 0.65);
+            font-size: 14px;
+            padding: 4px;
+            cursor: pointer;
+        }
+        .naadan-notice-close:hover { color: #ffffff; }
+        .naadan-notice-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            width: 100%;
+            background: var(--brand-gold-soft);
+            transform-origin: left;
+            animation: noticeShrink var(--duration, 3600ms) linear forwards;
+        }
+        .naadan-notice.notice-error .naadan-notice-progress { background: #ff8787; }
+        @keyframes noticeShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-        /* ================================
-           MOBILE
-        ================================= */
-
-        @media (max-width: 575px) {
-
-            .auth-header {
-                height: 60px;
-                padding: 0 1rem;
+        @media (prefers-reduced-motion: reduce) {
+            .float-spice, .chef-head, .chef-eyes, .chef-sparkles, .otp-input.is-error, .naadan-notice-progress {
+                animation: none !important;
             }
-
-            .auth-brand {
-                font-size: 1.25rem;
-            }
-
-            .verify-main {
-                padding: 1.25rem .75rem;
-            }
-
-            .verification-card {
-                padding: 2rem 1rem;
-                border-radius: 14px;
-            }
-
-            .verification-icon {
-                width: 54px;
-                height: 54px;
-                font-size: 1.3rem;
-            }
-
-            .verification-heading h1 {
-                font-size: 1.4rem;
-            }
-
-            .verification-heading p {
-                font-size: .75rem;
-            }
-
-            .verification-email {
-                font-size: .78rem;
-            }
-
-            .otp-container {
-                gap: .4rem;
-            }
-
-            .otp-input {
-                width: 42px;
-                height: 48px;
-                font-size: 1.05rem;
-            }
-
-            .leaf-one {
-                width: 130px;
-                height: 130px;
-                left: -60px;
-                bottom: -55px;
-            }
-
-            .leaf-two {
-                width: 140px;
-                height: 140px;
-                right: -55px;
-                top: -55px;
-            }
-
-            .footer-links {
-                gap: .75rem;
-                flex-wrap: wrap;
-                justify-content: center;
-            }
-
-            .footer-copy {
-                text-align: center;
+            .chef-head, .chef-pupils, .otp-input, .naadan-notice {
+                transition: none !important;
             }
         }
 
+        /* --- RESPONSIVE --- */
+        @media (max-width: 991.98px) {
+            .footer-inner { flex-direction: column; text-align: center; }
+        }
+        @media (max-width: 575.98px) {
+            .auth-header { height: 60px; padding: 0 14px; }
+            .auth-brand { font-size: 1.25rem; }
+            .verify-main { padding: 14px 10px 24px; }
+            .verification-card { border-radius: 16px; }
+            .verify-body { padding: 1.35rem 1.1rem 1.5rem; }
+            .otp-container { gap: 7px; }
+            .otp-input { width: 43px; height: 49px; font-size: 1.15rem; }
+            .float-spice { display: none; }
+            .naadan-notice-stack { top: 70px; }
+        }
         @media (max-width: 380px) {
-
-            .verification-card {
-                padding: 1.75rem .8rem;
-            }
-
-            .otp-container {
-                gap: .3rem;
-            }
-
-            .otp-input {
-                width: 38px;
-                height: 45px;
-                font-size: 1rem;
-                border-radius: 7px;
-            }
-
-            .verification-heading h1 {
-                font-size: 1.3rem;
-            }
+            .otp-container { gap: 5px; }
+            .otp-input { width: 39px; height: 46px; font-size: 1.05rem; border-radius: 8px; }
         }
     </style>
 </head>
@@ -687,322 +724,267 @@
 <body>
 
     <!-- HEADER -->
-
     <header class="auth-header">
-
-        <a
-            href="/"
-            class="auth-brand"
-        >
-            NAADAN BOX
+        <a href="/" class="auth-brand">NAADAN BOX</a>
+        <a href="/products" class="header-store-link">
+            <i class="bi bi-arrow-left"></i> Store
         </a>
-
     </header>
 
+    <!-- TOP-CENTER EMERALD-GLASS NOTIFICATION STACK -->
+    <div class="naadan-notice-stack" id="noticeStack" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Server Message Bridge (rendered via UI toast & inline status) -->
+    <div
+        id="serverOtpMessages"
+        data-error="<%= safeOtpError %>"
+        data-success="<%= safeOtpSuccess %>"
+        hidden
+    ></div>
 
     <!-- MAIN -->
-
     <main class="verify-main">
-
-        <!-- LEAF DECORATIONS -->
-
-        <div class="leaf leaf-one"></div>
-        <div class="leaf leaf-two"></div>
-        <div class="leaf leaf-three"></div>
-
-
-        <!-- VERIFICATION CARD -->
-
-        <div class="verification-card text-center">
-
-            <!-- ICON -->
-
-            <div class="verification-icon">
-                <i class="bi bi-envelope-check"></i>
-            </div>
-
-
-            <!-- HEADING -->
-
-            <div class="verification-heading">
-
-                <h1>
-                    Verify Your Email
-                </h1>
-
-                <p>
-                    We've sent a 6-digit verification code to
-                </p>
-
-                <div class="verification-email">
-                    <%= typeof email !== 'undefined' && email ? email : 'your email address' %>
-                </div>
-
-                <div class="heading-decoration">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-
-            </div>
-
-
-            <!-- ERROR -->
-
-            <% if (typeof otpError !== 'undefined' && otpError) { %>
-
-                <div
-                    class="otp-alert otp-alert-danger"
-                    role="alert"
-                >
-
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
-
-                    <%= otpError %>
-
-                </div>
-
-            <% } %>
-
-
-            <!-- SUCCESS -->
-
-            <% if (typeof otpSuccess !== 'undefined' && otpSuccess) { %>
-
-                <div
-                    class="otp-alert otp-alert-success"
-                    role="alert"
-                >
-
-                    <i class="bi bi-check-circle-fill me-1"></i>
-
-                    <%= otpSuccess %>
-
-                </div>
-
-            <% } %>
-
-
-            <!-- OTP FORM -->
-
-            <form
-                action="/verify-otp"
-                method="POST"
-                id="otpForm"
-            >
-
-                <input
-                    type="hidden"
-                    name="otp"
-                    id="fullOtpInput"
-                >
-
-
-                <div class="otp-label">
-                    Enter your verification code
-                </div>
-
-
-                <div class="otp-container">
-
-                    <input
-                        type="text"
-                        class="otp-input"
-                        id="otp1"
-                        maxlength="1"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        autocomplete="off"
-                        required
-                    >
-
-                    <input
-                        type="text"
-                        class="otp-input"
-                        id="otp2"
-                        maxlength="1"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        autocomplete="off"
-                        required
-                    >
-
-                    <input
-                        type="text"
-                        class="otp-input"
-                        id="otp3"
-                        maxlength="1"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        autocomplete="off"
-                        required
-                    >
-
-                    <input
-                        type="text"
-                        class="otp-input"
-                        id="otp4"
-                        maxlength="1"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        autocomplete="off"
-                        required
-                    >
-
-                    <input
-                        type="text"
-                        class="otp-input"
-                        id="otp5"
-                        maxlength="1"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        autocomplete="off"
-                        required
-                    >
-
-                    <input
-                        type="text"
-                        class="otp-input"
-                        id="otp6"
-                        maxlength="1"
-                        inputmode="numeric"
-                        pattern="[0-9]*"
-                        autocomplete="off"
-                        required
-                    >
-
-                </div>
-
-
-                <!-- VERIFY BUTTON -->
-
-                <button
-                    type="submit"
-                    class="btn btn-brand"
-                    id="submitBtn"
-                >
-                    Verify OTP
-                </button>
-
-            </form>
-
-
-            <!-- RESEND -->
-
-            <div class="resend-section">
-
-                <p class="resend-text">
-
-                    Didn't receive the code?
-
-                    <button
-                        type="button"
-                        class="btn-resend"
-                        id="resendBtn"
-                        disabled
-                    >
-                        Resend OTP
-                    </button>
-
-                </p>
-
-
-                <div
-                    class="timer-display"
-                    id="timerDisplay"
-                    data-remaining="<%= resendRemaining || 0 %>"
-                >
-                    <%= resendRemaining > 0
-                        ? `00:${String(resendRemaining).padStart(2, '0')}`
-                        : ''
-                    %>
-                </div>
-
-            </div>
-
-
-            <!-- DIVIDER -->
-
-            <div class="verification-divider"></div>
-
-
-            <!-- EXPIRY -->
-
-            <div class="expiry-note">
-
-                <i class="bi bi-clock"></i>
-
-                <span>
-                    Your verification code will expire in 5 minutes.
+        <div class="floating-spice-bg" aria-hidden="true">
+            <span class="float-spice spice-1">🍛</span>
+            <span class="float-spice spice-2">🌶️</span>
+            <span class="float-spice spice-3">🌿</span>
+            <span class="float-spice spice-4">🥥</span>
+        </div>
+
+        <div class="verification-card">
+
+            <!-- EMERALD BANNER WITH COMPACT TRACKING CHEF -->
+            <div class="verify-banner">
+                <span class="verify-badge">
+                    <i class="bi bi-shield-check"></i> Email Verification
                 </span>
 
+                <div class="chef-otp-stage <%= safeOtpError ? 'state-error' : (safeOtpSuccess ? 'state-sent' : 'state-idle') %>" id="chefOtpStage" aria-hidden="true">
+                    <div class="chef-mini-bubble" id="chefOtpBubble">
+                        <%= safeOtpError
+                            ? "Oops! Let's try that code again."
+                            : (safeOtpSuccess ? "Fresh code sent to your inbox!" : "Enter the 6-digit code below!") %>
+                    </div>
+
+                    <div class="chef-medallion">
+                        <svg class="chef-svg" viewBox="0 0 240 225" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                            <!-- Golden Sparkles -->
+                            <g class="chef-sparkles" fill="#E5C158">
+                                <path d="M40,56 L43,46 L46,56 L56,59 L46,62 L43,72 L40,62 L30,59 Z"/>
+                                <path d="M196,48 L198.5,40 L201,48 L209,50.5 L201,53 L198.5,61 L196,53 L188,50.5 Z"/>
+                                <circle cx="54" cy="126" r="4"/>
+                            </g>
+
+                            <!-- Torso -->
+                            <g class="chef-torso">
+                                <path d="M46,225 C46,174 78,154 120,154 C162,154 194,174 194,225 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2.5"/>
+                                <path d="M72,170 L120,196 L168,170" fill="none" stroke="#E5C158" stroke-width="4" stroke-linecap="round"/>
+                                <path d="M95,156 Q120,175 145,156 L148,167 Q120,185 92,167 Z" fill="#1B4D2E" stroke="#133821" stroke-width="2"/>
+                                <circle cx="120" cy="171" r="4.5" fill="#E5C158" stroke="#133821" stroke-width="1.5"/>
+                                <line x1="120" y1="180" x2="120" y2="225" stroke="#E0DACF" stroke-width="2"/>
+                                <circle cx="120" cy="196" r="3" fill="#B8860B"/>
+                            </g>
+
+                            <!-- Neck -->
+                            <rect x="105" y="135" width="30" height="26" rx="10" fill="#8C5939" stroke="#133821" stroke-width="2"/>
+
+                            <!-- Head -->
+                            <g class="chef-head">
+                                <ellipse cx="75" cy="108" rx="9" ry="12" fill="#8C5939" stroke="#133821" stroke-width="2"/>
+                                <ellipse cx="165" cy="108" rx="9" ry="12" fill="#8C5939" stroke="#133821" stroke-width="2"/>
+                                <rect x="76" y="64" width="88" height="86" rx="41" fill="#A06B47" stroke="#133821" stroke-width="2.5"/>
+                                <path d="M77,94 C72,82 78,70 86,69 L88,82 C83,84 80,90 79,98 Z" fill="#1F1814"/>
+                                <path d="M163,94 C168,82 162,70 154,69 L152,82 C157,84 160,90 161,98 Z" fill="#1F1814"/>
+                                <ellipse cx="92" cy="119" rx="8" ry="4.5" fill="#D97C5E" opacity="0.34"/>
+                                <ellipse cx="148" cy="119" rx="8" ry="4.5" fill="#D97C5E" opacity="0.34"/>
+
+                                <!-- Kasavu Chef Toque -->
+                                <path d="M80,55 C66,52 63,30 82,26 C87,9 112,7 120,16 C128,7 153,9 158,26 C177,30 174,52 160,55 Z" fill="#FFFEFA" stroke="#133821" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M97,29 Q100,40 98,49 M120,22 Q120,37 120,48 M143,29 Q140,40 142,49" stroke="#E0DACF" stroke-width="2" fill="none" stroke-linecap="round"/>
+                                <rect x="76" y="48" width="88" height="23" rx="6" fill="#FFFEFA" stroke="#133821" stroke-width="2.5"/>
+                                <rect x="77.5" y="60" width="85" height="6" fill="#E5C158"/>
+                                <line x1="78" y1="57" x2="162" y2="57" stroke="#B8860B" stroke-width="1.2"/>
+
+                                <!-- Eyebrows -->
+                                <path class="chef-brow-left" d="M89,91 Q100,85 111,91" fill="none" stroke="#1F1814" stroke-width="4" stroke-linecap="round"/>
+                                <path class="chef-brow-right" d="M129,91 Q140,85 151,91" fill="none" stroke="#1F1814" stroke-width="4" stroke-linecap="round"/>
+
+                                <!-- Eyes -->
+                                <g class="chef-eyes">
+                                    <ellipse cx="101" cy="105" rx="10" ry="10.5" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                                    <ellipse cx="139" cy="105" rx="10" ry="10.5" fill="#FFFEFA" stroke="#133821" stroke-width="2"/>
+                                    <g class="chef-pupils">
+                                        <circle cx="101" cy="105" r="4.8" fill="#1F1814"/>
+                                        <circle cx="102.8" cy="103" r="1.7" fill="#FFFFFF"/>
+                                        <circle cx="139" cy="105" r="4.8" fill="#1F1814"/>
+                                        <circle cx="140.8" cy="103" r="1.7" fill="#FFFFFF"/>
+                                    </g>
+                                </g>
+
+                                <!-- Nose & Mustache -->
+                                <path d="M116,112 Q120,121 124,112" fill="#8C5939" stroke="#683E25" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M120,121 C111,117 97,120 89,129 C97,128 108,127 120,124.5 C132,127 143,128 151,129 C143,120 129,117 120,121 Z" fill="#1F1814"/>
+
+                                <!-- Mouth Expressions -->
+                                <path class="chef-mouth mouth-smile" d="M108,132 Q120,141 132,132" fill="none" stroke="#5A2C1B" stroke-width="2.6" stroke-linecap="round"/>
+                                <path class="chef-mouth mouth-wow" d="M107,131 Q120,146 133,131 Z" fill="#6D2824" stroke="#133821" stroke-width="1.5"/>
+                                <path class="chef-mouth mouth-oops" d="M109,136 Q114.5,131 120,136 T131,136" fill="none" stroke="#5A2C1B" stroke-width="2.6" stroke-linecap="round"/>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
             </div>
 
-        </div>
+            <!-- FORM BODY -->
+            <div class="verify-body">
+                <div class="verification-heading">
+                    <h1>Verify Your Email</h1>
+                    <p>We sent a 6-digit verification code to</p>
+                    <div class="email-pill">
+                        <i class="bi bi-envelope-fill"></i>
+                        <span><%= safeEmail %></span>
+                    </div>
+                </div>
 
+                <form action="/verify-otp" method="POST" id="otpForm" novalidate>
+                    <input type="hidden" name="otp" id="fullOtpInput">
+
+                    <div class="otp-label">Enter 6-Digit Code</div>
+
+                    <div class="otp-container" id="otpContainer">
+                        <input
+                            type="text"
+                            class="otp-input"
+                            id="otp1"
+                            maxlength="6"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            autocomplete="one-time-code"
+                            aria-label="Digit 1 of 6"
+                        >
+                        <input
+                            type="text"
+                            class="otp-input"
+                            id="otp2"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            autocomplete="off"
+                            aria-label="Digit 2 of 6"
+                        >
+                        <input
+                            type="text"
+                            class="otp-input"
+                            id="otp3"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            autocomplete="off"
+                            aria-label="Digit 3 of 6"
+                        >
+                        <input
+                            type="text"
+                            class="otp-input"
+                            id="otp4"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            autocomplete="off"
+                            aria-label="Digit 4 of 6"
+                        >
+                        <input
+                            type="text"
+                            class="otp-input"
+                            id="otp5"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            autocomplete="off"
+                            aria-label="Digit 5 of 6"
+                        >
+                        <input
+                            type="text"
+                            class="otp-input"
+                            id="otp6"
+                            maxlength="1"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            autocomplete="off"
+                            aria-label="Digit 6 of 6"
+                        >
+                    </div>
+
+                    <div class="otp-inline-error" id="otpInlineError" role="alert" aria-live="polite">
+                        <%= safeOtpError %>
+                    </div>
+
+                    <button type="submit" class="btn-brand" id="submitBtn">
+                        Verify OTP <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- RESEND -->
+                <div class="resend-section">
+                    <p class="resend-text">
+                        Didn't receive the code?
+                        <button
+                            type="button"
+                            class="btn-resend"
+                            id="resendBtn"
+                            <%= safeResendRemaining > 0 ? "disabled" : "" %>
+                        >
+                            Resend OTP
+                        </button>
+                    </p>
+
+                    <span
+                        class="timer-pill <%= safeResendRemaining > 0 ? '' : 'd-none' %>"
+                        id="timerDisplay"
+                        data-remaining="<%= safeResendRemaining %>"
+                    >
+                        <i class="bi bi-clock"></i>
+                        <span id="timerValue"><%= safeResendRemaining > 0 ? `00:${String(safeResendRemaining).padStart(2, '0')}` : '' %></span>
+                    </span>
+                </div>
+
+                <div class="verification-divider"></div>
+
+                <div class="expiry-note">
+                    <i class="bi bi-hourglass-split"></i>
+                    <span>Your verification code expires in 5 minutes.</span>
+                </div>
+
+                <a href="/signup" class="wrong-email-link">
+                    <i class="bi bi-pencil-square"></i> Use a different email
+                </a>
+            </div>
+        </div>
     </main>
 
-
     <!-- FOOTER -->
-
     <footer class="auth-footer">
-
         <div class="footer-inner">
-
-            <div class="footer-brand">
-                NAADAN BOX
-            </div>
-
+            <div class="footer-brand">NAADAN BOX</div>
             <div class="footer-links">
-
-                <a href="#">
-                    Privacy Policy
-                </a>
-
-                <a href="#">
-                    Terms of Service
-                </a>
-
-                <a href="#">
-                    Shipping Policy
-                </a>
-
-                <a href="#">
-                    Refund Policy
-                </a>
-
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Shipping Policy</a>
+                <a href="#">Refund Policy</a>
             </div>
-
-            <div class="footer-copy">
-                © 2024 NAADAN BOX
-            </div>
-
+            <div class="footer-copy">© 2026 NAADAN BOX</div>
         </div>
-
     </footer>
 
-
-    <!-- Bootstrap JS -->
-
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
-    ></script>
-
-
-    <!-- Existing OTP JS -->
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/js/verifyOtp.js"></script>
 
-
-    <!-- Prevent OTP page from restoring after verification -->
-
+    <!-- Prevent restoring stale OTP page after verification -->
     <script>
-        window.addEventListener("pageshow", function (event) {
+        window.addEventListener("pageshow", (event) => {
             if (event.persisted) {
                 window.location.replace("/verify-otp");
             }
         });
     </script>
-
 </body>
 </html>

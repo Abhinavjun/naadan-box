@@ -17,6 +17,11 @@ const productService = require("../services/productService");
 const productVariantService = require("../services/productVariantService");
 const inventoryService = require("../services/inventoryService");
 const offerService = require("../services/offerService");
+const couponService = require("../services/couponService");
+
+const adminSalesReportService = require("../services/adminSalesReportService");
+
+
 
 
 // load admin login
@@ -712,6 +717,126 @@ const loadEditOffer = async (req, res, next) => {
 };
 
 
+const loadCoupons = (req,res) => {
+    
+    return res.render("admin/coupons",
+        {pageTitle : "Coupons",showSearch: false ,
+            admin : req.session.admin , 
+            activePage : "coupons"
+        });
+    
+};
+
+
+const loadAddCoupon = (req,res) => {
+    return res.render("admin/addCoupon", {pageTitle :"Add Coupon",
+        admin : req.session.admin,
+        activePage :"coupons"
+        
+    });
+    
+};
+
+
+const loadEditCoupon = async(req,res,next) => {
+    
+    try {
+        
+        const couponId = req.params.couponId;
+        
+        const coupon = await couponService.getCouponByIdService(couponId);
+        
+        const editCoupon = couponService.prepareCouponForEdit(coupon);
+        
+        
+  
+        
+          return res.render("admin/editCoupon", {
+            pageTitle: "Edit Coupon",
+            admin: req.session.admin,
+            activePage: "coupons",
+            coupon : editCoupon
+        });
+
+        
+        
+    } catch (error) {
+        
+        return next(error);
+    }
+    
+    
+    
+};
+
+
+
+
+
+
+
+const loadSalesReport = async (req, res, next) => {
+
+    try {
+
+        const data = await adminSalesReportService.getSalesReportService(
+            req.query
+        );
+
+        return res.render("admin/salesReports", {
+
+            pageTitle: "Sales Reports",
+
+            admin: req.session.admin,
+
+            activePage: "salesReports",
+
+            ...data,
+
+            selectedPeriod: req.query.period || "daily",
+
+            startDate: req.query.startDate || "",
+
+            endDate: req.query.endDate || ""
+
+        });
+
+    } catch (error) {
+
+        return next(error);
+
+    }
+
+};
+
+
+
+const exportSalesReportExcel = async (req, res, next) => {
+    try {
+
+        const workbook =
+            await adminSalesReportService.generateSalesReportExcelService(
+                req.query
+            );
+
+        res.setHeader(
+            "Content-Type",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
+
+        res.setHeader(
+            "Content-Disposition",
+            'attachment; filename="Naadan-Box-Sales-Report.xlsx"'
+        );
+
+        await workbook.xlsx.write(res);
+
+        return res.end();
+
+    } catch (error) {
+        return next(error);
+    }
+};
 
 
 
@@ -745,5 +870,10 @@ module.exports = {
     cancelAdminOrder,
     loadOffers,
     loadAddOffer ,
-    loadEditOffer
+    loadEditOffer, 
+    loadCoupons,
+    loadAddCoupon ,
+    loadEditCoupon ,
+    loadSalesReport,
+    exportSalesReportExcel
 };

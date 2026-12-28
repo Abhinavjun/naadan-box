@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Coupon - Naadan Box</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        /* =====================================================
+           NAADAN BOX ADMIN PALETTE (Matches Coupons & Offers)
+        ===================================================== */
+        :root {
+            --green: #1B5233;
+            --green-dark: #16452B;
+            --green-soft: #EDF4ED;
+            --gold: #C99B25;
+            --gold-soft: #F8EFCF;
+            --cream: #F8F5ED;
+            --white: #FFFDF8;
+            --text: #25372C;
+            --muted: #7B857D;
+            --border: #E5DFD2;
+            --danger: #C95454;
+            --success: #34744A;
+        }
+
+        * { box-sizing: border-box; }
+        html { overflow-y: scroll; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--cream);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        }
+
+        button, input, a { font: inherit; }
+        button { cursor: pointer; }
+
+        .admin-main {
+            position: relative;
+            margin-left: 255px;
+            width: calc(100% - 255px);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .leaf {
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+            border-radius: 100% 0 100% 0;
+            background: rgba(213, 216, 199, .3);
+        }
+
+        .leaf-right {
+            width: 220px;
+            height: 95px;
+            right: -72px;
+            top: 145px;
+            transform: rotate(-34deg);
+        }
+
+        .leaf-left {
+            width: 160px;
+            height: 68px;
+            left: -82px;
+            bottom: 90px;
+            transform: rotate(43deg);
+            opacity: .7;
+        }
+
+        .page-content {
+            position: relative;
+            z-index: 1;
+            max-width: 1450px;
+            margin: 0 auto;
+            padding: 26px 38px 52px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 17px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .back-link:hover { color: var(--green); }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 27px;
+        }
+
+        .eyebrow {
+            margin-bottom: 7px;
+            color: var(--gold);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+        }
+
+        .heading {
+            margin: 0;
+            color: var(--green);
+            font-size: 29px;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            margin: 7px auto 0;
+            color: var(--muted);
+            font-size: 11.5px;
+        }
+
+        .decoration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 13px;
+        }
+
+        .decoration::before,
+        .decoration::after {
+            content: "";
+            width: 34px;
+            height: 2px;
+            border-radius: 10px;
+            background: var(--gold);
+        }
+
+        .decoration::after {
+            height: 1px;
+            background: #D9CDA9;
+        }
+
+        .decoration span {
+            width: 5px;
+            height: 5px;
+            background: var(--gold);
+            transform: rotate(45deg);
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(280px, .7fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            position: relative;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 7px 25px rgba(27, 82, 51, .045);
+        }
+
+        .panel::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 24px;
+            width: 42px;
+            height: 3px;
+            background: var(--gold);
+            border-radius: 0 0 5px 5px;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 22px;
+            border-bottom: 1px solid #EEE9DF;
+            background: linear-gradient(90deg, #FFFDF8, #FBF9F3);
+            border-radius: 14px 14px 0 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .header-icon {
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+            border-radius: 9px;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 15px;
+        }
+
+        .panel-title {
+            margin: 0;
+            color: var(--green);
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .panel-subtitle {
+            margin-top: 2px;
+            color: var(--muted);
+            font-size: 9.5px;
+        }
+
+        .form-body { padding: 22px; }
+
+        .form-section {
+            margin-bottom: 20px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #F0ECE4;
+        }
+
+        .form-section:last-of-type {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 14px;
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .7px;
+            text-transform: uppercase;
+        }
+
+        .section-heading i {
+            color: var(--gold);
+            font-size: 13px;
+        }
+
+        .field-group { margin-bottom: 14px; }
+
+        .field-label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text);
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+
+        .required { color: var(--danger); }
+
+        .field-control {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 13px;
+            border: 1px solid #DCD6CA;
+            border-radius: 9px;
+            outline: none;
+            background: #FFFEFB;
+            color: var(--text);
+            font-size: 11.5px;
+            transition: .2s;
+        }
+
+        .field-control:focus {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .09);
+        }
+
+        .field-control.input-error,
+        .custom-dropdown-trigger.input-error {
+            border-color: #D98B8B;
+            box-shadow: 0 0 0 3px rgba(201, 84, 84, .06);
+        }
+
+        /* Custom UI Discount Type Dropdown */
+        .custom-ui-dropdown {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-dropdown-trigger {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 13px;
+            border: 1px solid #DCD6CA;
+            border-radius: 9px;
+            background: #FFFEFB;
+            color: var(--muted);
+            font-size: 11.5px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: .2s ease;
+        }
+
+        .custom-dropdown-trigger.has-value { color: var(--text); }
+
+        .custom-dropdown-trigger:hover,
+        .custom-ui-dropdown.open .custom-dropdown-trigger {
+            border-color: #CDBB7C;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(201, 155, 37, .09);
+        }
+
+        .custom-dropdown-trigger i {
+            color: var(--gold);
+            font-size: 11px;
+            transition: transform .2s ease;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-trigger i { transform: rotate(180deg); }
+
+        .custom-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            padding: 5px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 14px 34px rgba(27, 82, 51, .14);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 40;
+        }
+
+        .custom-ui-dropdown.open .custom-dropdown-menu {
+            display: flex;
+            animation: menuFadeIn .15s ease-out;
+        }
+
+        @keyframes menuFadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .custom-dropdown-item {
+            width: 100%;
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 600;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: .15s ease;
+        }
+
+        .custom-dropdown-item:hover {
+            background: var(--cream);
+            color: var(--green);
+        }
+
+        .custom-dropdown-item.active {
+            background: var(--green-soft);
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .custom-dropdown-item.active::after {
+            content: "\F26A";
+            font-family: "bootstrap-icons";
+            color: var(--green);
+            font-size: 12px;
+        }
+
+        .field-hint {
+            margin-top: 5px;
+            color: #8E968E;
+            font-size: 9.5px;
+            line-height: 1.5;
+        }
+
+        .field-error {
+            min-height: 15px;
+            margin-top: 4px;
+            color: var(--danger);
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 14px;
+        }
+
+        .status-control {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #FFFEFB;
+        }
+
+        .status-title {
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .status-description {
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
+        .form-check-input {
+            width: 36px;
+            height: 19px;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--green);
+            border-color: var(--green);
+        }
+
+        .form-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #EEE9DF;
+        }
+
+        .form-button {
+            min-height: 38px;
+            padding: 0 18px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            transition: .2s;
+        }
+
+        .cancel-button {
+            border: 1px solid #DCD6CA;
+            background: #FFFDF8;
+            color: #59655D;
+        }
+
+        .cancel-button:hover { background: #F1EDE3; }
+
+        .submit-button {
+            border: 1px solid var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+
+        .submit-button:hover:not(:disabled) { background: var(--green-dark); }
+        .submit-button:disabled { opacity: .65; cursor: not-allowed; }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            margin-right: 7px;
+            vertical-align: -2px;
+            border: 2px solid rgba(255,255,255,.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Preview */
+        .preview-card {
+            position: sticky;
+            top: 20px;
+            overflow: hidden;
+        }
+
+        .preview-body { padding: 18px 20px 20px; }
+
+        .coupon-preview {
+            overflow: hidden;
+            border: 1px solid #E3DDD1;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        .preview-banner {
+            min-height: 148px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1B5233, #286B43);
+            color: #fff;
+            text-align: center;
+        }
+
+        .preview-discount {
+            color: #F6D77E;
+            font-size: 32px;
+            font-weight: 900;
+            overflow-wrap: anywhere;
+        }
+
+        .preview-details { padding: 17px; }
+
+        .preview-code {
+            margin-bottom: 10px;
+            color: var(--green);
+            font-size: 17px;
+            font-weight: 800;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .preview-condition {
+            padding: 10px 0;
+            border-top: 1px solid #EEE9DF;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.6;
+        }
+
+        .preview-validity {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            padding-top: 10px;
+            border-top: 1px solid #EEE9DF;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .preview-validity i { color: var(--gold); }
+
+        .preview-status {
+            display: inline-flex;
+            gap: 6px;
+            align-items: center;
+            margin-top: 12px;
+            padding: 5px 10px;
+            border: 1px solid #D5E7D8;
+            border-radius: 99px;
+            background: #E2F2E5;
+            color: var(--success);
+            font-size: 9px;
+            font-weight: 700;
+        }
+
+        .preview-status.inactive {
+            border-color: #E8D8B4;
+            background: #FBF5E6;
+            color: #94742A;
+        }
+
+        .quick-tips {
+            margin-top: 14px;
+            padding: 13px 14px;
+            border: 1px solid #E8DFC3;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #FFFDF7, #F9F3DC);
+        }
+
+        .quick-tips-title {
+            margin-bottom: 5px;
+            color: #806A27;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .quick-tips-text {
+            margin: 0;
+            color: #7D7458;
+            font-size: 10px;
+            line-height: 1.55;
+        }
+
+        /* Toast & Modal */
+        .toast-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 260px;
+            max-width: 92vw;
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: var(--green);
+            color: #fff;
+            box-shadow: 0 12px 32px rgba(27,82,51,.22);
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -14px);
+            transition: .25s;
+        }
+
+        .toast-message.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate(-50%, 0);
+        }
+
+        .toast-message.error {
+            background: var(--white);
+            color: var(--danger);
+            border: 1px solid #E5CACA;
+        }
+
+        .ui-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 4500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(27,82,51,.28);
+            backdrop-filter: blur(5px);
+        }
+
+        .ui-modal.show { display: flex; }
+
+        .modal-box {
+            width: 100%;
+            max-width: 390px;
+            padding: 28px 24px 22px;
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-top: 4px solid var(--gold);
+            border-radius: 14px;
+            text-align: center;
+            animation: modalPop .18s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(8px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--green-soft);
+            color: var(--green);
+            font-size: 22px;
+        }
+
+        .modal-title {
+            color: var(--green);
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .modal-message {
+            margin: 8px auto 20px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .modal-button {
+            flex: 1;
+            min-height: 38px;
+            padding: 0 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .modal-secondary {
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text);
+        }
+
+        .modal-primary {
+            border: 1px solid var(--green);
+            background: var(--green);
+            color: #fff;
+        }
+
+        @media (max-width: 1000px) {
+            .workspace { grid-template-columns: 1fr; }
+            .preview-card { position: static; }
+        }
+
+        @media (max-width: 900px) {
+            .admin-main { margin-left: 78px; width: calc(100% - 78px); }
+            .page-content { padding: 20px 18px 36px; }
+        }
+
+        @media (max-width: 650px) {
+            .admin-main { margin-left: 65px; width: calc(100% - 65px); }
+            .page-content { padding: 16px 12px 28px; }
+            .hero { text-align: left; }
+            .decoration { justify-content: flex-start; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-body { padding: 18px 16px; }
+            .form-footer { flex-direction: column-reverse; }
+            .form-button { width: 100%; }
+            .modal-actions { flex-direction: column-reverse; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <%- include("partials/sidebar", { activePage: "coupons" }) %>
+
+    <main class="admin-main">
+
+        <%- include("partials/header", {
+            pageTitle: "Add Coupon",
+            showSearch: false,
+            admin: admin
+        }) %>
+
+        <div class="leaf leaf-right"></div>
+        <div class="leaf leaf-left"></div>
+
+        <section class="page-content">
+
+            <a href="/admin/coupons" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Back to Coupons
+            </a>
+
+            <div class="hero">
+                <div class="eyebrow">Naadan Box Promotions</div>
+                <h1 class="heading">Create a New Coupon</h1>
+                <p class="subtitle">
+                    Create discount codes for your Naadan Box customers.
+                </p>
+                <div class="decoration"><span></span></div>
+            </div>
+
+            <div class="workspace">
+
+                <!-- COUPON FORM -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="header-left">
+                            <div class="header-icon">
+                                <i class="bi bi-ticket-perforated"></i>
+                            </div>
+                            <div>
+                                <h2 class="panel-title">Coupon Information</h2>
+                                <div class="panel-subtitle">Configure discount and validity</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="couponForm" class="form-body" novalidate>
+
+                        <!-- BASIC INFORMATION -->
+                        <section class="form-section">
+                            <div class="section-heading">
+                                <i class="bi bi-card-text"></i>
+                                Basic Information
+                            </div>
+
+                            <div class="field-group">
+                                <label class="field-label" for="code">
+                                    Coupon Code <span class="required">*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="code"
+                                    name="code"
+                                    class="field-control"
+                                    placeholder="e.g. ONAM2026"
+                                    minlength="3"
+                                    maxlength="30"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                >
+                                <div class="field-hint">
+                                    3–30 characters. Letters, numbers, hyphens and underscores only.
+                                </div>
+                                <div class="field-error" id="codeError"></div>
+                            </div>
+                        </section>
+
+                        <!-- DISCOUNT INFORMATION -->
+                        <section class="form-section">
+                            <div class="section-heading">
+                                <i class="bi bi-percent"></i>
+                                Discount Information
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label class="field-label" id="discountTypeLabel">
+                                        Discount Type <span class="required">*</span>
+                                    </label>
+                                    <div class="custom-ui-dropdown" id="discountTypeDropdown">
+                                        <input type="hidden" id="discountType" name="discountType" value="">
+                                        <button
+                                            type="button"
+                                            class="custom-dropdown-trigger"
+                                            id="discountTypeTrigger"
+                                            aria-labelledby="discountTypeLabel"
+                                            aria-haspopup="listbox"
+                                            aria-expanded="false"
+                                        >
+                                            <span id="discountTypeText">Select discount type</span>
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                        <div class="custom-dropdown-menu" role="listbox">
+                                            <button type="button" class="custom-dropdown-item" data-value="PERCENTAGE">Percentage</button>
+                                            <button type="button" class="custom-dropdown-item" data-value="FIXED">Fixed Amount</button>
+                                        </div>
+                                    </div>
+                                    <div class="field-error" id="discountTypeError"></div>
+                                </div>
+
+                                <div class="field-group">
+                                    <label class="field-label" for="discountValue">
+                                        Discount Value <span class="required">*</span>
+                                    </label>
+                                    <input
+                                        type="number"
+                                        id="discountValue"
+                                        name="discountValue"
+                                        class="field-control"
+                                        placeholder="Select discount type first"
+                                        min="0.01"
+                                        step="0.01"
+                                        disabled
+                                    >
+                                    <div class="field-hint" id="discountHint">
+                                        Choose a discount type first.
+                                    </div>
+                                    <div class="field-error" id="discountValueError"></div>
+                                </div>
+                            </div>
+
+                            <div class="field-group">
+                                <label class="field-label" for="minimumPurchaseAmount">
+                                    Minimum Purchase Amount (₹) <span class="required">*</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    id="minimumPurchaseAmount"
+                                    name="minimumPurchaseAmount"
+                                    class="field-control"
+                                    placeholder="e.g. 500 or 0"
+                                    min="0"
+                                    step="0.01"
+                                >
+                                <div class="field-hint">
+                                    Minimum cart amount after product/category offers. Enter 0 for no minimum.
+                                </div>
+                                <div class="field-error" id="minimumPurchaseAmountError"></div>
+                            </div>
+
+                            <div class="field-group" id="maximumDiscountGroup" hidden>
+                                <label class="field-label" for="maximumDiscountAmount">
+                                    Maximum Discount Amount (₹)
+                                </label>
+                                <input
+                                    type="number"
+                                    id="maximumDiscountAmount"
+                                    name="maximumDiscountAmount"
+                                    class="field-control"
+                                    placeholder="e.g. 100"
+                                    min="0.01"
+                                    step="0.01"
+                                >
+                                <div class="field-hint">
+                                    Cap for percentage discounts. Leave empty for no maximum.
+                                </div>
+                                <div class="field-error" id="maximumDiscountAmountError"></div>
+                            </div>
+                        </section>
+
+                        <!-- VALIDITY -->
+                        <section class="form-section">
+                            <div class="section-heading">
+                                <i class="bi bi-calendar-event"></i>
+                                Coupon Validity
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="field-group">
+                                    <label class="field-label" for="startDate">
+                                        Start Date <span class="required">*</span>
+                                    </label>
+                                    <input
+                                        type="date"
+                                        id="startDate"
+                                        name="startDate"
+                                        class="field-control"
+                                        required
+                                    >
+                                    <div class="field-error" id="startDateError"></div>
+                                </div>
+
+                                <div class="field-group">
+                                    <label class="field-label" for="endDate">
+                                        End Date <span class="required">*</span>
+                                    </label>
+                                    <input
+                                        type="date"
+                                        id="endDate"
+                                        name="endDate"
+                                        class="field-control"
+                                        required
+                                    >
+                                    <div class="field-error" id="endDateError"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- STATUS -->
+                        <section class="form-section">
+                            <div class="section-heading">
+                                <i class="bi bi-toggle-on"></i>
+                                Coupon Status
+                            </div>
+
+                            <div class="status-control">
+                                <div>
+                                    <div class="status-title">Active Coupon</div>
+                                    <div class="status-description">
+                                        Allow customers to use this coupon during its validity period.
+                                    </div>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="isActive" name="isActive" checked>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- BUTTONS -->
+                        <div class="form-footer">
+                            <button type="button" class="form-button cancel-button" id="cancelButton">Cancel</button>
+                            <button type="submit" class="form-button submit-button" id="submitButton">
+                                <span id="submitText">
+                                    Create Coupon <i class="bi bi-arrow-right ms-1"></i>
+                                </span>
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+
+                <!-- LIVE PREVIEW -->
+                <aside class="panel preview-card">
+                    <div class="panel-header">
+                        <div class="header-left">
+                            <div class="header-icon"><i class="bi bi-eye"></i></div>
+                            <div>
+                                <h2 class="panel-title">Coupon Preview</h2>
+                                <div class="panel-subtitle">Live preview of your coupon</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preview-body">
+                        <div class="coupon-preview">
+                            <div class="preview-banner">
+                                <div class="preview-discount" id="previewDiscount">YOUR DISCOUNT</div>
+                            </div>
+
+                            <div class="preview-details">
+                                <div class="preview-code" id="previewCode">YOUR CODE</div>
+                                <div class="preview-condition">
+                                    <i class="bi bi-cart-check me-1"></i>
+                                    <span id="previewMinimum">Minimum purchase: Not set</span>
+                                </div>
+                                <div class="preview-condition" id="previewMaximum">Maximum discount: Not set</div>
+                                <div class="preview-validity">
+                                    <i class="bi bi-calendar-event"></i>
+                                    <span id="previewValidity">Select coupon validity dates.</span>
+                                </div>
+                                <div class="preview-status" id="previewStatus">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    <span>Active coupon</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="quick-tips">
+                            <div class="quick-tips-title">
+                                <i class="bi bi-lightbulb"></i> Coupon Rules
+                            </div>
+                            <p class="quick-tips-text">
+                                Coupons apply after product and category offers. Only one coupon can be used per order.
+                            </p>
+                        </div>
+                    </div>
+                </aside>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- SUCCESS MODAL -->
+    <div class="ui-modal" id="successModal" aria-hidden="true">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="successModalTitle">
+            <div class="modal-icon"><i class="bi bi-check-circle-fill"></i></div>
+            <h2 class="modal-title" id="successModalTitle">Coupon Created!</h2>
+            <p class="modal-message" id="successMessage">Your coupon has been created successfully.</p>
+            <div class="modal-actions">
+                <button type="button" class="modal-button modal-secondary" id="createAnotherButton">Create Another</button>
+                <a href="/admin/coupons" class="modal-button modal-primary">View Coupons</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast-message" id="toast" role="status" aria-live="polite">
+        <i class="bi bi-check-circle-fill"></i>
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        const couponForm = document.getElementById("couponForm");
+        const codeInput = document.getElementById("code");
+        const discountTypeInput = document.getElementById("discountType");
+        const discountTypeDropdown = document.getElementById("discountTypeDropdown");
+        const discountTypeTrigger = document.getElementById("discountTypeTrigger");
+        const discountTypeText = document.getElementById("discountTypeText");
+        const discountTypeItems = document.querySelectorAll("#discountTypeDropdown .custom-dropdown-item");
+        const discountValueInput = document.getElementById("discountValue");
+        const minimumPurchaseInput = document.getElementById("minimumPurchaseAmount");
+        const maximumDiscountInput = document.getElementById("maximumDiscountAmount");
+        const maximumDiscountGroup = document.getElementById("maximumDiscountGroup");
+        const startDateInput = document.getElementById("startDate");
+        const endDateInput = document.getElementById("endDate");
+        const isActiveInput = document.getElementById("isActive");
+        const submitButton = document.getElementById("submitButton");
+        const submitText = document.getElementById("submitText");
+        const successModal = document.getElementById("successModal");
+        const successMessage = document.getElementById("successMessage");
+        const toast = document.getElementById("toast");
+        const toastText = document.getElementById("toastText");
+
+        const errors = {
+            code: document.getElementById("codeError"),
+            discountType: document.getElementById("discountTypeError"),
+            discountValue: document.getElementById("discountValueError"),
+            minimumPurchaseAmount: document.getElementById("minimumPurchaseAmountError"),
+            maximumDiscountAmount: document.getElementById("maximumDiscountAmountError"),
+            startDate: document.getElementById("startDateError"),
+            endDate: document.getElementById("endDateError")
+        };
+
+        let toastTimer = null;
+
+        const showToast = (message, isError = false) => {
+            clearTimeout(toastTimer);
+            toastText.textContent = message;
+            toast.classList.toggle("error", isError);
+            toast.querySelector("i").className = isError
+                ? "bi bi-exclamation-circle-fill"
+                : "bi bi-check-circle-fill";
+            toast.classList.add("show");
+            toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+        };
+
+        const clearError = (fieldName) => {
+            if (!errors[fieldName]) return;
+            errors[fieldName].textContent = "";
+            if (fieldName === "discountType") {
+                discountTypeTrigger?.classList.remove("input-error");
+                return;
+            }
+            document.getElementById(fieldName)?.classList.remove("input-error");
+        };
+
+        const setError = (fieldName, message) => {
+            if (!errors[fieldName]) return;
+            errors[fieldName].textContent = message;
+            if (fieldName === "discountType") {
+                discountTypeTrigger?.classList.add("input-error");
+                return;
+            }
+            document.getElementById(fieldName)?.classList.add("input-error");
+        };
+
+        const clearAllErrors = () => Object.keys(errors).forEach(clearError);
+
+        // Return today's date in India as YYYY-MM-DD.
+        const getTodayDate = () => {
+            const dateParts = new Intl.DateTimeFormat("en-GB", {
+                timeZone: "Asia/Kolkata",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+            }).formatToParts(new Date());
+
+            const dateValues = {};
+
+            dateParts.forEach(part => {
+                if (part.type !== "literal") {
+                    dateValues[part.type] = part.value;
+                }
+            });
+
+            return `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+        };
+
+        // Return the day after a YYYY-MM-DD date.
+        const getNextDate = (dateString) => {
+            const [year, month, day] = dateString.split("-").map(Number);
+            const nextDate = new Date(Date.UTC(year, month - 1, day + 1));
+
+            return [
+                nextDate.getUTCFullYear(),
+                String(nextDate.getUTCMonth() + 1).padStart(2, "0"),
+                String(nextDate.getUTCDate()).padStart(2, "0")
+            ].join("-");
+        };
+
+        // Keep both date pickers within the allowed validity range.
+        const syncMinimumCouponDates = () => {
+            const today = getTodayDate();
+
+            startDateInput.min = today;
+
+            const minimumEndDate = startDateInput.value
+                ? getNextDate(startDateInput.value > today ? startDateInput.value : today)
+                : today;
+
+            endDateInput.min = minimumEndDate;
+        };
+
+        const formatDate = (value) => {
+            if (!value) return "";
+            const [year, month, day] = value.split("-");
+            return `${day}/${month}/${year}`;
+        };
+
+        const normalizeCode = (value) => value.trim().toUpperCase();
+
+        const syncDiscountTypeDropdown = () => {
+            const val = discountTypeInput.value;
+            const labels = {
+                PERCENTAGE: "Percentage",
+                FIXED: "Fixed Amount"
+            };
+            discountTypeText.textContent = labels[val] || "Select discount type";
+            discountTypeTrigger?.classList.toggle("has-value", Boolean(val));
+            discountTypeItems.forEach(item => {
+                item.classList.toggle("active", item.dataset.value === val);
+            });
+        };
+
+        const closeDiscountDropdown = () => {
+            discountTypeDropdown?.classList.remove("open");
+            discountTypeTrigger?.setAttribute("aria-expanded", "false");
+        };
+
+        const updateDiscountType = () => {
+            const type = discountTypeInput.value;
+            clearError("maximumDiscountAmount");
+            syncDiscountTypeDropdown();
+
+            if (type === "PERCENTAGE") {
+                discountValueInput.disabled = false;
+                discountValueInput.max = "100";
+                discountValueInput.placeholder = "e.g. 15";
+                document.getElementById("discountHint").textContent = "Percentage discount between 0.01% and 100%.";
+                maximumDiscountGroup.hidden = false;
+            } else if (type === "FIXED") {
+                discountValueInput.disabled = false;
+                discountValueInput.removeAttribute("max");
+                discountValueInput.placeholder = "e.g. 100";
+                document.getElementById("discountHint").textContent = "Enter the fixed discount amount in rupees.";
+                maximumDiscountGroup.hidden = true;
+                maximumDiscountInput.value = "";
+            } else {
+                discountValueInput.disabled = true;
+                discountValueInput.removeAttribute("max");
+                discountValueInput.placeholder = "Select discount type first";
+                document.getElementById("discountHint").textContent = "Choose a discount type first.";
+                maximumDiscountGroup.hidden = true;
+                maximumDiscountInput.value = "";
+            }
+
+            updatePreview();
+        };
+
+        const updatePreview = () => {
+            const code = normalizeCode(codeInput.value);
+            const type = discountTypeInput.value;
+            const value = Number(discountValueInput.value);
+            const minimum = minimumPurchaseInput.value;
+            const maximum = maximumDiscountInput.value;
+            const discountPreview = document.getElementById("previewDiscount");
+            const previewCode = document.getElementById("previewCode");
+
+            if (type && discountValueInput.value.trim() && Number.isFinite(value) && value > 0) {
+                discountPreview.textContent = type === "PERCENTAGE"
+                    ? `${value}% OFF`
+                    : `₹${value.toFixed(2)} OFF`;
+            } else {
+                discountPreview.textContent = "YOUR DISCOUNT";
+            }
+
+            previewCode.textContent = code || "YOUR CODE";
+            document.getElementById("previewMinimum").textContent = minimum !== ""
+                ? `Minimum purchase: ₹${Number(minimum).toFixed(2)}`
+                : "Minimum purchase: Not set";
+            document.getElementById("previewMaximum").textContent = type === "PERCENTAGE" && maximum !== ""
+                ? `Maximum discount: ₹${Number(maximum).toFixed(2)}`
+                : "Maximum discount: Not set";
+
+            const start = startDateInput.value ? formatDate(startDateInput.value) : "Not selected";
+            const end = endDateInput.value ? formatDate(endDateInput.value) : "Not selected";
+            document.getElementById("previewValidity").textContent = `Valid from ${start} to ${end}`;
+
+            const status = document.getElementById("previewStatus");
+            status.classList.toggle("inactive", !isActiveInput.checked);
+            status.innerHTML = isActiveInput.checked
+                ? '<i class="bi bi-check-circle-fill"></i><span>Active coupon</span>'
+                : '<i class="bi bi-pause-circle-fill"></i><span>Inactive coupon</span>';
+        };
+
+        const validateCode = () => {
+            clearError("code");
+            const code = normalizeCode(codeInput.value);
+            if (!code) return setError("code", "Coupon code is required."), false;
+            if (code.length < 3 || code.length > 30) return setError("code", "Coupon code must contain 3 to 30 characters."), false;
+            if (!/^[A-Z0-9_-]+$/.test(code)) return setError("code", "Only letters, numbers, hyphens and underscores are allowed."), false;
+            codeInput.value = code;
+            return true;
+        };
+
+        const validateDiscount = () => {
+            clearError("discountType");
+            clearError("discountValue");
+            const type = discountTypeInput.value;
+            if (!["PERCENTAGE", "FIXED"].includes(type)) {
+                setError("discountType", "Please select a valid discount type.");
+                return false;
+            }
+            const valueString = discountValueInput.value.trim();
+            if (!/^\d+(\.\d{1,2})?$/.test(valueString)) {
+                setError("discountValue", "Enter a valid discount with a maximum of 2 decimal places.");
+                return false;
+            }
+            const value = Number(valueString);
+            if (!Number.isFinite(value) || value <= 0) {
+                setError("discountValue", "Discount must be greater than zero.");
+                return false;
+            }
+            if (type === "PERCENTAGE" && value > 100) {
+                setError("discountValue", "Percentage cannot exceed 100%.");
+                return false;
+            }
+            return true;
+        };
+
+        const validateAmounts = () => {
+            clearError("minimumPurchaseAmount");
+            clearError("maximumDiscountAmount");
+            const minimumString = minimumPurchaseInput.value.trim();
+            if (!/^\d+(\.\d{1,2})?$/.test(minimumString)) {
+                setError("minimumPurchaseAmount", "Enter a valid minimum purchase amount.");
+                return false;
+            }
+            const minimum = Number(minimumString);
+            if (!Number.isFinite(minimum) || minimum < 0 || !Number.isSafeInteger(Math.round(minimum * 100))) {
+                setError("minimumPurchaseAmount", "Minimum purchase amount must be a valid non-negative amount.");
+                return false;
+            }
+            if (discountTypeInput.value === "PERCENTAGE" && maximumDiscountInput.value.trim() !== "") {
+                const maximumString = maximumDiscountInput.value.trim();
+                if (!/^\d+(\.\d{1,2})?$/.test(maximumString)) {
+                    setError("maximumDiscountAmount", "Enter a valid maximum discount amount.");
+                    return false;
+                }
+                const maximum = Number(maximumString);
+                if (!Number.isFinite(maximum) || maximum <= 0 || !Number.isSafeInteger(Math.round(maximum * 100))) {
+                    setError("maximumDiscountAmount", "Maximum discount must be greater than zero.");
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        const validateDates = () => {
+            clearError("startDate");
+            clearError("endDate");
+
+            let valid = true;
+            const today = getTodayDate();
+
+            if (!startDateInput.value) {
+                setError("startDate", "Start date is required.");
+                valid = false;
+            } else if (startDateInput.value < today) {
+                setError("startDate", "Start date cannot be earlier than today.");
+                valid = false;
+            }
+
+            if (!endDateInput.value) {
+                setError("endDate", "End date is required.");
+                valid = false;
+            } else if (endDateInput.value < today) {
+                setError("endDate", "End date cannot be earlier than today.");
+                valid = false;
+            }
+
+            if (
+                startDateInput.value &&
+                endDateInput.value &&
+                endDateInput.value <= startDateInput.value
+            ) {
+                setError("endDate", "End date must be later than the start date.");
+                valid = false;
+            }
+
+            return valid;
+        };
+
+        const validateForm = () => [validateCode(), validateDiscount(), validateAmounts(), validateDates()].every(Boolean);
+
+        const displayServerErrors = (serverErrors) => {
+            if (!serverErrors || typeof serverErrors !== "object" || Array.isArray(serverErrors)) return false;
+            let displayed = false;
+            Object.entries(serverErrors).forEach(([fieldName, message]) => {
+                if (errors[fieldName] && typeof message === "string") {
+                    setError(fieldName, message);
+                    displayed = true;
+                }
+            });
+            return displayed;
+        };
+
+        const resetForm = () => {
+            couponForm.reset();
+            clearAllErrors();
+            syncMinimumCouponDates();
+            discountTypeInput.value = "";
+            isActiveInput.checked = true;
+            updateDiscountType();
+            successModal.classList.remove("show");
+            successModal.setAttribute("aria-hidden", "true");
+            codeInput.focus();
+        };
+
+        discountTypeTrigger?.addEventListener("click", e => {
+            e.stopPropagation();
+            const isOpen = discountTypeDropdown.classList.toggle("open");
+            discountTypeTrigger.setAttribute("aria-expanded", String(isOpen));
+        });
+
+        discountTypeItems.forEach(item => {
+            item.addEventListener("click", () => {
+                discountTypeInput.value = item.dataset.value || "";
+                clearError("discountType");
+                clearError("discountValue");
+                closeDiscountDropdown();
+                updateDiscountType();
+            });
+        });
+
+        document.addEventListener("click", e => {
+            if (discountTypeDropdown && !discountTypeDropdown.contains(e.target)) closeDiscountDropdown();
+        });
+
+        document.addEventListener("keydown", e => {
+            if (e.key !== "Escape") return;
+            if (discountTypeDropdown?.classList.contains("open")) { closeDiscountDropdown(); return; }
+            if (successModal.classList.contains("show")) resetForm();
+        });
+
+        successModal.addEventListener("click", e => {
+            if (e.target === successModal) resetForm();
+        });
+
+        codeInput.addEventListener("input", () => {
+            clearError("code");
+            codeInput.value = codeInput.value.toUpperCase();
+            updatePreview();
+        });
+        discountValueInput.addEventListener("input", () => { clearError("discountValue"); updatePreview(); });
+        minimumPurchaseInput.addEventListener("input", () => { clearError("minimumPurchaseAmount"); updatePreview(); });
+        maximumDiscountInput.addEventListener("input", () => { clearError("maximumDiscountAmount"); updatePreview(); });
+        startDateInput.addEventListener("change", () => {
+            clearError("startDate");
+            clearError("endDate");
+            syncMinimumCouponDates();
+            updatePreview();
+        });
+
+        endDateInput.addEventListener("change", () => {
+            clearError("endDate");
+            updatePreview();
+        });
+        isActiveInput.addEventListener("change", updatePreview);
+
+        document.getElementById("cancelButton").addEventListener("click", () => {
+            window.location.href = "/admin/coupons";
+        });
+        document.getElementById("createAnotherButton").addEventListener("click", resetForm);
+
+        couponForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            clearAllErrors();
+
+            if (!validateForm()) {
+                (couponForm.querySelector(".input-error") || codeInput)?.focus();
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitText.innerHTML = '<span class="spinner"></span>Creating...';
+
+            const payload = {
+                code: normalizeCode(codeInput.value),
+                discountType: discountTypeInput.value,
+                discountValue: discountValueInput.value,
+                minimumPurchaseAmount: minimumPurchaseInput.value,
+                maximumDiscountAmount: discountTypeInput.value === "PERCENTAGE" && maximumDiscountInput.value.trim() !== ""
+                    ? maximumDiscountInput.value
+                    : null,
+                startDate: startDateInput.value,
+                endDate: endDateInput.value,
+                isActive: isActiveInput.checked
+            };
+
+            try {
+                const response = await fetch("/api/admin/coupons", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const contentType = response.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) {
+                    throw new Error("Unexpected server response. Please try again.");
+                }
+
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    if (displayServerErrors(result.errors)) {
+                        showToast(result.message || "Please correct the highlighted fields.", true);
+                        return;
+                    }
+                    throw new Error(result.message || "Unable to create coupon.");
+                }
+
+                successMessage.textContent = `${payload.code} has been created successfully.`;
+                successModal.classList.add("show");
+                successModal.setAttribute("aria-hidden", "false");
+                showToast(result.message || "Coupon created successfully.");
+            } catch (error) {
+                console.error("Create coupon error:", error);
+                showToast(error.message || "Unable to create coupon.", true);
+            } finally {
+                submitButton.disabled = false;
+                submitText.innerHTML = 'Create Coupon <i class="bi bi-arrow-right ms-1"></i>';
+            }
+        });
+
+        syncMinimumCouponDates();
+        updateDiscountType();
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
