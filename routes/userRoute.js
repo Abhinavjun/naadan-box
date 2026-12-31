@@ -281,6 +281,15 @@ router.get(
 );
 
 
+router.get(
+    "/orders/:orderId/invoice",
+    isAuthenticated,
+    noCache,
+    orderController.downloadInvoice
+);
+
+
+
 router.post(
     "/orders/razorpay/verify",
     isAuthenticated,

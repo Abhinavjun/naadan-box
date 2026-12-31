@@ -26,6 +26,9 @@ const razorpay = require("../config/razorpay");
 
 const {  applyCouponService,allocateCouponDiscountService } = require("./couponService");
 
+const { createInvoiceService } = require("./invoiceService");
+const Invoice = require("../models/invoiceModel");
+
 
 
 const validatePlaceOrderData = (data) => {
@@ -1195,7 +1198,7 @@ const orderItemsData = prepareOrderItemsData( orderTotals.cartItems,couponAlloca
             const orderItems = orderItemsData.map((item) => ({...item, orderId : order._id}));
             
             
-            await OrderItem.insertMany(orderItems ,{session});
+           const insertedOrderItems = await OrderItem.insertMany(orderItems, {session});
             
             // get the unique offer ids applied to this order
             
@@ -1223,6 +1226,7 @@ const orderItemsData = prepareOrderItemsData( orderTotals.cartItems,couponAlloca
                 
             }
             
+            await createInvoiceService({order , orderItems: insertedOrderItems , session});
             
             createdOrder = order;
             
@@ -1872,7 +1876,7 @@ const processRazorpaySuccessfulPaymentService = async(orderId , razorpayPayment 
     
     
     const orderItems  = await OrderItem.find({orderId : currentOrder._id})
-    .select("cartItemId variantId quantity appliedOfferId")
+    .select("cartItemId variantId quantity appliedOfferId productName variantName originalPrice price offerDiscount couponDiscount itemTotal")
     .session(session)
     .lean();
     
@@ -1981,6 +1985,10 @@ const processRazorpaySuccessfulPaymentService = async(orderId , razorpayPayment 
         );
     }
 
+    
+    // create invoice after success payment 
+    await createInvoiceService({order : updatedOrder , orderItems , session});
+    
     return updatedOrder;
     
     
@@ -2371,12 +2379,18 @@ const getMyOrdersService = async (userId, page = 1, limit = 10) => {
         
        if(!orderItems || orderItems.length === 0) {
         throw new ValidationError({order : "Order not found"});
-       }                                  
+       }     
        
-       return {order, orderItems};
+      
+       
+       const invoice = await Invoice.exists({orderId: order._id,userId });
+
+const invoiceAvailable = Boolean(invoice);
+
+return { order, orderItems, invoiceAvailable };
                     
     
-    }
+    };
     
     
     

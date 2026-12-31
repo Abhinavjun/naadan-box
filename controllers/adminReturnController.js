@@ -33,12 +33,12 @@ const reviewReturnRequest = async (req, res, next) => {
 
     try {
 
-        const { orderId } = req.params;
+        const { returnRequestId } = req.params;
 
         const { decision, rejectionReason } = req.body;
 
         const updatedRequest = await reviewReturnRequestService(
-            orderId,
+            returnRequestId,
             decision,
             rejectionReason
         );

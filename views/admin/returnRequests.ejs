@@ -1190,6 +1190,7 @@
                                             <button
                                                 type="button"
                                                 class="return-action"
+                                                data-return-request-id="<%= returnRequest._id %>"
                                                 title="View Return Request Details"
                                                 aria-label="View Return Request Details"
                                                 data-return-details
@@ -1412,6 +1413,7 @@
 
             let selectedReturnOrderCode = null;
             let selectedReturnStatus = null;
+            let selectedReturnRequestId = null;
             let pendingDecision = null;
             let pendingRejectionReason = null;
             let isSubmittingReview = false;
@@ -1485,11 +1487,13 @@
                 returnDetailsModal.hidden = true;
                 document.body.style.overflow = "";
                 selectedReturnOrderCode = null;
+                selectedReturnRequestId = null;
                 selectedReturnStatus = null;
                 resetRejectionStep();
             };
 
             const openReturnDetailsModal = (button) => {
+                selectedReturnRequestId = button.dataset.returnRequestId;
                 selectedReturnOrderCode = button.dataset.orderCode;
                 selectedReturnStatus = button.dataset.status;
 
@@ -1592,7 +1596,7 @@
             });
 
             const submitReturnReview = async (decision, rejectionReason = null) => {
-                if (!selectedReturnOrderCode || isSubmittingReview) {
+                if (!selectedReturnRequestId || isSubmittingReview) {
                     showReviewError("Unable to identify this return request. Please close and reopen it.");
                     return;
                 }
@@ -1612,7 +1616,7 @@
 
                 try {
                     const response = await fetch(
-                        `/admin/return-requests/${encodeURIComponent(selectedReturnOrderCode)}/review`,
+                      `/admin/return-requests/${encodeURIComponent(selectedReturnRequestId)}/review`,
                         {
                             method: "POST",
                             headers: {

@@ -11,6 +11,11 @@ const {
 } = require("../services/orderService");
 
 
+const { getInvoiceService } = require("../services/invoiceService");
+
+const {  generateInvoicePdfService } = require("../services/invoicePdfService");
+
+
 const loadMyOrders = async (req,res,next) => {
     try {
         const userId = req.session.userId;
@@ -94,6 +99,42 @@ const loadOrderDetails = async (req,res,next) => {
         return next (error);
         
     }
+};
+
+
+
+
+const downloadInvoice = async(req,res,next) => {
+    
+    try {
+        
+        const userId = req.session.userId;
+        const {orderId} = req.params;
+        
+        
+        const invoice  = await getInvoiceService(orderId , userId);
+        
+        const pdfBuffer = await generateInvoicePdfService(invoice);
+        
+          return res
+            .status(200)
+            .set({
+                "Content-Type": "application/pdf",
+                "Content-Disposition": `attachment; filename="${invoice.invoiceNumber}.pdf"`,
+                "Content-Length": pdfBuffer.length
+            })
+            .send(pdfBuffer);
+            
+            
+            
+        
+    } catch(error) {
+        
+        return next(error);
+        
+    }
+    
+    
 };
 
 
@@ -198,4 +239,10 @@ const verifyRazorpayPayment = async(req,res,next) => {
 
 
  
-module.exports = {loadMyOrders , loadOrderSuccess,loadOrderFailure,loadOrderDetails,cancelOrder, verifyRazorpayPayment , createRazorpayOrder};
+module.exports = {loadMyOrders , loadOrderSuccess,loadOrderFailure,loadOrderDetails, downloadInvoice ,cancelOrder, verifyRazorpayPayment , createRazorpayOrder};
+
+
+
+
+
+

@@ -199,6 +199,21 @@ paymentExpiresAt: {
     default: null
 },
 
+
+invoiceNumber: {
+    type: String,
+    unique: true,
+    sparse: true,
+    immutable: true,
+    default: undefined
+},
+
+invoiceIssuedAt: {
+    type: Date,
+    default: null,
+    immutable: true
+},
+
         // ORDER STATUS
         orderStatus: {
             type: String,

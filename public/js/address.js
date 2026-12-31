@@ -177,7 +177,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     function renderAddresses(){
 
         addressList.innerHTML="";
-        addressCount.textContent=addresses.length;
+        
 
         if(!addresses.length){
 
@@ -649,243 +649,119 @@ addressPincode.addEventListener("input", () => {
         }
     });
 
-    addressForm.addEventListener("submit",async event=>{
 
-        event.preventDefault();
+    
+    
+addressForm.addEventListener("submit", async event => {
 
-        const data={
+    event.preventDefault();
 
-            fullName:fullNameInput.value.trim(),
+    const data = {
+        fullName: fullNameInput.value.trim(),
+        phone: phoneInput.value.trim(),
+        addressLine: addressLineInput.value.trim(),
+        state: addressState.value,
+        pincode: addressPincode.value.trim(),
+        landmark: document.getElementById("addressLandmark").value.trim(),
+        addressType: document.getElementById("addressType").value,
+        isDefault: document.getElementById("addressDefault").checked
+    };
 
-            phone:phoneInput.value.trim(),
+    // Full name validation
+    if (!data.fullName || data.fullName.length < 3 ||
+        !/^[A-Za-z][A-Za-z .'-]*$/.test(data.fullName)) {
 
-            addressLine:addressLineInput.value.trim(),
+        fullNameError.textContent = "Enter a valid full name.";
+        return;
+    }
 
-            city:addressCity.value.trim(),
+    fullNameError.textContent = "";
 
-            state:addressState.value,
+    // Phone validation
+    if (!/^\d{10}$/.test(data.phone)) {
+        phoneError.textContent = "Phone number must contain exactly 10 digits.";
+        return;
+    }
 
-            pincode:addressPincode.value.trim(),
+    phoneError.textContent = "";
 
-            landmark:document.getElementById(
-                "addressLandmark"
-            ).value.trim(),
+    // Address validation
+    if (data.addressLine.length < 5 || data.addressLine.length > 200) {
+        addressLineError.textContent = "Address must be between 5 and 200 characters.";
+        return;
+    }
 
-            addressType:document.getElementById(
-                "addressType"
-            ).value,
+    addressLineError.textContent = "";
 
-            isDefault:document.getElementById(
-                "addressDefault"
-            ).checked
-        };
+    // State validation
+    if (!data.state) {
+        stateError.textContent = "Please select a state.";
+        return;
+    }
 
-        // full name validation
-        if(!data.fullName){
+    stateError.textContent = "";
 
-            fullNameError.textContent=
-                "Full name is required.";
+    // PIN validation
+    if (!/^\d{6}$/.test(data.pincode)) {
+        pincodeMessage.textContent = "Enter a valid 6-digit PIN code.";
+        return;
+    }
 
-            return;
-        }
+    if (!pincodeVerified || data.pincode !== originalPincode) {
+        pincodeMessage.textContent = "Please verify your PIN code before saving.";
+        return;
+    }
 
-        if(data.fullName.length<3){
+    const saveButton = document.getElementById("btnSaveAddress");
+    saveButton.disabled = true;
 
-            fullNameError.textContent=
-                "Full name must be at least 3 characters.";
+    try {
 
-            return;
-        }
+        const id = addressId.value;
 
-        if(!/^[A-Za-z ]+$/.test(data.fullName)){
-
-            fullNameError.textContent=
-                "Please enter a valid name.";
-
-            return;
-        }
-
-        fullNameError.textContent="";
-
-        // phone validation
-        if(!data.phone){
-
-            phoneError.textContent=
-                "Phone number is required.";
-
-            return;
-        }
-
-        if(!/^\d{10}$/.test(data.phone)){
-
-            phoneError.textContent=
-                "Phone number must contain exactly 10 digits.";
-
-            return;
-        }
-
-        phoneError.textContent="";
-
-        // address validation
-        if(!data.addressLine){
-
-            addressLineError.textContent=
-                "Address is required.";
-
-            return;
-        }
-
-        if(data.addressLine.length<5){
-
-            addressLineError.textContent=
-                "Address must be at least 5 characters.";
-
-            return;
-        }
-
-        addressLineError.textContent="";
-
-        // state validation
-        if(!data.state){
-
-            stateError.textContent=
-                "Please select a state.";
-
-            return;
-        }
-
-        stateError.textContent="";
-
-        // pin validation
-        if(!/^\d{6}$/.test(data.pincode)){
-
-            pincodeMessage.textContent=
-                "Enter a valid 6-digit PIN code.";
-
-            return;
-        }
-
-        if(!pincodeVerified){
-
-            pincodeMessage.textContent=
-                "Please verify your PIN code before saving.";
-
-            return;
-        }
-
-        if(!saveAddressModalElement||!confirmSaveAddress){
-
-            console.error(
-                "Save confirmation modal not found."
-            );
-
-            return;
-        }
-
-        const saveModal=new bootstrap.Modal(
-            saveAddressModalElement
+        const response = await fetch(
+            id ? `/profile/address/${id}` : "/profile/address",
+            {
+                method: id ? "PUT" : "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(data)
+            }
         );
 
-        confirmSaveAddress.onclick=async()=>{
+        const result = await response.json();
 
-            saveModal.hide();
+        if (response.status === 403 && result.code === "USER_BLOCKED") {
+            window.location.href = "/login";
+            return;
+        }
 
-            confirmSaveAddress.disabled=true;
+        if (!response.ok || !result.success) {
+            showToast(result.message || "Unable to save address.");
+            return;
+        }
 
-            try{
+        showToast(
+            id ? "Address updated successfully." : "Address added successfully."
+        );
 
-                const id=addressId.value;
+        closeForm();
 
-                const response=await fetch(
+        await loadAddresses();
 
-                    id
-                        ?`/profile/address/${id}`
-                        :"/profile/address",
+    } catch (error) {
 
-                    {
-                        method:id?"PUT":"POST",
+        console.error("Save address error:", error);
+        showToast("Unable to save address.");
 
-                        headers:{
-                            "Content-Type":"application/json",
-                            "Accept":"application/json"
-                        },
+    } finally {
+        saveButton.disabled = false;
+    }
+});
 
-                        body:JSON.stringify(data)
-                    }
-                );
-
-                const result=await response.json();
-
-                if(
-                    response.status===403 &&
-                    result.code==="USER_BLOCKED"
-                ){
-
-                    const modalElement=document.getElementById(
-                        "customBlockedUserPopup"
-                    );
-
-                    const logoutButton=document.getElementById(
-                        "customBlockedLogoutButton"
-                    );
-
-                    if(modalElement){
-
-                        document.body.appendChild(modalElement);
-
-                        modalElement.classList.add("show");
-                    }
-
-                    if(logoutButton){
-
-                        logoutButton.onclick=()=>{
-
-                            window.location.href="/login";
-                        };
-                    }
-
-                    return;
-                }
-
-                if(!response.ok||!result.success){
-
-                    showToast(
-                        result.message||
-                        "Unable to save address."
-                    );
-
-                    return;
-                }
-
-                showToast(
-                    id
-                        ?"Address updated successfully."
-                        :"Address added successfully."
-                );
-
-                closeForm();
-
-                await loadAddresses();
-
-            }catch(error){
-
-                console.error(
-                    "Save address error:",
-                    error
-                );
-
-                showToast(
-                    "Unable to save address."
-                );
-
-            }finally{
-
-                confirmSaveAddress.disabled=false;
-            }
-        };
-
-        saveModal.show();
-    });
+    
 
     btnAddAddress?.addEventListener(
         "click",

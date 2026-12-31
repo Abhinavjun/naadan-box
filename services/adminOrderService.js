@@ -4,7 +4,7 @@ const User = require("../models/userModel");
 const ValidationError = require("../utils/validationError");
 const OrderItem = require("../models/orderItemModel");
 const { cancelOrderItemsService } = require("./orderService");
-
+const Invoice = require("../models/invoiceModel");
 
 
 
@@ -308,69 +308,110 @@ return updatedOrder;
 }
 
 
-
 const confirmCodPaymentService = async (orderId) => {
-    
-    if(typeof orderId !== "string" ||  !/^NB[A-F0-9]{16}$/.test(orderId)) {
-        throw new ValidationError ({order : "Invalid order ID"});
-        
-        
+
+    if (
+        typeof orderId !== "string" ||
+        !/^NB[A-F0-9]{16}$/.test(orderId)
+    ) {
+        throw new ValidationError({ order: "Invalid order ID" });
     }
-    
-    const order = await Order.findOne({orderId})
-    .select("_id orderStatus paymentMethod paymentStatus")
-    .lean();
-    
-    
-    if(!order) {
-        throw new ValidationError({order :"Order not found"});
-        
-    }
-    
-    if(order.orderStatus !=="Delivered") {
-        throw new ValidationError({status :"Payment can only be confirmed after the order is delivered"});
-        
-    }
-    
-     if(order.paymentMethod !== "COD") {
-        throw new ValidationError({paymentMethod : "Payment confirmation is only available for COD orders."});
-    }
-    
-    
-       if(order.paymentStatus !== "Pending") {
-        throw new ValidationError({paymentStatus : "Payment is already processed."});
-    }
-    
-    
-     const updatedOrder = await Order.findOneAndUpdate(
-        {
-            _id: order._id,
-            orderStatus: "Delivered",
-            paymentMethod: "COD",
-            paymentStatus: "Pending"
-        },
-        {
-            $set: {
-                paymentStatus: "Paid",
-                paymentCompletedAt : new Date()
+
+    const session = await mongoose.startSession();
+
+    try {
+
+        let updatedOrder;
+
+        await session.withTransaction(async () => {
+
+            const order = await Order.findOne({ orderId })
+                .select("_id orderStatus paymentMethod paymentStatus")
+                .session(session)
+                .lean();
+
+            if (!order) {
+                throw new ValidationError({ order: "Order not found" });
             }
-        },
-        {
-            new: true,
-            runValidators: true
-        }
-    ).lean();
-    
-    
-    
-    if(!updatedOrder ) {
-        throw new ValidationError({
-            paymentStatus : "Payment status was changed by another request. Please refresh and try again."
+
+            if (order.orderStatus !== "Delivered") {
+                throw new ValidationError({
+                    status: "Payment can only be confirmed after the order is delivered"
+                });
+            }
+
+            if (order.paymentMethod !== "COD") {
+                throw new ValidationError({
+                    paymentMethod: "Payment confirmation is only available for COD orders."
+                });
+            }
+
+            if (order.paymentStatus !== "Pending") {
+                throw new ValidationError({
+                    paymentStatus: "Payment is already processed."
+                });
+            }
+
+            const paymentCompletedAt = new Date();
+
+            updatedOrder = await Order.findOneAndUpdate(
+                {
+                    _id: order._id,
+                    orderStatus: "Delivered",
+                    paymentMethod: "COD",
+                    paymentStatus: "Pending"
+                },
+                {
+                    $set: {
+                        paymentStatus: "Paid",
+                        paymentCompletedAt
+                    }
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                    session
+                }
+            ).lean();
+
+            if (!updatedOrder) {
+                throw new ValidationError({
+                    paymentStatus: "Payment status was changed by another request. Please refresh and try again."
+                });
+            }
+
+            const updatedInvoice = await Invoice.findOneAndUpdate(
+                {
+                    orderId: order._id,
+                    "payment.method": "COD",
+                    "payment.status": "Pending"
+                },
+                {
+                    $set: {
+                        "payment.status": "Paid",
+                        "payment.paymentCompletedAt": paymentCompletedAt
+                    }
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                    session
+                }
+            );
+
+            if (!updatedInvoice) {
+                throw new ValidationError({
+                    invoice: "Invoice not found or invoice payment status could not be updated."
+                });
+            }
+
         });
+
+        return updatedOrder;
+
+    } finally {
+        await session.endSession();
     }
-    
-    return updatedOrder;
-    
 };
 
 

@@ -26,6 +26,7 @@ const categorySchema = new mongoose.Schema(
       lowercase: true,
       set: normalizeCategoryName,
     },
+  
 
     slug: {
       type: String,
@@ -62,11 +63,14 @@ const categorySchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    
+    
   },
   {
     timestamps: true,
     strict: true,
   }
+  
 );
 
 

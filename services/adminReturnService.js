@@ -7,6 +7,11 @@ const ReturnRequest = require("../models/returnRequestModel");
 const ValidationError = require("../utils/validationError");
 
 
+const crypto = require("crypto");
+const OrderItem = require("../models/orderItemModel");
+const { creditWalletService } = require("./walletService");
+
+
 
 const getAdminReturnRequestsService = async(query = {}) => {
     
@@ -101,7 +106,7 @@ if (unexpectedFields.length > 0) {
     
     
     // Validate return status
-    const allowedStatuses = ["Requested", "Approved", "Rejected"];
+    const allowedStatuses = ["Requested", "Approved", "Rejected","Refunded"];
 
     if (status !== "All" && !allowedStatuses.includes(status)) {
         throw new ValidationError({
@@ -192,33 +197,33 @@ if (unexpectedFields.length > 0) {
 
     
     // Approve or reject a return request
+
 const reviewReturnRequestService = async (
-    orderId,
+    returnRequestId,
     decision,
     rejectionReason = null
 ) => {
 
-    // Validate order ID
-    if (typeof orderId !== "string" || !/^NB[A-F0-9]{16}$/.test(orderId)) {
-        throw new ValidationError({
-            order: "Invalid order ID."
-        });
-    }
+    
+if (
+    typeof returnRequestId !== "string" ||
+    !mongoose.Types.ObjectId.isValid(returnRequestId)
+) {
+    throw new ValidationError({
+        returnRequest: "Invalid return request ID."
+    });
+}
 
-
-    // Validate admin decision
+    // Validate admin decision.
     if (!["Approved", "Rejected"].includes(decision)) {
         throw new ValidationError({
             status: "Invalid return request decision."
         });
     }
 
-    
     let trimmedRejectionReason = null;
-    
-    
-    
-     // Rejection reason is mandatory when rejecting
+
+    // Rejection reason is mandatory when rejecting.
     if (decision === "Rejected") {
 
         if (typeof rejectionReason !== "string") {
@@ -227,10 +232,9 @@ const reviewReturnRequestService = async (
             });
         }
 
-        
-         trimmedRejectionReason = rejectionReason.trim();
-         
-         if (
+        trimmedRejectionReason = rejectionReason.trim();
+
+        if (
             trimmedRejectionReason.length < 10 ||
             trimmedRejectionReason.length > 500
         ) {
@@ -238,130 +242,374 @@ const reviewReturnRequestService = async (
                 rejectionReason: "Rejection reason must be between 10 and 500 characters."
             });
         }
+    }
 
+    const session = await mongoose.startSession();
+
+    let updatedRequest;
+
+    try {
+
+        await session.withTransaction(async () => {
+
+        
+if (
+    typeof returnRequestId !== "string" ||
+    !mongoose.Types.ObjectId.isValid(returnRequestId)
+) {
+    throw new ValidationError({
+        returnRequest: "Invalid return request ID."
+    });
 }
 
 
-const session = await mongoose.startSession();
 
-let updatedRequest;
+const returnRequest = await ReturnRequest.findById(returnRequestId)
+    .session(session)
+    .lean();
 
+if (!returnRequest) {
+    throw new ValidationError({
+        returnRequest: "Return request not found."
+    });
+}
 
-try {
-    
-    
-    await session.withTransaction(async () => {
-        
-         const order = await Order.findOne({ orderId })
-                .select("_id returnStatus")
-                .session(session)
-                .lean();
+// Find the order belonging to this return request.
+const order = await Order.findOne({
+    _id: returnRequest.orderId,
+    userId: returnRequest.userId
+})
+    .select("_id orderId userId paymentMethod paymentStatus returnStatus")
+    .session(session)
+    .lean();
 
-            if (!order) {
-                throw new ValidationError({
-                    order: "Order not found."
-                });
-            }
+if (!order) {
+    throw new ValidationError({
+        order: "Order not found."
+    });
+}
             
             
-             // Find the return request belonging to this order
-            const returnRequest = await ReturnRequest.findOne({
-                orderId: order._id
-            })
-                .select("_id status")
-                .session(session)
-                .lean();
-
-            if (!returnRequest) {
-                throw new ValidationError({
-                    returnRequest: "Return request not found."
-                });
-            }
+            
 
             
-          // Only pending requests can be reviewed
+            if (returnRequest.userId.toString() !== order.userId.toString()) {
+                 throw new ValidationError({  returnRequest: "Return request does not belong to this order's customer."});
+}
+
+            // Only pending requests can be reviewed.
             if (returnRequest.status !== "Requested") {
                 throw new ValidationError({
                     status: "This return request has already been reviewed."
                 });
             }
-            
-           
-            
+
             const reviewedAt = new Date();
             
             
-                        // Update the return request
-           
- updatedRequest = await ReturnRequest.findOneAndUpdate(
-                {
-                    _id: returnRequest._id,
-                    status: "Requested"
-                },
-                {
-                    $set: {
-                        status: decision,
-                        rejectionReason: trimmedRejectionReason,
-                        reviewedAt
-                    }
-                },
-                {
-                    new: true,
-                    runValidators: true,
-                    session
-                }
-            ).lean();
-            
-            
-              if (!updatedRequest) {
-                throw new ValidationError({
-                    status: "Return request was changed by another admin. Please refresh and try again."
-                });
-            }
-            
-            
-            
-           
-            // Update the order's return status
-            const updatedOrder = await Order.findOneAndUpdate(
-                {
-                    _id: order._id
-                },
-                {
-                    $set: {
-                        returnStatus: decision
-                    }
-                },
-                {
-                    new: true,
-                    runValidators: true,
-                    session
-                }
-            ).lean(); 
-            
-            
-            
-             if (!updatedOrder) {
-                throw new ValidationError({
-                    order: "Unable to update order return status."
-                });
-            }   
-        
+            if (
+    !Array.isArray(returnRequest.items) ||
+    returnRequest.items.length === 0
+) {
+    throw new ValidationError({
+        returnRequest: "No return items found in this request."
     });
-    
-    
-    return updatedRequest;
-    
-    
-    
-    
-} finally {
-    
-    
-    await session.endSession();
 }
-};
 
+            // Handle rejection.
+            if (decision === "Rejected") {
+
+                updatedRequest = await ReturnRequest.findOneAndUpdate(
+                    {
+                        _id: returnRequest._id,
+                        status: "Requested"
+                    },
+                    {
+                        $set: {
+                            status: "Rejected",
+                            rejectionReason: trimmedRejectionReason,
+                            reviewedAt
+                        }
+                    },
+                    {
+                        new: true,
+                        runValidators: true,
+                        session
+                    }
+                ).lean();
+
+                if (!updatedRequest) {
+                    throw new ValidationError({
+                        status: "Return request was changed by another admin. Please refresh and try again."
+                    });
+                }
+
+                const selectedItemIds = returnRequest.items.map(  item => item.orderItemId);
+
+const updatedItems = await OrderItem.updateMany(
+    {
+        _id: { $in: selectedItemIds },
+        orderId: order._id,
+        returnStatus: "Requested"
+    },
+    {
+        $set: {
+            returnStatus: "Rejected"
+        }
+    },
+    {
+        session,
+        runValidators: true
+    }
+);
+
+if (updatedItems.matchedCount !== selectedItemIds.length) {
+    throw new ValidationError({
+        item: "One or more return items were changed. Please refresh and try again."
+    });
+}
+
+const updatedOrder = await Order.findOneAndUpdate(
+    {
+        _id: order._id
+    },
+    {
+        $set: {
+            returnStatus: "Rejected"
+        }
+    },
+    {
+        session,
+        runValidators: true
+    }
+);
+
+if (!updatedOrder) {
+    throw new ValidationError({
+        order: "Unable to update order return status."
+    });
+}
+
+
+        return;       
+                
+                
+            }
+
+              
+// APPROVAL: Validate selected return items.
+
+const returnItemIds = returnRequest.items.map(item =>
+    item.orderItemId.toString()
+);
+
+if (
+    returnItemIds.length === 0 ||
+    new Set(returnItemIds).size !== returnItemIds.length
+) {
+    throw new ValidationError({
+        returnRequest: "Invalid or duplicate return items found."
+    });
+}
+
+// Fetch selected items belonging to this order.
+const orderItems = await OrderItem.find({
+    _id: { $in: returnRequest.items.map(item => item.orderItemId) },
+    orderId: order._id
+})
+    .select("_id itemTotal itemStatus returnStatus")
+    .session(session)
+    .lean();
+
+if (orderItems.length !== returnItemIds.length) {
+    throw new ValidationError({
+        item: "One or more returned order items could not be found."
+    });
+}
+
+// Validate every selected item.
+for (const item of orderItems) {
+    if (
+        item.itemStatus !== "Delivered" ||
+        item.returnStatus !== "Requested"
+    ) {
+        throw new ValidationError({
+            item: "One or more items are not eligible for return approval."
+        });
+    }
+}
+
+let requestStatus;
+let itemReturnStatus;
+
+// Razorpay: Approve and refund to wallet.
+if (["Razorpay", "WALLET"].includes(order.paymentMethod)) {
+
+    if (order.paymentStatus !== "Paid") {
+        throw new ValidationError({
+            payment: "Payment must be completed before issuing a refund."
+        });
+    }
+
+    let refundAmountPaise = 0;
+
+    for (const item of orderItems) {
+
+        if (
+            !Number.isFinite(item.itemTotal) ||
+            item.itemTotal <= 0
+        ) {
+            throw new ValidationError({
+                amount: "Invalid return item amount."
+            });
+        }
+
+        const itemAmountPaise = Math.round(item.itemTotal * 100);
+
+        if (
+            !Number.isSafeInteger(itemAmountPaise) ||
+            itemAmountPaise <= 0 ||
+            Math.abs(item.itemTotal * 100 - itemAmountPaise) > 0.000001
+        ) {
+            throw new ValidationError({
+                amount: "Invalid return refund amount."
+            });
+        }
+
+        refundAmountPaise += itemAmountPaise;
+
+        if (!Number.isSafeInteger(refundAmountPaise)) {
+            throw new ValidationError({
+                amount: "Total return refund exceeds the allowed limit."
+            });
+        }
+    }
+
+    // Create idempotency key for this return request.
+    const sortedItemIds = returnItemIds.sort().join(":");
+
+    const itemHash = crypto
+        .createHash("sha256")
+        .update(sortedItemIds)
+        .digest("hex");
+
+    const returnRefundIdempotencyKey =
+    `RETURN_REFUND:${returnRequest._id}`;
+
+    // Credit wallet using the same transaction session.
+    await creditWalletService(
+        {
+            userId: String(order.userId),
+            amountPaise: refundAmountPaise,
+            source: "RETURN_REFUND",
+            referenceId: order._id,
+            idempotencyKey: returnRefundIdempotencyKey,
+            description: `Return refund for order ${order.orderId}`
+        },
+        session
+    );
+
+    requestStatus = "Refunded";
+    itemReturnStatus = "Refunded";
+
+} else if (order.paymentMethod === "COD") {
+
+    // COD: Approve return without wallet refund.
+    requestStatus = "Approved";
+    itemReturnStatus = "Approved";
+
+} else {
+
+    throw new ValidationError({
+        payment: "Unsupported payment method for return approval."
+    });
+
+}
+
+// Update selected order items.
+const updatedItems = await OrderItem.updateMany(
+    {
+        _id: { $in: returnRequest.items.map(item => item.orderItemId) },
+        orderId: order._id,
+        itemStatus: "Delivered",
+        returnStatus: "Requested"
+    },
+    {
+        $set: {
+            returnStatus: itemReturnStatus
+        }
+    },
+    {
+        session,
+        runValidators: true
+    }
+);
+
+if (updatedItems.matchedCount !== returnItemIds.length) {
+    throw new ValidationError({
+        item: "One or more return items were changed. Please refresh and try again."
+    });
+}
+
+// Update return request.
+updatedRequest = await ReturnRequest.findOneAndUpdate(
+    {
+        _id: returnRequest._id,
+        status: "Requested"
+    },
+    {
+        $set: {
+            status: requestStatus,
+            rejectionReason: null,
+            reviewedAt
+        }
+    },
+    {
+        new: true,
+        runValidators: true,
+        session
+    }
+).lean();
+
+if (!updatedRequest) {
+    throw new ValidationError({
+        status: "Return request was changed by another admin. Please refresh and try again."
+    });
+}
+
+// Update order-level return status.
+const updatedOrder = await Order.findOneAndUpdate(
+    {
+        _id: order._id
+    },
+    {
+        $set: {
+            returnStatus: requestStatus
+        }
+    },
+    {
+        new: true,
+        runValidators: true,
+        session
+    }
+).lean();
+
+if (!updatedOrder) {
+    throw new ValidationError({
+        order: "Unable to update order return status."
+    });
+}
+
+
+        });
+
+        return updatedRequest;
+
+    } finally {
+
+        await session.endSession();
+    }
+};
 
 module.exports = {
     getAdminReturnRequestsService,

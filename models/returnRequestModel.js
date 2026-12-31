@@ -66,7 +66,7 @@ const returnRequestSchema = new mongoose.Schema(
 
         status: {
             type: String,
-            enum: ["Requested", "Approved", "Rejected"],
+            enum: ["Requested", "Approved", "Rejected", "Refunded"],
             default: "Requested",
             required: true
         },

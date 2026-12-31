@@ -44,6 +44,13 @@ const {
 } = require("../controllers/adminReturnController");
 
 
+const {
+    getAdminDashboard
+} = require("../controllers/adminDashboardController");
+
+
+
+
 
 const {
     isAdminAuthenticated
@@ -73,7 +80,7 @@ router.get("/session-status", (req, res) => {
 
 
 // # ADMIN DASHBOARD
-router.get("/dashboard", isAdminAuthenticated, loadAdminDashboard);
+
 
 router.get("/orders", isAdminAuthenticated , loadOrders);
 
@@ -109,12 +116,10 @@ router.get(
 
 // Approve or reject a return request
 router.post(
-    "/return-requests/:orderId/review",
+    "/return-requests/:returnRequestId/review",
     isAdminAuthenticated,
     reviewReturnRequest
 );
-
-
 
 
 
@@ -230,6 +235,13 @@ router.get(
     exportSalesReportExcel
 );
 
+
+
+router.get(
+    "/dashboard",
+    isAdminAuthenticated,
+    getAdminDashboard
+);
 
 
 

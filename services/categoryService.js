@@ -75,6 +75,14 @@ if (!isValidCloudinaryImage(image)) {
 
     throw new Error("Category already exists.");
   }
+  
+  
+  
+  
+  
+   
+  
+  
 
   // Generate slug
 
